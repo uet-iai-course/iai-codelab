@@ -604,7 +604,8 @@ function trigger_(fields) {
   if (!owner || !repo || !token) {
     throw new Error("Máy chủ chưa cấu hình GitHub. Hãy chạy hàm configure.");
   }
-  var response = UrlFetchApp.fetch("https://api.github.com/repos/" + owner + "/" + repo + "/dispatches", {
+  var ref = prop_("GH_REF") || "main";
+  var response = UrlFetchApp.fetch("https://api.github.com/repos/" + owner + "/" + repo + "/actions/workflows/judge.yml/dispatches", {
     method: "post",
     contentType: "application/json",
     headers: {
@@ -613,7 +614,7 @@ function trigger_(fields) {
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "vnu-codelab"
     },
-    payload: JSON.stringify({ event_type: "judge", client_payload: fields }),
+    payload: JSON.stringify({ ref: ref, inputs: fields }),
     muteHttpExceptions: true
   });
   var code = response.getResponseCode();
@@ -622,10 +623,10 @@ function trigger_(fields) {
     throw new Error("GitHub từ chối token. PAT cần quyền Actions: Read and write trên repo private.");
   }
   if (code === 404) {
-    throw new Error("Không thấy repo. Kiểm tra GH_OWNER, GH_REPO và đẩy judge.yml lên nhánh mặc định.");
+    throw new Error("Không thấy workflow judge.yml. Kiểm tra GH_OWNER, GH_REPO và đẩy file đó lên nhánh " + ref + ".");
   }
   if (code === 422) {
-    throw new Error("GitHub không nhận yêu cầu. Workflow phải nằm trên nhánh mặc định của repo.");
+    throw new Error("GitHub không nhận yêu cầu. judge.yml phải có workflow_dispatch trên nhánh " + ref + ".");
   }
   throw new Error("GitHub trả về mã " + code);
 }
