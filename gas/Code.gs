@@ -8,8 +8,10 @@ var VERDICTS_ = { AC: 1, WA: 1, TLE: 1, RE: 1, CE: 1, OLE: 1, SYSTEM: 1, QUEUED:
 var LANGS_ = { c: 1, cpp: 1, python: 1, java: 1 };
 var STALE_MS_ = 12 * 60 * 1000;
 var HOUR_MS_ = 60 * 60 * 1000;
-var MAX_PRECHECK_PER_HOUR_ = 10;
-var MAX_CHECK_PER_HOUR_ = 5;
+var MAX_PUBLIC_PER_HOUR_ = 10;
+var MAX_SUBMIT_PER_HOUR_ = 5;
+var READ_TTL_ = 15;
+var POINTS_TTL_ = 600;
 
 function doGet() {
   return json_({ ok: true, service: "vnu-codelab" });
@@ -50,6 +52,64 @@ function cleanError_(err) {
 
 function prop_(key) {
   return PropertiesService.getScriptProperties().getProperty(key) || "";
+}
+
+function readCache_(key) {
+  var raw = CacheService.getScriptCache().get(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    return null;
+  }
+}
+
+function writeCache_(key, value) {
+  var raw = JSON.stringify(value);
+  if (raw.length > 90000) return;
+  CacheService.getScriptCache().put(key, raw, READ_TTL_);
+}
+
+function userCacheKey_(kind, email) {
+  return kind + "-v1-" + String(email || "").toLowerCase();
+}
+
+function forgetUser_(email) {
+  CacheService.getScriptCache().removeAll([
+    userCacheKey_("me", email),
+    "me-v2-" + String(email || "").toLowerCase(),
+    userCacheKey_("history", email),
+    "leaderboard-v1"
+  ]);
+}
+
+function pointsMap_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get("problem-points-v1");
+  if (hit) return JSON.parse(hit);
+  var url = prop_("PROBLEMS_URL");
+  var fresh = null;
+  if (url) {
+    var response = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (response.getResponseCode() === 200) {
+      var data = JSON.parse(response.getContentText());
+      var list = data.problems || [];
+      fresh = {};
+      for (var i = 0; i < list.length; i++) {
+        var id = String(list[i].id || "");
+        var number = Number(list[i].points);
+        if (!/^[A-Z][A-Z0-9-]{1,30}$/.test(id) || !number || number < 0) continue;
+        fresh[id] = number;
+      }
+      var raw = JSON.stringify(fresh);
+      cache.put("problem-points-v1", raw, POINTS_TTL_);
+      PropertiesService.getScriptProperties().setProperty("POINTS_CACHE", raw);
+      return fresh;
+    }
+  }
+  var saved = prop_("POINTS_CACHE");
+  if (saved) return JSON.parse(saved);
+  throw new Error("Không đọc được problems.json để lấy điểm.");
 }
 
 function verifyUser_(idToken) {
@@ -199,29 +259,80 @@ function expireStale_() {
   }
 }
 
+function reportRows_(value) {
+  if (Object.prototype.toString.call(value) === "[object Array]") return value;
+  if (!value) return [];
+  try {
+    var parsed = JSON.parse(String(value));
+    return Object.prototype.toString.call(parsed) === "[object Array]" ? parsed : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function submitPercent_(row) {
+  if (String(row.mode) !== "submit") return null;
+  var verdict = String(row.verdict || "");
+  if (!verdict || verdict === "QUEUED" || verdict === "SYSTEM") return null;
+  if (verdict === "AC") return 100;
+  var report = reportRows_(row.publicReport);
+  var visible = 0;
+  var passed = 0;
+  for (var i = 0; i < report.length; i++) {
+    var item = report[i] || {};
+    if (item.hidden === true || item.hidden === "true") continue;
+    visible++;
+    if (item.ok === true || item.ok === "true") passed++;
+  }
+  if (!visible) return 0;
+  return Math.round(passed * 100 / visible);
+}
+
 function handleMe_(user) {
-  return withLock_(function () {
+  var cacheKey = "me-v2-" + user.email;
+  var cached = readCache_(cacheKey);
+  if (cached) return cached;
+  var data = withLock_(function () {
     touchUser_(user);
     expireStale_();
+    var best = {};
+    var submissions = rows_("Submissions");
+    for (var s = 0; s < submissions.length; s++) {
+      if (String(submissions[s].email).toLowerCase() !== user.email) continue;
+      var percent = submitPercent_(submissions[s]);
+      if (percent === null) continue;
+      var problemId = String(submissions[s].problemId);
+      if (!best[problemId] || percent > best[problemId]) best[problemId] = percent;
+    }
     var solved = [];
+    var seen = {};
     var all = rows_("Solves");
     for (var i = 0; i < all.length; i++) {
       if (String(all[i].email).toLowerCase() !== user.email) continue;
+      var id = String(all[i].problemId);
+      seen[id] = true;
+      var solvedAt = all[i].solvedAt ? String(all[i].solvedAt) : "";
       solved.push({
-        problemId: String(all[i].problemId),
+        problemId: id,
         points: Number(all[i].points) || 0,
         attempts: Number(all[i].attempts) || 0,
-        solvedAt: all[i].solvedAt ? String(all[i].solvedAt) : ""
+        solvedAt: solvedAt,
+        score: solvedAt ? 100 : (best[id] || 0)
       });
+    }
+    for (var key in best) {
+      if (seen[key]) continue;
+      solved.push({ problemId: key, points: 0, attempts: 1, solvedAt: "", score: best[key] });
     }
     return { ok: true, email: user.email, name: user.name, picture: user.picture, solved: solved };
   });
+  if (data && data.ok) writeCache_(cacheKey, data);
+  return data;
 }
 
 function handleLeaderboard_() {
-  var cache = CacheService.getScriptCache();
-  var hit = cache.get("leaderboard-v1");
-  if (hit) return JSON.parse(hit);
+  var hit = readCache_("leaderboard-v1");
+  if (hit) return hit;
   var users = {};
   var userRows = rows_("Users");
   for (var i = 0; i < userRows.length; i++) {
@@ -267,11 +378,13 @@ function handleLeaderboard_() {
   });
   var top = list.slice(0, 100);
   var payload = { ok: true, updatedAt: nowIso_(), rows: top };
-  cache.put("leaderboard-v1", JSON.stringify(payload), 20);
+  writeCache_("leaderboard-v1", payload);
   return payload;
 }
 
 function handleHistory_(user) {
+  var cached = readCache_(userCacheKey_("history", user.email));
+  if (cached) return cached;
   var all = rows_("Submissions");
   var mine = [];
   for (var i = 0; i < all.length; i++) {
@@ -294,7 +407,9 @@ function handleHistory_(user) {
       source: String(row.source || "")
     };
   });
-  return { ok: true, items: items };
+  var data = { ok: true, items: items };
+  writeCache_(userCacheKey_("history", user.email), data);
+  return data;
 }
 
 function handleStatus_(user, body) {
@@ -353,8 +468,8 @@ function handleSubmit_(user, body) {
     expireStale_();
     var all = rows_("Submissions");
     var now = Date.now();
-    var recentCheck = 0;
-    var recentPrecheck = 0;
+    var recentPublic = 0;
+    var recentSubmit = 0;
     for (var i = 0; i < all.length; i++) {
       if (String(all[i].email).toLowerCase() !== user.email) continue;
       var created = parseTime_(all[i].createdAt);
@@ -362,14 +477,14 @@ function handleSubmit_(user, body) {
         return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
       }
       if (now - created >= HOUR_MS_) continue;
-      if (String(all[i].mode) === "submit") recentCheck++;
-      else if (String(all[i].mode) === "precheck") recentPrecheck++;
+      if (String(all[i].mode) === "submit") recentSubmit++;
+      else if (String(all[i].mode) === "precheck") recentPublic++;
     }
-    if (mode === "submit" && recentCheck >= MAX_CHECK_PER_HOUR_) {
-      return { ok: false, error: "rate", message: "Bạn đã hết 5 lần Check trong một giờ. Hãy thử lại sau." };
+    if (mode === "submit" && recentSubmit >= MAX_SUBMIT_PER_HOUR_) {
+      return { ok: false, error: "rate", message: "Bạn đã hết 5 lần Submit trong một giờ. Hãy thử lại sau." };
     }
-    if (mode === "precheck" && recentPrecheck >= MAX_PRECHECK_PER_HOUR_) {
-      return { ok: false, error: "rate", message: "Bạn đã hết 10 lần chạy thử trong một giờ. Hãy thử lại sau." };
+    if (mode === "precheck" && recentPublic >= MAX_PUBLIC_PER_HOUR_) {
+      return { ok: false, error: "rate", message: "Bạn đã hết 10 lần Check trong một giờ. Hãy thử lại sau." };
     }
     var id = Utilities.getUuid();
     var createdAt = nowIso_();
@@ -387,8 +502,10 @@ function handleSubmit_(user, body) {
       });
     } catch (err) {
       markSubmission_(id, "SYSTEM", cleanError_(err), "", "");
+      forgetUser_(user.email);
       return { ok: false, error: "github", message: cleanError_(err) };
     }
+    forgetUser_(user.email);
     return { ok: true, submissionId: id, verdict: "QUEUED", message: "Đã gửi máy chấm." };
   });
 }
@@ -458,8 +575,8 @@ function handleCallback_(body) {
     markSubmission_(id, verdict, message, report, log);
     if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
       recordAttempt_(String(row.email).toLowerCase(), String(row.problemId), verdict === "AC");
-      CacheService.getScriptCache().remove("leaderboard-v1");
     }
+    forgetUser_(String(row.email || ""));
     return { ok: true };
   });
 }
@@ -500,8 +617,7 @@ function recordAttempt_(email, problemId, accepted) {
 }
 
 function pointsOf_(problemId) {
-  if (typeof PROBLEM_POINTS === "undefined" || !PROBLEM_POINTS) return 0;
-  var value = PROBLEM_POINTS[problemId];
+  var value = pointsMap_()[problemId];
   var number = Number(value);
   if (!number || number < 0) return 0;
   return number;

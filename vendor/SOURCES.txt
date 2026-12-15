@@ -1,0 +1,8 @@
+Pyodide 0.27.8 — Mozilla Public License 2.0 — https://github.com/pyodide/pyodide
+Skulpt — MIT — https://github.com/skulpt/skulpt-dist
+JSCPP — MIT — https://github.com/felixhao28/JSCPP
+Clang in the browser worker — MIT — https://github.com/devtoolry/clang-in-browser
+YoWASP Clang 21.1.4-3 — Apache-2.0 — https://github.com/YoWASP/clang
+@live-codes/java-wasm 0.1.0 — Apache-2.0; javac is GPLv2 with the Classpath Exception — vendor/java/THIRD-PARTY-NOTICES.md
+CodeMirror 5.65.18 — MIT — https://github.com/codemirror/codemirror5
+Lato — SIL Open Font License 1.1 — https://scripts.sil.org/OFL

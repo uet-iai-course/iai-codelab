@@ -1,6 +1,6 @@
-"""Chuyển gói Moodle XML của CodeRunner sang thư mục problems/<id>/.
+"""Chuyển gói Moodle XML của CodeRunner sang problems.json và tests/<id>/.
 
-Mỗi bài có problem.json (đề và ví dụ), public/tests.json và private/tests.json.
+problems.json chỉ có đề, ví dụ và thông tin chấm điểm. Test nằm trong tests/.
 Lời giải mẫu không ghi vào file công khai.
 """
 
@@ -119,13 +119,30 @@ def tests_of(question):
     return rows
 
 
+def public_problem(pid, title, language, statement, examples):
+    return {
+        "id": pid,
+        "title": title,
+        "difficulty": "easy",
+        "difficultyLabel": "Dễ",
+        "points": 100,
+        "type": LABEL[language],
+        "tags": [LABEL[language]],
+        "timeLimitMs": 2000,
+        "memoryMb": 256,
+        "compare": "tokens",
+        "statementHtml": statement,
+        "examples": examples,
+        "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0.",
+    }
+
+
 def convert():
-    bank = ROOT / "problems"
+    bank = ROOT / "tests"
     if bank.exists():
         shutil.rmtree(bank)
     bank.mkdir()
-    catalog = []
-    points = {}
+    problems = []
     for filename, prefix in PACKS:
         nodes = questions_of(ROOT / "scripts" / "_packs" / filename)
         for index, question in enumerate(nodes, start=1):
@@ -143,49 +160,15 @@ def convert():
             if len(examples) < 1 or len(private) < 1:
                 raise RuntimeError(f"{pid} thiếu ví dụ hoặc test ẩn")
             folder = bank / pid
-            (folder / "public").mkdir(parents=True)
-            (folder / "private").mkdir()
-            problem = {
-                "id": pid,
-                "title": title,
-                "language": language,
-                "languageLabel": LABEL[language],
-                "runner": runner,
-                "difficulty": "easy",
-                "difficultyLabel": "Dễ",
-                "points": 100,
-                "marks": 1,
-                "tags": [LABEL[language]],
-                "timeLimitMs": 2000,
-                "memoryMb": 256,
-                "compare": "tokens",
-                "statementHtml": clean_html(child_text(question, "questiontext")),
-                "examples": examples,
-                "preload": stub(child_text(question, "answer"), runner),
-                "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0.",
-            }
-            (folder / "problem.json").write_text(json.dumps(problem, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            (folder / "public" / "tests.json").write_text(json.dumps(public, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            (folder / "private").mkdir(parents=True)
+            public_dir = ROOT / "public-tests"
+            public_dir.mkdir(exist_ok=True)
+            (public_dir / f"{pid}.json").write_text(json.dumps(public, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             (folder / "private" / "tests.json").write_text(json.dumps(private, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            catalog.append({
-                "id": pid,
-                "title": title,
-                "language": language,
-                "languageLabel": LABEL[language],
-                "difficulty": "easy",
-                "difficultyLabel": "Dễ",
-                "points": 100,
-                "tags": [LABEL[language]],
-                "timeLimitMs": 2000,
-                "memoryMb": 256,
-            })
-            points[pid] = 100
-    (ROOT / "catalog.json").write_text(json.dumps({"version": 2, "count": len(catalog), "problems": catalog}, ensure_ascii=False), encoding="utf-8")
-    (ROOT / "gas" / "Points.gs").write_text(
-        "var PROBLEM_POINTS = " + json.dumps(points, ensure_ascii=False, separators=(",", ":")) + ";\n",
-        encoding="utf-8",
-    )
-    print("problems", len(catalog))
+            problems.append(public_problem(pid, title, language, clean_html(child_text(question, "questiontext")), examples))
+    payload = {"version": 3, "count": len(problems), "problems": problems}
+    (ROOT / "problems.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("problems", len(problems))
 
 
 if __name__ == "__main__":

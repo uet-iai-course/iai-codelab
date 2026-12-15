@@ -6,9 +6,7 @@
   <meta name="theme-color" content="#394B58">
   <title>Privacy Policy · IAI CodeLab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/fonts/lato.css">
   <link rel="stylesheet" href="css/style.css?v=legal">
 </head>
 <body>
@@ -35,7 +33,7 @@
               <p>Apps Script gửi token tới <code>https://oauth2.googleapis.com/tokeninfo</code> để kiểm tra. Token phải do đúng ứng dụng này phát hành, email đã được xác minh, và email kết thúc bằng <code>@vnu.edu.vn</code>. Tài khoản không đạt các điều kiện đó bị từ chối và không được ghi vào bảng dữ liệu.</p>
               <p>Với token hợp lệ, hệ thống lưu email, tên hiển thị và ảnh đại diện.</p>
               <h2>Bài nộp</h2>
-              <p>Mỗi lần Precheck hoặc Check, hệ thống lưu mã nguồn, ngôn ngữ, mã bài, chế độ chạy, kết quả, thông báo, nhật ký biên dịch, báo cáo các test được phép hiện, và thời điểm. Mã nguồn được gửi sang GitHub Actions của repo riêng tư để biên dịch và chạy. Test ẩn không được đưa lên trang web.</p>
+              <p>Precheck chạy mã trên trình duyệt với test công khai. Mã đó không gửi lên máy chủ. Bản nháp trong khung soạn thảo nằm trong local storage của trình duyệt. Check và Submit lưu mã nguồn, ngôn ngữ, mã bài, kết quả, thông báo, nhật ký biên dịch, báo cáo các test được phép hiện, và thời điểm ngay khi gửi. Mã được gửi sang GitHub Actions của repo riêng tư để biên dịch và chạy. Check chỉ chạy test công khai. Submit chạy thêm test ẩn. Test ẩn không được đưa lên trang web. Input và đáp án của test công khai nằm trong file công khai của trang.</p>
               <h2>Ai được xem</h2>
               <ul>
                 <li>Bạn xem lịch sử và mã nguồn của chính mình.</li>
@@ -44,7 +42,7 @@
               </ul>
               <h2>Nơi lưu</h2>
               <p>Dữ liệu tài khoản, bài nộp và điểm nằm trong Google Spreadsheet tên “IAI CodeLab Data”, thuộc tài khoản Google của người chạy Apps Script. Máy chấm chạy trên GitHub Actions.</p>
-              <p>Trang còn tải font từ Google Fonts, nút đăng nhập từ <code>accounts.google.com</code>, và trình soạn mã từ <code>cdnjs.cloudflare.com</code>. Những bên này nhận địa chỉ IP của trình duyệt khi trình duyệt tải tệp.</p>
+              <p>Font và trình soạn mã được phục vụ cùng trang. Nút đăng nhập tải từ <code>accounts.google.com</code>, nên Google nhận địa chỉ IP của trình duyệt lúc đăng nhập.</p>
               <h2>Việc hệ thống không làm</h2>
               <p>Hệ thống không bán dữ liệu, không dùng bài nộp để quảng cáo, và không công bố test ẩn.</p>
               <h2>Thời gian giữ</h2>

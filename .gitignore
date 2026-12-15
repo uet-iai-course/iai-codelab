@@ -7,4 +7,6 @@ judge.key
 gas/CauHinh.gs
 config.local.js
 scripts/_packs/
+codelab-judge/
+tests/
 .vscode/

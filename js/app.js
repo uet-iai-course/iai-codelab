@@ -25,8 +25,13 @@ const state = {
   problem: null,
   language: localStorage.getItem("vnu_lang") || "python",
   editor: null,
-  busy: false
+  scaffolds: {},
+  busy: false,
+  compilersReady: false,
+  viewGen: 0
 };
+
+const SOURCE_LIMIT = 30000;
 
 function el(tag, attrs, children) {
   const node = document.createElement(tag);
@@ -198,7 +203,7 @@ function showBanner() {
   if (!cfg.GAS_URL || !cfg.GOOGLE_CLIENT_ID) {
     host.append(el("div", {
       class: "banner",
-      text: "Chưa cấu hình GAS_URL hoặc GOOGLE_CLIENT_ID trong config.js. Bạn vẫn xem được đề và ví dụ. Nút Precheck và Check sẽ hoạt động sau khi gắn Apps Script và GitHub Actions."
+      text: "Chưa cấu hình GAS_URL hoặc GOOGLE_CLIENT_ID trong config.js. Precheck vẫn chạy test công khai trên trình duyệt. Check và Submit cần Apps Script và GitHub Actions."
     }));
   }
 }
@@ -206,6 +211,71 @@ function showBanner() {
 function solvedOf(id) {
   const row = state.solved.get(id);
   return !!(row && row.solvedAt);
+}
+
+const TRIED_KEY = "publicTried:v1";
+
+function readTried() {
+  try {
+    const data = JSON.parse(localStorage.getItem(TRIED_KEY) || "{}");
+    if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+    return data;
+  } catch (error) {
+    return {};
+  }
+}
+
+function markTried(problemId) {
+  if (!problemId) return;
+  const data = readTried();
+  if (!data[problemId]) {
+    data[problemId] = Date.now();
+    try { localStorage.setItem(TRIED_KEY, JSON.stringify(data)); } catch (error) { /* bản nháp đã báo khi bộ nhớ đầy */ }
+  }
+  paintProgress(problemId);
+}
+
+function progressOf(id) {
+  const row = state.solved.get(id);
+  const submitted = !!(row && (Number(row.attempts) > 0 || row.solvedAt));
+  if (submitted && row.solvedAt) {
+    return { level: "full", label: "Submit đúng 100%", title: "Đã Submit đúng toàn bộ test." };
+  }
+  if (submitted) {
+    const score = Number(row.score);
+    const value = Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : 0;
+    if (value >= 100) {
+      return { level: "mid", label: "Submit · trung bình", title: "Đã Submit. Đúng hết test công khai, chưa đúng 100%." };
+    }
+    if (value >= 50) {
+      return { level: "mid", label: "Submit · trung bình", title: `Đã Submit. ${value}% test công khai đúng.` };
+    }
+    return { level: "low", label: "Submit · thấp", title: `Đã Submit. ${value}% test công khai đúng.` };
+  }
+  if (readTried()[id]) {
+    return { level: "tried", label: "Đã chạy thử", title: "Đã chạy thử test công khai trên máy này." };
+  }
+  return { level: "", label: "", title: "Chưa chạy thử" };
+}
+
+function paintProgress(problemId) {
+  const progress = progressOf(problemId);
+  document.querySelectorAll("[data-progress]").forEach((node) => {
+    if (node.getAttribute("data-progress") !== problemId) return;
+    node.className = progress.level ? `pill progress ${progress.level}` : "pill progress none";
+    node.textContent = progress.label;
+    node.title = progress.title;
+  });
+}
+
+function progressPill(id) {
+  const progress = progressOf(id);
+  return el("span", {
+    class: progress.level ? `pill progress ${progress.level}` : "pill progress none",
+    "data-progress": id,
+    title: progress.title,
+    text: progress.label
+  });
 }
 
 function filteredProblems() {
@@ -244,26 +314,46 @@ function renderProblems() {
   const start = (state.page - 1) * state.pageSize;
   const pageRows = rows.slice(start, start + state.pageSize);
   const tags = [...new Set(state.catalog.flatMap((problem) => problem.tags || []))].sort((a, b) => a.localeCompare(b, "vi"));
-  const solvedCount = state.catalog.filter((problem) => solvedOf(problem.id)).length;
+  const counts = { full: 0, mid: 0, low: 0, tried: 0 };
+  state.catalog.forEach((problem) => {
+    const level = progressOf(problem.id).level;
+    if (counts[level] != null) counts[level] += 1;
+  });
+  const countBits = [`${state.catalog.length} bài`];
+  if (state.profile) countBits.push(`${counts.full} đúng 100%`, `${counts.mid} trung bình`, `${counts.low} thấp`);
+  else countBits.push("chưa đăng nhập");
+  if (counts.tried) countBits.push(`${counts.tried} đã chạy thử`);
   const view = document.getElementById("view");
   const list = el("div", { class: "ic-panel" }, [
     el("div", { class: "ig-header" }, [
       el("h2", { text: "Tất cả bài" }),
-      el("span", { class: "ig-count", text: `${state.catalog.length} bài · ${state.profile ? solvedCount + " đã AC" : "chưa đăng nhập"}` })
+      el("span", { class: "ig-count", text: countBits.join(" · ") })
     ]),
-    ...(pageRows.length ? pageRows.map((problem) => el("a", { class: "ig-row", href: `#/problem/${problem.id}` }, [
-      el("span", { class: solvedOf(problem.id) ? "ig-mark ac" : "ig-mark", title: solvedOf(problem.id) ? "Đã AC" : "Chưa AC" }),
-      el("span", { class: "ig-main" }, [
-        el("span", { class: "ig-title", text: problem.title }),
-        el("span", { class: "ig-meta", text: `${problem.id} · ${problem.difficultyLabel || DIFF_LABEL[problem.difficulty] || ""}` })
-      ]),
-      el("span", { class: "ig-points", text: `${problem.points} điểm` })
-    ])) : [el("div", { class: "empty", text: "Không có bài khớp bộ lọc." })])
+    el("div", { class: "ig-legend" }, [
+      ["tried", "Xám: đã chạy thử test công khai"],
+      ["low", "Đỏ: Submit dưới 50%"],
+      ["mid", "Vàng: Submit từ 50% đến dưới 100%"],
+      ["full", "Xanh: Submit đúng 100%"]
+    ].map(([level, text]) => el("span", { class: "ig-legend-item" }, [
+      el("span", { class: `ig-mark ${level}`, "aria-hidden": "true" }),
+      el("span", { text })
+    ]))),
+    ...(pageRows.length ? pageRows.map((problem) => {
+      const progress = progressOf(problem.id);
+      return el("a", { class: progress.level ? `ig-row ${progress.level}` : "ig-row", href: `#/problem/${problem.id}` }, [
+        el("span", { class: progress.level ? `ig-mark ${progress.level}` : "ig-mark", title: progress.title }),
+        el("span", { class: "ig-main" }, [
+          el("span", { class: "ig-title", text: problem.title }),
+          el("span", { class: "ig-meta", text: `${problem.id} · ${problem.difficultyLabel || DIFF_LABEL[problem.difficulty] || ""}` })
+        ]),
+        el("span", { class: "ig-points", text: `${problem.points} điểm` })
+      ]);
+    }) : [el("div", { class: "empty", text: "Không có bài khớp bộ lọc." })])
   ]);
   view.replaceChildren(el("div", { class: "page" }, [
     crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bài tập" }]),
     el("h1", { class: "page-title", text: "Bài tập" }),
-    el("p", { class: "lede", text: "Mỗi bài mở ra một câu hỏi CodeRunner. Precheck chạy ví dụ. Check chạy test được hiện và test ẩn. Test ẩn sai thì chỉ có một dòng chung, không có dữ liệu vào hay đáp án." }),
+    el("p", { class: "lede", text: "Precheck chạy test công khai trên trình duyệt, không giới hạn. Check gửi test công khai lên máy chấm, tối đa 10 lần mỗi giờ. Submit chạy thêm test ẩn, tối đa 5 lần mỗi giờ." }),
     el("div", { class: "ic-panel toolbar" }, [
       el("div", { class: "filters" }, [
         labeled("Tìm", el("input", { type: "search", value: state.query, placeholder: "Tên bài, mã, thẻ", oninput: (event) => { state.query = event.target.value; state.page = 1; renderProblems(); } })),
@@ -308,18 +398,14 @@ function selectValue(current, options, onChange) {
 async function renderProblem() {
   saveDraft();
   const view = document.getElementById("view");
-  view.replaceChildren(el("div", { class: "page" }, [el("p", { text: "Đang mở đề…" })]));
   let problem = state.problem && state.problem.id === state.route.id ? state.problem : null;
   if (!problem) {
-    try {
-      const response = await fetch(`problems/${state.route.id}/problem.json`);
-      if (!response.ok) throw new Error("Không tìm thấy bài.");
-      problem = await response.json();
-      state.problem = problem;
-    } catch (error) {
-      view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Không thấy bài" }), el("p", { text: error.message })]));
+    problem = state.catalog.find((item) => item.id === state.route.id) || null;
+    if (!problem) {
+      view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Không thấy bài" }), el("p", { text: "Bài không có trong problems.json." })]));
       return;
     }
+    state.problem = problem;
   }
   if (state.route.name !== "problem" || state.route.id !== problem.id) return;
   if (!MODES[state.language]) state.language = "python";
@@ -333,7 +419,8 @@ async function renderProblem() {
     el("div", { class: "qmeta" }, [
       el("span", { class: "pill", text: problem.id }),
       el("span", { class: "pill", text: "C · C++ · Python · Java" }),
-      el("span", { class: "pill", text: `${problem.points} điểm` })
+      el("span", { class: "pill", text: `${problem.points} điểm` }),
+      progressPill(problem.id)
     ]),
     el("section", { class: "qpanel" }, [
       statementBlock(problem.statementHtml || ""),
@@ -349,10 +436,12 @@ async function renderProblem() {
         ]),
         el("button", { class: "linkish", type: "button", text: "Đặt lại khung", onclick: resetTemplate })
       ]),
+      el("p", { class: "lock-note", text: "Phần nền xám đã khóa. Viết hàm trong vùng trắng. Enter xuống dòng thoải mái, tối đa 30000 ký tự." }),
       el("div", { id: "editorHost", class: "editor-box" }),
       el("div", { class: "qactions" }, [
-        el("button", { class: "cr-btn", type: "button", id: "precheckBtn", text: "Precheck", onclick: () => submitCode("precheck") }),
-        el("button", { class: "cr-btn", type: "button", id: "checkBtn", text: "Check", onclick: () => submitCode("submit") })
+        el("button", { class: "cr-btn", type: "button", id: "precheckBtn", text: "Precheck", onclick: () => submitCode("local") }),
+        el("button", { class: "cr-btn", type: "button", id: "checkBtn", text: "Check", onclick: () => submitCode("precheck") }),
+        el("button", { class: "cr-btn", type: "button", id: "submitBtn", text: "Submit", onclick: () => submitCode("submit") })
       ])
     ]),
     el("div", { id: "resultPanel", class: "result-slot" }),
@@ -365,6 +454,7 @@ async function renderProblem() {
   mountEditor(problem.id);
   const pick = document.getElementById("langPick");
   if (pick) pick.value = state.language;
+  syncRunButtons();
 }
 
 function statementBlock(html) {
@@ -429,13 +519,105 @@ async function copyText(value) {
   }
 }
 
+function scaffoldOf(problemId, language) {
+  const pack = state.scaffolds && state.scaffolds[problemId] && state.scaffolds[problemId][language];
+  if (pack && typeof pack.prefix === "string" && typeof pack.body === "string" && typeof pack.suffix === "string") return pack;
+  return { prefix: TEMPLATES[language] || "", body: "\n", suffix: "" };
+}
+
+function draftKey(id, language) {
+  return `draft2:${id}:${language}`;
+}
+
+function readDraft(id, language) {
+  try {
+    const raw = localStorage.getItem(draftKey(id, language));
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data.body !== "string") return null;
+    return data;
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeDraft(id, language, body, free) {
+  try {
+    localStorage.setItem(draftKey(id, language), JSON.stringify({ body, free: !!free }));
+  } catch (error) {
+    toast("Trình duyệt không lưu được bản nháp.");
+  }
+}
+
+function editorParts(problemId, language) {
+  const scaffold = scaffoldOf(problemId, language);
+  const draft = readDraft(problemId, language);
+  if (draft && draft.free) return { prefix: "", body: draft.body, suffix: "" };
+  return {
+    prefix: scaffold.prefix,
+    body: draft ? draft.body : scaffold.body,
+    suffix: scaffold.suffix
+  };
+}
+
+function applyLocks(cm) {
+  cm.getAllMarks().forEach((mark) => mark.clear());
+  const last = cm.lastLine();
+  for (let line = 0; line <= last; line++) cm.removeLineClass(line, "background", "cm-locked-line");
+  const prefix = cm.__prefix || "";
+  const suffix = cm.__suffix || "";
+  if (prefix) {
+    const end = cm.posFromIndex(prefix.length);
+    cm.markText({ line: 0, ch: 0 }, end, {
+      readOnly: true,
+      inclusiveLeft: true,
+      inclusiveRight: false,
+      className: "cm-locked"
+    });
+    const endLine = prefix.endsWith("\n") ? end.line - 1 : end.line;
+    for (let line = 0; line <= endLine; line++) cm.addLineClass(line, "background", "cm-locked-line");
+  }
+  if (suffix) {
+    const start = cm.posFromIndex(cm.getValue().length - suffix.length);
+    const endLine = cm.lastLine();
+    cm.markText(start, { line: endLine, ch: cm.getLine(endLine).length }, {
+      readOnly: true,
+      inclusiveLeft: false,
+      inclusiveRight: true,
+      className: "cm-locked"
+    });
+    for (let line = start.line; line <= endLine; line++) cm.addLineClass(line, "background", "cm-locked-line");
+  }
+}
+
+function bodyOf(cm) {
+  const full = cm.getValue();
+  const prefix = cm.__prefix || "";
+  const suffix = cm.__suffix || "";
+  if (full.startsWith(prefix) && full.endsWith(suffix)) return full.slice(prefix.length, full.length - suffix.length);
+  return full;
+}
+
+function bodyLimit(cm) {
+  return Math.max(0, SOURCE_LIMIT - (cm.__prefix || "").length - (cm.__suffix || "").length);
+}
+
+function loadEditor(cm, parts) {
+  cm.__prefix = parts.prefix;
+  cm.__suffix = parts.suffix;
+  cm.setValue(parts.prefix + parts.body + parts.suffix);
+  applyLocks(cm);
+  const editableAt = cm.posFromIndex((parts.prefix || "").length);
+  cm.setCursor(editableAt);
+}
+
 function mountEditor(problemId) {
   const host = document.getElementById("editorHost");
   if (!host || !window.CodeMirror) return;
-  const draft = sessionStorage.getItem(draftKey(problemId, state.language));
-  const starter = TEMPLATES[state.language] || "";
+  host.replaceChildren();
+  const parts = editorParts(problemId, state.language);
   state.editor = CodeMirror(host, {
-    value: draft != null ? draft : starter,
+    value: "",
     mode: MODES[state.language] || "python",
     lineNumbers: true,
     indentUnit: 4,
@@ -446,10 +628,22 @@ function mountEditor(problemId) {
     lineWrapping: true
   });
   state.editor.setSize("100%", "100%");
+  state.editor.__problemId = problemId;
+  state.editor.__language = state.language;
+  loadEditor(state.editor, parts);
+  state.editor.on("change", (_, change) => {
+    if (!state.editor || change.origin === "setValue" || change.origin === "undo") return;
+    if (bodyOf(state.editor).length > bodyLimit(state.editor)) {
+      state.editor.undo();
+      toast("Vùng viết tối đa 30000 ký tự.");
+      return;
+    }
+    saveDraft();
+  });
   state.editor.on("keydown", (_, event) => {
     if (event.ctrlKey && event.key === "Enter" && event.shiftKey) {
       event.preventDefault();
-      submitCode("precheck");
+      submitCode("local");
     } else if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
       submitCode("submit");
@@ -457,28 +651,32 @@ function mountEditor(problemId) {
   });
 }
 
-function draftKey(id, language) {
-  return `draft:${id}:${language}`;
-}
-
 function saveDraft() {
-  if (!state.editor || !state.problem) return;
-  sessionStorage.setItem(draftKey(state.problem.id, state.language), state.editor.getValue());
+  const editor = state.editor;
+  if (!editor || !editor.__problemId || !editor.getWrapperElement) return;
+  const wrapper = editor.getWrapperElement();
+  if (!wrapper || !wrapper.isConnected) return;
+  const free = !(editor.__prefix || editor.__suffix);
+  writeDraft(editor.__problemId, editor.__language || state.language, bodyOf(editor), free);
 }
 
 function onLanguage(event) {
   saveDraft();
   state.language = event.target.value;
   localStorage.setItem("vnu_lang", state.language);
-  if (!state.editor) return;
-  const draft = sessionStorage.getItem(draftKey(state.problem.id, state.language));
+  const panel = document.getElementById("resultPanel");
+  if (panel) panel.replaceChildren();
+  if (!state.editor || !state.problem) return;
   state.editor.setOption("mode", MODES[state.language]);
-  state.editor.setValue(draft != null ? draft : (TEMPLATES[state.language] || ""));
+  state.editor.__language = state.language;
+  state.editor.__problemId = state.problem.id;
+  loadEditor(state.editor, editorParts(state.problem.id, state.language));
 }
 
 function resetTemplate() {
   if (!state.editor || !state.problem) return;
-  state.editor.setValue(TEMPLATES[state.language] || "");
+  const scaffold = scaffoldOf(state.problem.id, state.language);
+  loadEditor(state.editor, scaffold);
   saveDraft();
 }
 
@@ -498,45 +696,310 @@ function requireLogin() {
   return true;
 }
 
+function snapshotRun() {
+  const editor = state.editor;
+  const problem = state.problem;
+  if (!editor || !problem || !editor.getWrapperElement) return null;
+  const wrapper = editor.getWrapperElement();
+  if (!wrapper || !wrapper.isConnected) return null;
+  if (editor.__problemId !== problem.id || editor.__language !== state.language) return null;
+  return {
+    source: editor.getValue(),
+    problemId: problem.id,
+    language: state.language,
+    generation: state.viewGen,
+    compare: problem.compare || "tokens",
+    timeLimitMs: problem.timeLimitMs || 2000
+  };
+}
+
+function snapshotFresh(ticket) {
+  return !!(ticket
+    && ticket.generation === state.viewGen
+    && state.problem
+    && state.problem.id === ticket.problemId
+    && state.language === ticket.language);
+}
+
 async function submitCode(mode) {
-  if (state.busy || !requireLogin()) return;
-  const source = state.editor ? state.editor.getValue() : "";
+  if (state.busy) return;
+  if (mode === "local") {
+    if (!state.compilersReady) {
+      toast("Máy biên dịch vẫn đang khởi động trên trình duyệt.");
+      return;
+    }
+    return precheckLocal();
+  }
+  if (!requireLogin()) return;
+  const ticket = snapshotRun();
+  if (!ticket) { toast("Khung soạn thảo chưa khớp bài này. Hãy mở lại bài."); return; }
+  const source = ticket.source;
   if (!source.trim()) { toast("Hãy viết mã trước."); return; }
-  state.busy = true;
+  if (source.length > SOURCE_LIMIT) { toast("Mã nguồn vượt quá 30000 ký tự."); return; }
+  saveDraft();
   setBusy(true);
   const panel = document.getElementById("resultPanel");
-  panel.replaceChildren(el("div", { class: "cr-result busy" }, [
-    el("h3", { text: mode === "submit" ? "Check" : "Precheck" }),
-    el("p", { text: "Đã gửi GitHub Actions. Lần chạy đầu có thể mất vài phút vì runner cần nạp môi trường C++, Java và Python." })
+  const title = mode === "submit" ? "Submit" : "Check";
+  if (panel) panel.replaceChildren(el("div", { class: "cr-result busy" }, [
+    el("h3", { text: title }),
+    el("p", { text: mode === "submit"
+      ? "Đã lưu mã vào lịch sử và gửi GitHub Actions. Submit chạy test công khai rồi test ẩn."
+      : "Đã lưu mã vào lịch sử và gửi GitHub Actions. Check chỉ chạy test công khai." })
   ]));
   try {
     const queued = await api({
       action: "submit",
       idToken: state.token,
-      problemId: state.problem.id,
-      language: state.language,
+      problemId: ticket.problemId,
+      language: ticket.language,
       mode,
       source
     });
+    if (mode === "precheck") markTried(ticket.problemId);
     const result = await poll(queued.submissionId);
-    renderResult(result, mode);
+    if (!snapshotFresh(ticket)) return;
+    renderResult(result);
     if (mode === "submit") refreshMe();
   } catch (error) {
-    panel.replaceChildren(el("div", { class: "cr-result fail" }, [
+    if (!snapshotFresh(ticket)) return;
+    const current = document.getElementById("resultPanel");
+    if (!current) return;
+    current.replaceChildren(el("div", { class: "cr-result fail" }, [
       el("h3", { text: "Không chấm được" }),
       el("p", { text: error.message })
     ]));
   } finally {
-    state.busy = false;
     setBusy(false);
   }
 }
 
-function setBusy(busy) {
-  ["precheckBtn", "checkBtn"].forEach((id) => {
+const LANG_NAME = { python: "Python", c: "C", cpp: "C++", java: "Java" };
+
+let sandboxPromise = null;
+
+function sandboxModule() {
+  if (!sandboxPromise) {
+    const src = document.querySelector("script[src*='app.js']").src;
+    sandboxPromise = import(new URL("sandbox/run.mjs?v=warm6", src));
+  }
+  return sandboxPromise;
+}
+
+function paintBadge(progress) {
+  const badge = document.getElementById("engineBadge");
+  if (!badge) return;
+  const labels = { python: "Python", clang: "C/C++", java: "Java" };
+  const waiting = Object.keys(labels).filter((key) => progress[key] === "wait").map((key) => labels[key]);
+  const ready = Object.keys(labels).filter((key) => progress[key] === "ok").map((key) => labels[key]);
+  const failed = Object.keys(labels).filter((key) => progress[key] === "fail").map((key) => labels[key]);
+  if (!ready.length && waiting.length) {
+    badge.className = "engine-badge warn";
+    badge.textContent = "Đang khởi động " + waiting.join(", ") + "…";
+    return;
+  }
+  if (waiting.length) {
+    badge.className = "engine-badge warn";
+    badge.textContent = "Đã sẵn sàng: " + ready.join(", ") + ". Đang khởi động " + waiting.join(", ") + "…";
+    return;
+  }
+  if (!ready.length) {
+    badge.className = "engine-badge bad";
+    badge.textContent = "Trình duyệt này không chạy được Precheck. Hãy mở bằng Chrome, Edge hoặc Firefox bản mới.";
+    return;
+  }
+  badge.className = failed.length ? "engine-badge warn" : "engine-badge";
+  badge.textContent = "Precheck trên trình duyệt: " + ready.join(", ") + (failed.length ? ". Không khởi động được " + failed.join(", ") + "." : "");
+}
+
+function applyEngines(progress) {
+  const languages = [];
+  if (progress.python === "ok") languages.push("python");
+  if (progress.clang === "ok") languages.push("c", "cpp");
+  if (progress.java === "ok") languages.push("java");
+  state.engines = languages;
+  state.compilersReady = true;
+  paintBadge(progress);
+  syncRunButtons();
+}
+
+async function startCompilers() {
+  const badge = document.getElementById("engineBadge");
+  if (badge) {
+    badge.className = "engine-badge warn";
+    badge.textContent = "Đang khởi động Python, C/C++ và Java…";
+  }
+  state.compilersReady = false;
+  syncRunButtons();
+  try {
+    const sandbox = await sandboxModule();
+    const progress = await sandbox.warmupEngines(paintBadge);
+    applyEngines(progress);
+  } catch (error) {
+    state.engines = [];
+    state.compilersReady = true;
+    if (badge) {
+      badge.className = "engine-badge bad";
+      badge.textContent = "Trình duyệt này không chạy được Precheck. Hãy mở bằng Chrome, Edge hoặc Firefox bản mới.";
+    }
+    syncRunButtons();
+  }
+}
+
+async function showEngineBadge() {
+  const badge = document.getElementById("engineBadge");
+  if (!badge) return;
+  try {
+    const sandbox = await sandboxModule();
+    const report = await sandbox.probeEngines();
+    state.engines = report.languages;
+    if (!report.ok) {
+      badge.className = "engine-badge bad";
+      badge.textContent = "Trình duyệt này không chạy được Precheck. Hãy mở bằng Chrome, Edge hoặc Firefox bản mới.";
+      return;
+    }
+    const names = report.languages.map((lang) => LANG_NAME[lang] || lang).join(", ");
+    badge.className = report.languages.length === 4 ? "engine-badge" : "engine-badge warn";
+    badge.textContent = "Precheck trên trình duyệt: " + names;
+  } catch (error) {
+    badge.className = "engine-badge bad";
+    badge.textContent = "Trình duyệt này không chạy được Precheck. Hãy mở bằng Chrome, Edge hoặc Firefox bản mới.";
+  }
+}
+
+async function precheckLocal() {
+  const ticket = snapshotRun();
+  if (!ticket) { toast("Khung soạn thảo chưa khớp bài này. Hãy mở lại bài."); return; }
+  const source = ticket.source;
+  if (!source.trim()) { toast("Hãy viết mã trước."); return; }
+  if (!state.engines) await showEngineBadge();
+  if (!snapshotFresh(ticket)) return;
+  if (!state.engines || !state.engines.includes(ticket.language)) {
+    toast("Trình duyệt này không biên dịch được " + (LANG_NAME[ticket.language] || ticket.language) + ". Hãy mở bằng Chrome, Edge hoặc Firefox bản mới.");
+    return;
+  }
+  setBusy(true);
+  const panel = document.getElementById("resultPanel");
+  if (panel) panel.replaceChildren(el("div", { class: "cr-result busy" }, [
+    el("h3", { text: "Precheck" }),
+    el("p", { text: "Đang chạy test công khai. Máy biên dịch đã được khởi động từ lúc mở trang." })
+  ]));
+  try {
+    const response = await fetch("public-tests/" + ticket.problemId + ".json");
+    if (!response.ok) throw new Error("Không tải được test công khai.");
+    const tests = await response.json();
+    markTried(ticket.problemId);
+    if (!snapshotFresh(ticket)) return;
+    const sandbox = await sandboxModule();
+    const report = [];
+    let engine = "";
+    let compileLog = "";
+    let verdict = "AC";
+    let message = "Passed all tests!";
+    let compileMs = 0;
+    let memoryBytes = 0;
+    const runTimes = [];
+    for (const test of tests) {
+      if (!snapshotFresh(ticket)) return;
+      const run = await sandbox.runProgram({
+        language: ticket.language,
+        source,
+        stdin: test.stdin || test.test || "",
+        timeLimitMs: ticket.timeLimitMs
+      });
+      engine = run.engine || engine;
+      compileMs += Number(run.compileMs) || 0;
+      memoryBytes = Math.max(memoryBytes, Number(run.memoryBytes) || 0);
+      if (Number.isFinite(Number(run.runMs))) runTimes.push(Number(run.runMs));
+      if (run.failure === "engine") {
+        throw new Error(run.stderr || "Trình duyệt không chạy được ngôn ngữ này. Hãy thử Chrome, Edge hoặc Firefox bản mới.");
+      }
+      if (run.compileError) {
+        compileLog = run.stderr || "";
+        verdict = "CE";
+        message = "Không biên dịch được trên trình duyệt.";
+        break;
+      }
+      if (run.timedOut) {
+        verdict = "TLE";
+        message = "Vượt quá thời gian trên trình duyệt.";
+        report.push({ ok: false, test: test.stdin || test.test || "", expected: test.output || "", got: "" });
+        break;
+      }
+      const got = run.stdout || "";
+      if (run.stderr && !got) {
+        compileLog = run.stderr;
+        verdict = "RE";
+        message = "Chương trình báo lỗi trên trình duyệt.";
+        break;
+      }
+      const ok = matchOutput(test.output || "", got, ticket.compare);
+      report.push({ ok, test: test.stdin || test.test || "", expected: test.output || "", got });
+      if (!ok) verdict = "WA";
+    }
+    if (!snapshotFresh(ticket)) return;
+    if (verdict === "WA") message = "Your code must pass all tests to earn any marks. Try again.";
+    const runMs = runTimes.reduce((sum, value) => sum + value, 0);
+    renderResult({
+      verdict,
+      publicReport: report,
+      message,
+      compileLog,
+      engine,
+      statsText: formatStats(compileMs, runMs, runTimes, memoryBytes)
+    });
+  } catch (error) {
+    if (!snapshotFresh(ticket)) return;
+    const current = document.getElementById("resultPanel");
+    if (!current) return;
+    current.replaceChildren(el("div", { class: "cr-result fail" }, [
+      el("h3", { text: "Không chạy được" }),
+      el("p", { text: error.message })
+    ]));
+  } finally {
+    setBusy(false);
+  }
+}
+
+function formatMs(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return "";
+  if (ms < 10) return (Math.round(ms * 10) / 10).toString().replace(".", ",") + " ms";
+  if (ms < 1000) return Math.round(ms) + " ms";
+  return (ms / 1000).toFixed(2).replace(".", ",") + " s";
+}
+
+function formatBytes(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1024) return Math.round(bytes) + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0).replace(".", ",") + " KB";
+  return (bytes / 1048576).toFixed(2).replace(".", ",") + " MB";
+}
+
+function formatStats(compileMs, runMs, runTimes, memoryBytes) {
+  const parts = [];
+  if (compileMs > 0) parts.push("Biên dịch " + formatMs(compileMs));
+  if (runTimes.length > 1) parts.push("Chạy " + runTimes.map(formatMs).join(" + "));
+  else if (runTimes.length) parts.push("Chạy " + formatMs(runMs));
+  if (memoryBytes > 0) parts.push("Bộ nhớ " + formatBytes(memoryBytes));
+  return parts.join(" · ");
+}
+
+function syncRunButtons() {
+  const precheck = document.getElementById("precheckBtn");
+  if (precheck) {
+    precheck.disabled = state.busy || !state.compilersReady;
+    precheck.title = state.compilersReady ? "Test công khai trên trình duyệt" : "Đang khởi động máy biên dịch trên trình duyệt";
+  }
+  ["checkBtn", "submitBtn"].forEach((id) => {
     const button = document.getElementById(id);
-    if (button) button.disabled = busy;
+    if (!button) return;
+    button.disabled = !!state.busy;
+    button.title = id === "submitBtn" ? "Test ẩn, tối đa 5 lần mỗi giờ" : "Test công khai trên máy chấm, tối đa 10 lần mỗi giờ";
   });
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  syncRunButtons();
 }
 
 async function poll(submissionId) {
@@ -553,41 +1016,82 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function renderResult(result, mode) {
+function questionMark() {
+  const marks = state.problem && state.problem.marks ? Number(state.problem.marks) : 1;
+  return Number.isFinite(marks) && marks > 0 ? marks : 1;
+}
+
+function formatShare(value) {
+  const rounded = Math.round(value * 100) / 100;
+  if (Math.abs(rounded - Math.round(rounded)) < 0.001) return String(Math.round(rounded));
+  return rounded.toFixed(2);
+}
+
+function lineComment(row) {
+  const left = String(row.expected || "").replace(/\s+$/, "").split("\n");
+  const right = String(row.got || "").replace(/\s+$/, "").split("\n");
+  const count = Math.max(left.length, right.length, 1);
+  const lines = [];
+  for (let i = 0; i < count; i++) {
+    const same = !!row.ok || (left[i] || "") === (right[i] || "");
+    lines.push(`Line ${i} ${same ? "right" : "wrong"}`);
+  }
+  return lines.join("\n");
+}
+
+function renderResult(result) {
   const panel = document.getElementById("resultPanel");
+  if (!panel) return;
   const rows = result.publicReport || [];
   const passed = result.verdict === "AC";
-  const precheck = mode !== "submit";
-  const kind = precheck ? "precheck" : (passed ? "pass" : "fail");
-  const marks = state.problem && state.problem.marks ? Number(state.problem.marks) : 1;
+  const full = questionMark();
+  const best = state.problem && solvedOf(state.problem.id) ? full : (passed ? full : 0);
+  const shown = rows.filter((row) => !row.hidden);
+  const share = shown.length ? full / shown.length : full;
   const children = [];
-  if (precheck) children.push(el("h3", { text: "Pre-check only" }));
+  if (result.statsText) children.push(el("p", { class: "run-meta", text: result.statsText }));
   if (result.compileLog) children.push(el("pre", { class: "compile-log", text: result.compileLog }));
-  if (rows.length) {
+  if (rows.length && passed) {
+    children.push(el("table", { class: "result-table" }, [
+      el("thead", {}, [el("tr", {}, [
+        el("th", { text: "" }),
+        el("th", { text: "Expected" }),
+        el("th", { text: "Got" }),
+        el("th", { text: "Comment" }),
+        el("th", { text: "Mark" }),
+        el("th", { text: "" })
+      ])]),
+      el("tbody", {}, rows.map((row) => el("tr", {}, [
+        el("td", { class: "tick yes", text: "✓" }),
+        el("td", {}, [el("pre", { text: row.expected || "" })]),
+        el("td", {}, [el("pre", { text: row.got || "" })]),
+        el("td", {}, [el("pre", { text: lineComment(row) })]),
+        el("td", { text: formatShare(share) }),
+        el("td", { class: "tick yes", text: "✓" })
+      ])))
+    ]));
+  } else if (rows.length) {
     children.push(el("table", { class: "result-table" }, [
       el("thead", {}, [el("tr", {}, [
         el("th", { text: "" }),
         el("th", { text: "Test" }),
-        el("th", { text: "Expected" }),
         el("th", { text: "Got" }),
         el("th", { text: "" })
       ])]),
       el("tbody", {}, rows.map((row) => el("tr", {}, [
-        el("td", { class: row.ok ? "tick yes" : "tick no", text: row.ok ? "✓" : "✗" }),
+        el("td", { class: "tick no", text: "✗" }),
         el("td", {}, [el("pre", { text: row.hidden ? "Hidden test" : (row.test || "") })]),
-        el("td", {}, [el("pre", { text: row.hidden ? "" : (row.expected || "") })]),
         el("td", {}, [el("pre", { text: row.hidden ? "" : (row.got || "") })]),
-        el("td", { class: row.ok ? "tick yes" : "tick no", text: row.ok ? "✓" : "✗" })
+        el("td", { class: "tick no", text: "✗" })
       ])))
     ]));
   }
-  if (passed && !precheck) children.push(el("p", { class: "mark-line", text: "Passed all tests! ✓" }));
-  if (!passed && result.message) children.push(el("p", { class: "mark-line", text: result.message }));
-  if (!precheck) {
-    children.push(el("div", {}, [el("span", { class: passed ? "badge correct" : "badge incorrect", text: passed ? "Correct" : "Incorrect" })]));
-    children.push(el("p", { class: "mark-line", text: `Marks for this submission: ${passed ? marks.toFixed(2) : "0.00"}/${marks.toFixed(2)}.` }));
-  }
-  panel.replaceChildren(el("div", { class: `cr-result ${kind}` }, children));
+  children.push(el("p", { class: "mark-line", text: passed ? "Passed all tests! ✓" : (result.message || "Your code must pass all tests to earn any marks. Try again.") }));
+  children.push(el("div", {}, [el("span", { class: passed ? "badge correct" : "badge incorrect", text: passed ? "Correct" : "Incorrect" })]));
+  children.push(el("p", { class: "mark-line", text: passed
+    ? `Marks for this submission: ${full.toFixed(2)}/${full.toFixed(2)}.`
+    : `Marks for this submission: 0.00/${full.toFixed(2)}. Accounting for previous tries, this gives ${best.toFixed(2)}/${full.toFixed(2)}.` }));
+  panel.replaceChildren(el("div", { class: `cr-result ${passed ? "pass" : "fail"}` }, children));
 }
 
 async function renderRank() {
@@ -650,7 +1154,7 @@ async function renderHistory() {
           el("td", { text: item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : "" }),
           el("td", {}, [el("a", { href: `#/problem/${item.problemId}`, text: item.problemId })]),
           el("td", { text: item.language }),
-          el("td", { text: item.mode === "submit" ? "Check" : "Precheck" }),
+          el("td", { text: item.mode === "submit" ? "Submit" : "Check" }),
           el("td", { class: item.verdict === "AC" ? "ok" : "bad", text: item.verdict || "" }),
           el("td", {}, [el("button", { class: "btn", type: "button", text: "Mở lại mã", onclick: () => reopen(item) })])
         ])))
@@ -664,7 +1168,15 @@ async function renderHistory() {
 function reopen(item) {
   state.language = item.language || state.language;
   localStorage.setItem("vnu_lang", state.language);
-  sessionStorage.setItem(draftKey(item.problemId, state.language), item.source || "");
+  const source = item.source || "";
+  const scaffold = scaffoldOf(item.problemId, state.language);
+  let body = source;
+  let free = true;
+  if (source.startsWith(scaffold.prefix) && source.endsWith(scaffold.suffix)) {
+    body = source.slice(scaffold.prefix.length, source.length - scaffold.suffix.length);
+    free = false;
+  }
+  writeDraft(item.problemId, state.language, body, free);
   setRoute("problem", item.problemId);
 }
 
@@ -674,17 +1186,20 @@ function renderGuide() {
     crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Cách chấm" }]),
     el("h1", { class: "page-title", text: "Cách chấm" }),
     el("section", { class: "card" }, [
-      el("h2", { text: "Precheck và Check" }),
-      el("p", { text: "Precheck chỉ chạy các ví dụ trên đề. Bảng kết quả có sọc và dòng chữ Pre-check only. Lượt này không tính điểm." }),
-      el("p", { text: "Check chạy mọi test được phép hiện, rồi mới chạy test ẩn. Đúng hết thì hiện Passed all tests và Correct. Sai test được hiện thì bảng có Expected và Got. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
+      el("h2", { text: "Precheck, Check và Submit" }),
+      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó, tối đa 10 lần mỗi giờ. Submit chạy test công khai rồi test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi." }),
+      el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết được lưu trong trình duyệt, nên quay lại bài sau vẫn còn." }),
+      el("p", { text: "Python, C/C++ và Java được khởi động một lần khi mở trang. Precheck khóa đến khi khởi động xong. Check và Submit không cần máy biên dịch trên trình duyệt. Chuyển mục trong khóa không tải lại trang. Kết quả precheck ghi thời gian biên dịch, thời gian chạy và bộ nhớ chương trình." }),
+      el("p", { text: "Đúng hết thì bảng có Expected, Got, Comment và Mark, rồi Passed all tests và Correct. Sai thì bảng có Test và Got, dòng Incorrect, và điểm của lượt này là 0. Nếu trước đó đã Submit đúng, điểm đã có vẫn được giữ. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
       el("h2", { text: "Ngôn ngữ" }),
       el("ul", {}, [
         el("li", { text: "Mỗi bài nhận C, C++, Python hoặc Java. Chọn ngôn ngữ cạnh Answer. Máy chấm chạy đúng ngôn ngữ đó, đưa stdin vào và so stdout." }),
-        el("li", { text: "Python 3, C11 và C++17. C++ dùng g++ -O2 -std=c++17. Bài hàm C++ được thêm bits/stdc++.h." }),
-        el("li", { text: "Java 21. Bài chương trình dùng public class Main. Bài lớp học viên viết đúng tên lớp public trên đề." })
+        el("li", { text: "Python 3, C11 và C++17. Khung C++ đã có bits/stdc++.h. Máy chấm dùng g++ -O2 -std=c++17." }),
+        el("li", { text: "Java 21, public class Main. Hàm viết trong lớp này. Bài lớp học viên viết thêm lớp trong vùng trắng." })
       ]),
       el("h2", { text: "Điểm và bảng xếp hạng" }),
-      el("p", { text: "Mỗi bài AC một lần được cộng điểm theo độ khó. Nộp lại bài đã AC không cộng thêm điểm nhưng vẫn tính một lần nộp. Chạy thử không tính điểm và không tính lần nộp." })
+      el("p", { text: "Mỗi bài được cộng điểm một lần khi Submit đúng toàn bộ test. Check và Precheck không cộng điểm. Nộp lại bài đã đúng không cộng thêm điểm nhưng vẫn tính một lần nộp." }),
+      el("p", { text: "Trong danh sách bài, xám là đã chạy thử test công khai trên máy này. Đỏ là đã Submit nhưng dưới 50% test công khai. Vàng là từ 50% đến dưới 100%. Xanh là Submit đúng 100%. Màu của Submit lấy từ Apps Script theo tài khoản đang đăng nhập." })
     ]),
     el("section", { class: "card" }, [
       el("h2", { text: "Tài khoản" }),
@@ -693,9 +1208,10 @@ function renderGuide() {
       el("ul", {}, [
         el("li", { text: "Tối đa 30000 ký tự mã nguồn mỗi lượt." }),
         el("li", { text: "Một lượt đang chấm tại một thời điểm." }),
-        el("li", { text: "Precheck chỉ chạy ví dụ đã hiện input và output, tối đa 10 lần mỗi giờ." }),
-        el("li", { text: "Check tối đa 5 lần mỗi giờ." }),
-        el("li", { text: "Ctrl+Enter là Check. Ctrl+Shift+Enter là Precheck." })
+        el("li", { text: "Precheck chạy test công khai trên trình duyệt, không giới hạn số lần." }),
+        el("li", { text: "Check tối đa 10 lần mỗi giờ và chỉ chạy test công khai trên máy chấm." }),
+        el("li", { text: "Submit tối đa 5 lần mỗi giờ và chạy thêm test ẩn." }),
+        el("li", { text: "Ctrl+Enter là Submit. Ctrl+Shift+Enter là Precheck." })
       ]),
       el("h2", { text: "Vì sao test ẩn khó hơn ví dụ" }),
       el("p", { text: "Ví dụ giúp hiểu định dạng. Bộ ẩn thêm biên, giá trị trùng, số âm, chia hết, tràn số, và những trường hợp mà một cách làm chỉ khớp ví dụ sẽ cho kết quả khác. Đề viết rõ quy tắc. Cần đọc ràng buộc, không chỉ chỉnh mã cho đến khi ví dụ qua." })
@@ -704,6 +1220,7 @@ function renderGuide() {
 }
 
 async function render() {
+  state.viewGen += 1;
   saveDraft();
   state.editor = null;
   state.route = readRoute();
@@ -731,17 +1248,19 @@ async function boot() {
     }
   }
   try {
-    const response = await fetch("catalog.json");
-    if (!response.ok) throw new Error("Thiếu catalog.json");
-    const data = await response.json();
+    const [problemRes, scaffoldRes] = await Promise.all([fetch("problems.json"), fetch("scaffolds.json")]);
+    if (!problemRes.ok) throw new Error("Thiếu problems.json");
+    const data = await problemRes.json();
     state.catalog = data.problems || [];
+    if (scaffoldRes.ok) state.scaffolds = await scaffoldRes.json();
   } catch (error) {
     state.catalog = [];
-    toast("Chưa tải được catalog.json.");
+    toast("Chưa tải được problems.json.");
   }
   window.addEventListener("hashchange", render);
   if (!location.hash) location.hash = "#/problems";
-  render();
+  else render();
+  startCompilers();
   if (state.token && cfg.GAS_URL) refreshMe();
 }
 

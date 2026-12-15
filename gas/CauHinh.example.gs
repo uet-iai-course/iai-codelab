@@ -9,6 +9,7 @@ function configure() {
     GH_REPO: "ten-repo-private",
     JUDGE_SECRET: "chuoi-bi-mat-dai-ngau-nhien",
     GOOGLE_CLIENT_ID: "xxxxx.apps.googleusercontent.com",
-    ALLOWED_DOMAIN: "vnu.edu.vn"
+    ALLOWED_DOMAIN: "vnu.edu.vn",
+    PROBLEMS_URL: "https://ten-tai-khoan.github.io/ten-repo/problems.json"
   });
 }

@@ -6,11 +6,9 @@
   <meta name="theme-color" content="#394B58">
   <title>IAI CodeLab</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">
-  <link rel="stylesheet" href="css/style.css?v=legal">
+  <link rel="stylesheet" href="vendor/fonts/lato.css">
+  <link rel="stylesheet" href="vendor/codemirror/codemirror.min.css">
+  <link rel="stylesheet" href="css/style.css?v=warm7">
 </head>
 <body>
   <a class="skip" href="#view">Tới nội dung</a>
@@ -20,6 +18,7 @@
         <div>
           <div class="ic-course-kicker">Khóa học</div>
           <div class="ic-course-title">IAI CodeLab</div>
+          <p id="engineBadge" class="engine-badge">Đang kiểm tra trình duyệt…</p>
         </div>
         <div id="accountBox" class="account"></div>
       </header>
@@ -42,13 +41,14 @@
     </div>
   </div>
   <div id="toasts" aria-live="polite"></div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/python/python.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/clike/clike.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/matchbrackets.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/closebrackets.min.js"></script>
+  <script src="vendor/codemirror/codemirror.min.js"></script>
+  <script src="vendor/codemirror/mode/python/python.min.js"></script>
+  <script src="vendor/codemirror/mode/clike/clike.min.js"></script>
+  <script src="vendor/codemirror/addon/edit/matchbrackets.min.js"></script>
+  <script src="vendor/codemirror/addon/edit/closebrackets.min.js"></script>
   <script src="config.js"></script>
-  <script src="js/app.js?v=limits1"></script>
+  <script src="js/compare.js?v=warm2"></script>
+  <script src="js/app.js?v=warm7"></script>
   <script src="https://accounts.google.com/gsi/client" async defer onload="window.startVnuAuth && window.startVnuAuth()"></script>
 </body>
 </html>
