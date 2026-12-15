@@ -17,6 +17,8 @@
   --fail: #f8c9c9;
   --fail-edge: #e08b8b;
   --precheck-edge: #b7d7a4;
+  --gh-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --gh-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 * { box-sizing: border-box; }
@@ -25,7 +27,7 @@ body {
   min-height: 100vh;
   color: var(--ic-text);
   background: var(--ic-page);
-  font: 16px/1.5 "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font: 16px/1.5 var(--gh-sans);
 }
 a { color: var(--ic-brand); }
 a:hover { text-decoration: underline; }
@@ -271,7 +273,7 @@ th { background: #F5F5F5; font-weight: 700; }
 .qmeta, .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .ok { color: var(--ic-success); font-weight: 700; }
 .bad { color: var(--ic-danger); font-weight: 700; }
-.id { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 13px; }
+.id { font-family: var(--gh-mono); font-size: 13px; }
 
 .qpanel {
   background: var(--question);
@@ -280,7 +282,7 @@ th { background: #F5F5F5; font-weight: 700; }
   padding: 16px 18px 14px;
 }
 .qtext p { margin: 0 0 10px; }
-.qtext code, .qtext pre { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 14px; }
+code, kbd, pre, .qtext code, .qtext pre { font-family: var(--gh-mono); font-size: 14px; }
 .example-label { margin: 12px 0 6px; }
 .ex { width: auto; min-width: 280px; max-width: 100%; }
 .result-table { width: 100%; border-collapse: collapse; }
@@ -292,7 +294,7 @@ th { background: #F5F5F5; font-weight: 700; }
 .ex pre, .result-table pre {
   margin: 0;
   white-space: pre-wrap;
-  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-family: var(--gh-mono);
   font-size: 13px;
 }
 .answer-row { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 6px; }
@@ -310,7 +312,7 @@ th { background: #F5F5F5; font-weight: 700; }
 .cm-locked, .cm-locked-line { background: #e8edf1; }
 .CodeMirror {
   height: 420px;
-  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-family: var(--gh-mono);
   font-size: 14px;
   background: #fff;
 }

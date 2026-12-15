@@ -91,11 +91,15 @@ function tokenAlive(token) {
 
 async function api(body) {
   if (!cfg.GAS_URL) throw new Error("Chưa cấu hình GAS_URL trong config.js.");
+  if (!state.token || !tokenAlive(state.token)) {
+    throw new Error("Hãy đăng nhập bằng tài khoản @" + (cfg.ALLOWED_DOMAIN || "vnu.edu.vn") + ".");
+  }
+  const payload = Object.assign({}, body || {}, { idToken: state.token });
   const response = await fetch(cfg.GAS_URL, {
     method: "POST",
     redirect: "follow",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(body)
+    body: JSON.stringify(payload)
   });
   const text = await response.text();
   let data;
@@ -202,7 +206,7 @@ function setupAuth() {
 window.startVnuAuth = setupAuth;
 
 async function refreshMe() {
-  if (!state.token || !cfg.GAS_URL) return;
+  if (!state.token || !tokenAlive(state.token) || !cfg.GAS_URL) return;
   try {
     const data = await api({ action: "me", idToken: state.token });
     state.profile = { email: data.email, name: readableName(data.name), picture: data.picture || "" };
@@ -774,7 +778,7 @@ async function submitCode(mode) {
     result.mode = mode;
     if (!result.statsText) result.statsText = statsFromResult(result);
     saveLastResult(ticket.problemId, ticket.language, result);
-    renderResult(result);
+    showSavedResult();
     if (mode === "submit") refreshMe();
   } catch (error) {
     if (!snapshotFresh(ticket)) return;
@@ -969,7 +973,7 @@ async function precheckLocal() {
       statsText: formatStats(compileMs, runMs, runTimes, memoryBytes)
     };
     saveLastResult(ticket.problemId, ticket.language, result);
-    renderResult(result);
+    showSavedResult();
   } catch (error) {
     if (!snapshotFresh(ticket)) return;
     const current = document.getElementById("resultPanel");
@@ -1212,7 +1216,6 @@ function renderResult(result) {
   const passed = result.verdict === "AC";
   const local = result.mode === "local";
   const full = questionMark();
-  const best = state.problem && solvedOf(state.problem.id) ? full : (passed ? full : 0);
   const summary = caseSummary(result);
   const children = [];
   if (result.statsText) children.push(el("p", { class: "run-meta", text: result.statsText }));
@@ -1233,7 +1236,7 @@ function renderResult(result) {
   children.push(el("div", {}, [el("span", { class: passed ? "badge correct" : "badge incorrect", text: passed ? "Correct" : "Incorrect" })]));
   children.push(el("p", { class: "mark-line", text: passed
     ? `Marks for this submission: ${full.toFixed(2)}/${full.toFixed(2)}.`
-    : `Marks for this submission: 0.00/${full.toFixed(2)}. Accounting for previous tries, this gives ${best.toFixed(2)}/${full.toFixed(2)}.` }));
+    : `Marks for this submission: 0.00/${full.toFixed(2)}.` }));
   panel.replaceChildren(el("div", { class: `cr-result ${passed ? "pass" : "fail"}` }, children));
 }
 
@@ -1335,7 +1338,7 @@ function renderGuide() {
     el("section", { class: "card" }, [
       el("h2", { text: "Precheck, Check và Submit" }),
       el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó, tối đa 10 lần mỗi giờ. Submit chạy test công khai rồi test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang hỏi kết quả mỗi giây cho đến khi máy chấm gọi Apps Script ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất." }),
-      el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết được lưu trong trình duyệt, nên quay lại bài sau vẫn còn." }),
+      el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết và kết quả lần chạy cuối của từng bài, từng ngôn ngữ nằm trong trình duyệt. Mở lại bài thì hiện kết quả đó, không hỏi Apps Script." }),
       el("p", { text: "Python, C/C++ và Java được khởi động một lần khi mở trang. Precheck khóa đến khi khởi động xong. Check và Submit không cần máy biên dịch trên trình duyệt. Chuyển mục trong khóa không tải lại trang. Kết quả precheck ghi thời gian biên dịch, thời gian chạy và bộ nhớ chương trình." }),
       el("p", { text: "Đúng hết thì bảng có Expected, Got, Comment và Mark, rồi Passed all tests và Correct. Sai thì bảng có Test và Got, dòng Incorrect. Lần Submit sau ghi đè điểm của bài bằng kết quả lần cuối. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
       el("h2", { text: "Ngôn ngữ" }),
@@ -1407,7 +1410,7 @@ async function boot() {
   if (!location.hash) location.hash = "#/problems";
   else render();
   startCompilers();
-  if (state.token && cfg.GAS_URL) refreshMe();
+  if (state.token && tokenAlive(state.token) && cfg.GAS_URL) refreshMe();
 }
 
 boot();
