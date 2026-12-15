@@ -8,7 +8,8 @@ var VERDICTS_ = { AC: 1, WA: 1, TLE: 1, RE: 1, CE: 1, OLE: 1, SYSTEM: 1, QUEUED:
 var LANGS_ = { c: 1, cpp: 1, python: 1, java: 1 };
 var STALE_MS_ = 12 * 60 * 1000;
 var HOUR_MS_ = 60 * 60 * 1000;
-var MAX_PER_HOUR_ = 30;
+var MAX_PRECHECK_PER_HOUR_ = 10;
+var MAX_CHECK_PER_HOUR_ = 5;
 
 function doGet() {
   return json_({ ok: true, service: "vnu-codelab" });
@@ -352,17 +353,23 @@ function handleSubmit_(user, body) {
     expireStale_();
     var all = rows_("Submissions");
     var now = Date.now();
-    var recent = 0;
+    var recentCheck = 0;
+    var recentPrecheck = 0;
     for (var i = 0; i < all.length; i++) {
       if (String(all[i].email).toLowerCase() !== user.email) continue;
       var created = parseTime_(all[i].createdAt);
       if (String(all[i].verdict) === "QUEUED" && now - created < STALE_MS_) {
         return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
       }
-      if (now - created < HOUR_MS_ && String(all[i].mode) === "submit") recent++;
+      if (now - created >= HOUR_MS_) continue;
+      if (String(all[i].mode) === "submit") recentCheck++;
+      else if (String(all[i].mode) === "precheck") recentPrecheck++;
     }
-    if (mode === "submit" && recent >= MAX_PER_HOUR_) {
-      return { ok: false, error: "rate", message: "Bạn đã nộp quá 30 lần trong một giờ. Hãy thử lại sau." };
+    if (mode === "submit" && recentCheck >= MAX_CHECK_PER_HOUR_) {
+      return { ok: false, error: "rate", message: "Bạn đã hết 5 lần Check trong một giờ. Hãy thử lại sau." };
+    }
+    if (mode === "precheck" && recentPrecheck >= MAX_PRECHECK_PER_HOUR_) {
+      return { ok: false, error: "rate", message: "Bạn đã hết 10 lần chạy thử trong một giờ. Hãy thử lại sau." };
     }
     var id = Utilities.getUuid();
     var createdAt = nowIso_();

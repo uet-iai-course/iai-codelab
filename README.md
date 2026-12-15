@@ -51,7 +51,7 @@ So khớp mặc định theo token. Bài hàm được ghép `testcode` vào mã
 5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`. `SHEET_ID` được script tự tạo khi có lượt nộp đầu tiên. Bảng tên “IAI CodeLab Data”.
 6. Trên GitHub, secrets `JUDGE_SECRET` và `GAS_CALLBACK_URL` phải trùng phía Apps Script. Workflow phải nằm trên nhánh mặc định. Token GitHub cần quyền `repo` và `workflow` vì repo riêng tư.
 
-Giới hạn: mã tối đa 30000 ký tự, một lượt đang chờ, tối đa 30 lần Check mỗi giờ. Lượt kẹt quá 12 phút thành SYSTEM.
+Giới hạn: mã tối đa 30000 ký tự, một lượt đang chờ. Precheck chỉ chạy ví dụ đã hiện input và output, tối đa 10 lần mỗi giờ. Check tối đa 5 lần mỗi giờ. Lượt kẹt quá 12 phút thành SYSTEM.
 
 ## Google OAuth
 
@@ -63,13 +63,14 @@ Trang dùng nút đăng nhập Google (Google Identity Services). Google trả v
 2. Vào **Google Auth platform** (trên giao diện cũ là **APIs & Services → OAuth consent screen**).
 3. Điền tên ứng dụng `IAI CodeLab`, email hỗ trợ và email liên hệ của bạn. Audience để **External**.
 4. Nếu trạng thái đang là **Testing**, chỉ những email được thêm trong **Test users** đăng nhập được. Muốn mọi tài khoản `@vnu.edu.vn` vào được thì bấm **Publish app**. Nút đăng nhập chỉ xin email và tên, không cần xin Google duyệt thêm quyền nhạy cảm.
-5. Vào **Clients** (trên giao diện cũ là **APIs & Services → Credentials → Create credentials → OAuth client ID**).
-6. Loại ứng dụng chọn **Web application**. Đặt tên, ví dụ `IAI CodeLab Web`.
-7. **Authorized JavaScript origins** thêm đúng địa chỉ trang, không có đường dẫn ở sau:
+5. Ở màn hình consent, điền **Privacy policy** bằng URL công khai của `privacy.html` và **Terms of service** bằng URL công khai của `terms.html`. Sau khi xuất GitHub Pages, đó là địa chỉ trang cộng `/privacy.html` và `/terms.html`.
+6. Vào **Clients** (trên giao diện cũ là **APIs & Services → Credentials → Create credentials → OAuth client ID**).
+7. Loại ứng dụng chọn **Web application**. Đặt tên, ví dụ `IAI CodeLab Web`.
+8. **Authorized JavaScript origins** thêm đúng địa chỉ trang, không có đường dẫn ở sau:
    - Máy local: `http://127.0.0.1:8766` hoặc `http://localhost:8766`, đúng cổng đang mở. Hai địa chỉ này là hai origin khác nhau.
    - GitHub Pages: `https://TEN-TAI-KHOAN.github.io`
-8. **Authorized redirect URIs** để trống. Nút đăng nhập nhận token ngay trên trang, không chuyển hướng sang một URL callback.
-9. Tạo xong, copy **Client ID**. Chuỗi có dạng `xxxxx.apps.googleusercontent.com`.
+9. **Authorized redirect URIs** để trống. Nút đăng nhập nhận token ngay trên trang, không chuyển hướng sang một URL callback.
+10. Tạo xong, copy **Client ID**. Chuỗi có dạng `xxxxx.apps.googleusercontent.com`.
 
 ### Gắn vào trang và Apps Script
 

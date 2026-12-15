@@ -29,7 +29,7 @@ jobs:
           if site.exists():
               shutil.rmtree(site)
           site.mkdir()
-          for name in ("index.html", "catalog.json", "config.js", "favicon.svg"):
+          for name in ("index.html", "privacy.html", "terms.html", "catalog.json", "config.js", "favicon.svg"):
               shutil.copy(name, site / name)
           shutil.copytree("css", site / "css")
           shutil.copytree("js", site / "js")

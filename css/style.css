@@ -320,7 +320,12 @@ th { background: #F5F5F5; font-weight: 700; }
 }
 .credit { color: var(--ic-muted); font-size: 12px; margin-top: 16px; }
 .qnav { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.ic-coursebar a.ic-course-title { color: inherit; text-decoration: none; }
 .site-foot { color: var(--ic-muted); font-size: 12px; padding: 20px 0 8px; }
+.site-foot p { margin: 0 0 6px; }
+.legal p, .legal li { max-width: 74ch; }
+.legal ul { margin: 0 0 12px; padding-left: 1.25em; }
+.legal li + li { margin-top: 4px; }
 #toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 8; }
 .toast {
   background: var(--ic-text);

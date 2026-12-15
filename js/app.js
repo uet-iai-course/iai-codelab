@@ -692,7 +692,9 @@ function renderGuide() {
       el("h2", { text: "Giới hạn" }),
       el("ul", {}, [
         el("li", { text: "Tối đa 30000 ký tự mã nguồn mỗi lượt." }),
-        el("li", { text: "Một lượt đang chấm tại một thời điểm, tối đa 30 lần nộp bài mỗi giờ." }),
+        el("li", { text: "Một lượt đang chấm tại một thời điểm." }),
+        el("li", { text: "Precheck chỉ chạy ví dụ đã hiện input và output, tối đa 10 lần mỗi giờ." }),
+        el("li", { text: "Check tối đa 5 lần mỗi giờ." }),
         el("li", { text: "Ctrl+Enter là Check. Ctrl+Shift+Enter là Precheck." })
       ]),
       el("h2", { text: "Vì sao test ẩn khó hơn ví dụ" }),
