@@ -1,0 +1,30 @@
+[
+  {
+    "test": "5\nAna\nBruno\nAna\nCarla\nAna",
+    "stdin": "5\nAna\nBruno\nAna\nCarla\nAna",
+    "testcode": "",
+    "output": "Ana 3",
+    "example": true
+  },
+  {
+    "test": "4\nBruno\nAna\nBruno\nAna",
+    "stdin": "4\nBruno\nAna\nBruno\nAna",
+    "testcode": "",
+    "output": "Ana 2",
+    "example": true
+  },
+  {
+    "test": "1\nZeca",
+    "stdin": "1\nZeca",
+    "testcode": "",
+    "output": "Zeca 1",
+    "example": false
+  },
+  {
+    "test": "7\nMaria\nJose\nMaria\nPedro\nJose\nMaria\nPedro",
+    "stdin": "7\nMaria\nJose\nMaria\nPedro\nJose\nMaria\nPedro",
+    "testcode": "",
+    "output": "Maria 3",
+    "example": false
+  }
+]

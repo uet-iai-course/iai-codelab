@@ -1,0 +1,30 @@
+{
+  "id": "OC-PY-05",
+  "title": "Leap year",
+  "language": "python",
+  "languageLabel": "Python",
+  "runner": "python3",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "Python"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>In the Gregorian calendar a year is a leap year if it is divisible by 4, except for years divisible by 100, which are leap years only if they are also divisible by 400. Write a function <code>is_leap_year(year)</code> that returns <code>True</code> if <code>year</code> is a leap year and <code>False</code> otherwise.</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "2024",
+      "result": "True"
+    },
+    {
+      "test": "2023",
+      "result": "False"
+    }
+  ],
+  "preload": "def is_leap_year(year):\n    pass\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

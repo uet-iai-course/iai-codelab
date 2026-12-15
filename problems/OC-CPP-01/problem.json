@@ -1,0 +1,26 @@
+{
+  "id": "OC-CPP-01",
+  "title": "Rectangle area and perimeter",
+  "language": "cpp",
+  "languageLabel": "C++",
+  "runner": "cpp_program",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "C++"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write a program that reads the width and the height of a rectangle and prints its area and its perimeter on one line, separated by one space, each with exactly two digits after the decimal point.</p><p>The input is two positive real numbers, separated by a space or a new line and written with a decimal point (for example <code>2.5</code>). Hint: <code>fixed</code> and <code>setprecision</code> from <code>&lt;iomanip&gt;</code>.</p>",
+  "examples": [
+    {
+      "test": "3 4",
+      "result": "12.00 14.00"
+    }
+  ],
+  "preload": "#include <iostream>\nusing namespace std;\n\nint main() {\n\n    return 0;\n}\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

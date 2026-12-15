@@ -1,0 +1,30 @@
+{
+  "id": "OC-PY-10",
+  "title": "Counting primes",
+  "language": "python",
+  "languageLabel": "Python",
+  "runner": "python3",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "Python"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write two functions. <code>is_prime(n)</code> returns <code>True</code> if the integer <code>n</code> is prime and <code>False</code> otherwise; numbers less than 2 (including 0 and negative numbers) are not prime. <code>count_primes(a, b)</code> returns how many primes there are from <code>a</code> to <code>b</code>, both included, and should use <code>is_prime</code>; if <code>a</code> is greater than <code>b</code>, it returns 0.</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "7 10",
+      "result": "True False"
+    },
+    {
+      "test": "1 10",
+      "result": "4"
+    }
+  ],
+  "preload": "def is_prime(n):\n    pass\ndef count_primes(a, b):\n    pass\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

@@ -1,0 +1,26 @@
+{
+  "id": "OC-C-02",
+  "title": "Format a duration",
+  "language": "c",
+  "languageLabel": "C",
+  "runner": "c_function",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "C"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write a function <code>void print_duration(int seconds)</code> that prints a duration given in seconds as hours, minutes and seconds in the form <code>H:MM:SS</code>, followed by a new line. Minutes and seconds always use two digits; hours use as many digits as they need, with no leading zeros. For example, <code>print_duration(3725)</code> prints <code>1:02:05</code>.</p><p>0 &le; <code>seconds</code> &le; 10<sup>6</sup>. The function prints the result; it doesn't return anything.</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "3661",
+      "result": "1:01:01"
+    }
+  ],
+  "preload": "void print_duration(int seconds) {\n\n}\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

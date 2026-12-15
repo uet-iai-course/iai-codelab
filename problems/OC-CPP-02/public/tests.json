@@ -1,0 +1,23 @@
+[
+  {
+    "test": "1 2023",
+    "stdin": "1 2023",
+    "testcode": "",
+    "output": "31",
+    "example": true
+  },
+  {
+    "test": "2 2024",
+    "stdin": "2 2024",
+    "testcode": "",
+    "output": "29",
+    "example": true
+  },
+  {
+    "test": "2 2023",
+    "stdin": "2 2023",
+    "testcode": "",
+    "output": "28",
+    "example": false
+  }
+]

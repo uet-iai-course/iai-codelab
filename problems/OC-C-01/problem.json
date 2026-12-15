@@ -1,0 +1,30 @@
+{
+  "id": "OC-C-01",
+  "title": "Celsius to Fahrenheit",
+  "language": "c",
+  "languageLabel": "C",
+  "runner": "c_program",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "C"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write a program that reads a temperature in degrees Celsius and prints it in degrees Fahrenheit, using <i>F</i> = <i>C</i> &times; 9 / 5 + 32. Print the result with exactly one digit after the decimal point.</p><p>The input is one real number, possibly negative, written with a decimal point (for example <code>36.6</code>).</p>",
+  "examples": [
+    {
+      "test": "100",
+      "result": "212.0"
+    },
+    {
+      "test": "36.6",
+      "result": "97.9"
+    }
+  ],
+  "preload": "#include <stdio.h>\n\nint main(void) {\n\n    return 0;\n}\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

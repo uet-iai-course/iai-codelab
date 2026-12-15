@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Hello World",
+    "stdin": "Hello World",
+    "testcode": "",
+    "output": "3",
+    "example": true
+  },
+  {
+    "test": "AEIOU aeiou",
+    "stdin": "AEIOU aeiou",
+    "testcode": "",
+    "output": "10",
+    "example": false
+  },
+  {
+    "test": "rhythm",
+    "stdin": "rhythm",
+    "testcode": "",
+    "output": "0",
+    "example": false
+  }
+]

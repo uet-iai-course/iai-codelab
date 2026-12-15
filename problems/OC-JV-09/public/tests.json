@@ -1,0 +1,16 @@
+[
+  {
+    "test": "Radar",
+    "stdin": "Radar",
+    "testcode": "",
+    "output": "true",
+    "example": true
+  },
+  {
+    "test": "Java",
+    "stdin": "Java",
+    "testcode": "",
+    "output": "false",
+    "example": true
+  }
+]

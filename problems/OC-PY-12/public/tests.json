@@ -1,0 +1,30 @@
+[
+  {
+    "test": "Reconocer",
+    "stdin": "Reconocer",
+    "testcode": "",
+    "output": "True",
+    "example": true
+  },
+  {
+    "test": "Python",
+    "stdin": "Python",
+    "testcode": "",
+    "output": "False",
+    "example": true
+  },
+  {
+    "test": "Roma me tem amor",
+    "stdin": "Roma me tem amor",
+    "testcode": "",
+    "output": "True",
+    "example": false
+  },
+  {
+    "test": "Anita lava la tina",
+    "stdin": "Anita lava la tina",
+    "testcode": "",
+    "output": "True",
+    "example": false
+  }
+]

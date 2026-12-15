@@ -1,0 +1,74 @@
+name: judge
+
+on:
+  repository_dispatch:
+    types: [judge]
+  workflow_dispatch:
+    inputs:
+      submission_id:
+        description: Ma luot cham
+        required: true
+        type: string
+      problem_id:
+        description: Vi du OC-PY-01
+        required: true
+        type: string
+      language:
+        description: c, cpp, python hoac java
+        required: true
+        type: string
+        default: python
+      mode:
+        description: precheck hoac submit
+        required: true
+        type: string
+        default: precheck
+      source_b64:
+        description: Ma nguon base64
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vnu-judge-${{ github.run_id }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Lay de bai va bo test
+        uses: actions/checkout@v4
+
+      - name: Cache image sandbox
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/vnu-images
+          key: vnu-judge-images-v1
+
+      - name: Nap image sandbox
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/vnu-images"
+          load_or_pull() {
+            local image="$1"
+            local file="$2"
+            if [ -f "$file" ]; then
+              docker load -i "$file"
+            else
+              docker pull "$image"
+              docker save "$image" -o "$file"
+            fi
+          }
+          load_or_pull python:3.12-alpine "$HOME/.cache/vnu-images/python.tar"
+          load_or_pull gcc:14 "$HOME/.cache/vnu-images/gcc.tar"
+          load_or_pull eclipse-temurin:21-jdk-alpine "$HOME/.cache/vnu-images/java.tar"
+
+      - name: Cham bai
+        env:
+          JUDGE_SECRET: ${{ secrets.JUDGE_SECRET }}
+          GAS_CALLBACK_URL: ${{ secrets.GAS_CALLBACK_URL }}
+        run: python3 judge/judge.py

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#394B58">
+  <title>IAI CodeLab</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">
+  <link rel="stylesheet" href="css/style.css?v=noglobal">
+</head>
+<body>
+  <a class="skip" href="#view">Tới nội dung</a>
+  <div class="ic-app">
+    <div class="ic-shell">
+      <header class="ic-coursebar">
+        <div>
+          <div class="ic-course-kicker">Khóa học</div>
+          <div class="ic-course-title">IAI CodeLab</div>
+        </div>
+        <div id="accountBox" class="account"></div>
+      </header>
+      <div class="ic-body">
+        <nav class="ic-course-nav" aria-label="Mục trong khóa">
+          <a href="#/problems" data-route="problems">Bài tập</a>
+          <a href="#/rank" data-route="rank">Bảng xếp hạng</a>
+          <a href="#/history" data-route="history">Lịch sử</a>
+          <a href="#/guide" data-route="guide">Cách chấm</a>
+        </nav>
+        <div class="ic-main">
+          <div id="banner"></div>
+          <main id="view" tabindex="-1"></main>
+          <footer class="site-foot">
+            <p>Công cụ học tập cho tài khoản @vnu.edu.vn. Không phải hệ thống chính thức của nhà trường.</p>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/clike/clike.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/closebrackets.min.js"></script>
+  <script src="config.js"></script>
+  <script src="js/app.js?v=lang1"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer onload="window.startVnuAuth && window.startVnuAuth()"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[
+  {
+    "test": "xyz\n29",
+    "stdin": "xyz\n29",
+    "testcode": "",
+    "output": "abc"
+  },
+  {
+    "test": "aZ\n1000",
+    "stdin": "aZ\n1000",
+    "testcode": "",
+    "output": "mL"
+  }
+]

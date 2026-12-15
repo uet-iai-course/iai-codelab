@@ -1,0 +1,30 @@
+[
+  {
+    "test": "xxyzzz",
+    "stdin": "xxyzzz",
+    "testcode": "",
+    "output": "x2y1z3",
+    "example": true
+  },
+  {
+    "test": "abc",
+    "stdin": "abc",
+    "testcode": "",
+    "output": "a1b1c1",
+    "example": false
+  },
+  {
+    "test": "aAAa",
+    "stdin": "aAAa",
+    "testcode": "",
+    "output": "a1A2a1",
+    "example": false
+  },
+  {
+    "test": "",
+    "stdin": "",
+    "testcode": "",
+    "output": "[]",
+    "example": false
+  }
+]

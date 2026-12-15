@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.log
+judge.key
+gas/CauHinh.gs
+config.local.js
+scripts/_packs/
+.vscode/

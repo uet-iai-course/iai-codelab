@@ -1,0 +1,30 @@
+{
+  "id": "OC-CPP-14",
+  "title": "Bank account class",
+  "language": "cpp",
+  "languageLabel": "C++",
+  "runner": "cpp_function",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "C++"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write a class <code>Account</code> for a simple bank account that holds a whole number of money units. It has:</p><ul><li>a constructor <code>Account(int initial = 0)</code> that opens the account with balance <code>initial</code> (0 or more);</li><li><code>void deposit(int amount)</code>, which adds <code>amount</code> to the balance and does nothing if <code>amount</code> is 0 or negative;</li><li><code>bool withdraw(int amount)</code>, which subtracts <code>amount</code> and returns <code>true</code> only if <code>amount</code> is positive and not more than the balance; otherwise it changes nothing and returns <code>false</code>;</li><li><code>int balance() const</code>, which returns the current balance.</li></ul><p>Keep the balance in a <code>private</code> member, so the only way to change it is through <code>deposit</code> and <code>withdraw</code>. Balances stay below 10<sup>9</sup>. The tests print <code>bool</code> results as 1 or 0.</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "100 50",
+      "result": "150"
+    },
+    {
+      "test": "100 30",
+      "result": "1 70"
+    }
+  ],
+  "preload": "class Account {\n\n}\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

@@ -1,0 +1,501 @@
+var HEADERS_ = {
+  Users: ["email", "name", "picture", "createdAt", "lastLogin"],
+  Submissions: ["id", "email", "problemId", "language", "mode", "verdict", "message", "createdAt", "finishedAt", "publicReport", "compileLog", "source"],
+  Solves: ["email", "problemId", "points", "attempts", "solvedAt"]
+};
+
+var VERDICTS_ = { AC: 1, WA: 1, TLE: 1, RE: 1, CE: 1, OLE: 1, SYSTEM: 1, QUEUED: 1 };
+var LANGS_ = { c: 1, cpp: 1, python: 1, java: 1 };
+var STALE_MS_ = 12 * 60 * 1000;
+var HOUR_MS_ = 60 * 60 * 1000;
+var MAX_PER_HOUR_ = 30;
+
+function doGet() {
+  return json_({ ok: true, service: "vnu-codelab" });
+}
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return json_({ ok: false, error: "bad_request", message: "Thiếu nội dung." });
+    }
+    var body = JSON.parse(e.postData.contents);
+    var action = String(body.action || "");
+    if (action === "callback") return json_(handleCallback_(body));
+    var user = verifyUser_(body.idToken);
+    if (!user.ok) return json_(user);
+    if (action === "me") return json_(handleMe_(user));
+    if (action === "leaderboard") return json_(handleLeaderboard_());
+    if (action === "history") return json_(handleHistory_(user));
+    if (action === "status") return json_(handleStatus_(user, body));
+    if (action === "submit") return json_(handleSubmit_(user, body));
+    return json_({ ok: false, error: "bad_request", message: "Hành động không hợp lệ." });
+  } catch (err) {
+    return json_({ ok: false, error: "server", message: cleanError_(err) });
+  }
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function cleanError_(err) {
+  var message = String((err && err.message) || err || "Lỗi máy chủ");
+  message = message.replace(/github_pat_\w+/g, "[token]");
+  message = message.replace(/Bearer\s+\S+/g, "Bearer [token]");
+  if (message.length > 300) message = message.slice(0, 300);
+  return message;
+}
+
+function prop_(key) {
+  return PropertiesService.getScriptProperties().getProperty(key) || "";
+}
+
+function verifyUser_(idToken) {
+  if (!idToken || String(idToken).length < 20) {
+    return { ok: false, error: "auth", message: "Hãy đăng nhập bằng tài khoản Google." };
+  }
+  var response = UrlFetchApp.fetch(
+    "https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken),
+    { muteHttpExceptions: true }
+  );
+  if (response.getResponseCode() !== 200) {
+    return { ok: false, error: "auth", message: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại." };
+  }
+  var info = JSON.parse(response.getContentText());
+  var clientId = prop_("GOOGLE_CLIENT_ID");
+  if (clientId && info.aud !== clientId) {
+    return { ok: false, error: "auth", message: "Token không dành cho ứng dụng này." };
+  }
+  if (String(info.email_verified) !== "true") {
+    return { ok: false, error: "auth", message: "Email Google chưa được xác minh." };
+  }
+  var domain = (prop_("ALLOWED_DOMAIN") || "vnu.edu.vn").toLowerCase();
+  var email = String(info.email || "").toLowerCase();
+  if (!email || email.slice(-domain.length - 1) !== "@" + domain) {
+    return { ok: false, error: "domain", message: "Chỉ tài khoản @" + domain + " mới được vào hệ thống." };
+  }
+  var hd = String(info.hd || "").toLowerCase();
+  if (hd && hd !== domain) {
+    return { ok: false, error: "domain", message: "Tài khoản không thuộc miền @" + domain + "." };
+  }
+  return {
+    ok: true,
+    email: email,
+    name: clipText_(info.name || email, 80),
+    picture: safePicture_(info.picture)
+  };
+}
+
+function clipText_(value, limit) {
+  var text = String(value || "").replace(/[\u0000-\u001F]/g, "").trim();
+  if (text.length > limit) text = text.slice(0, limit);
+  return text;
+}
+
+function safePicture_(url) {
+  var value = String(url || "");
+  if (value.indexOf("https://lh3.googleusercontent.com/") !== 0 &&
+      value.indexOf("https://lh4.googleusercontent.com/") !== 0 &&
+      value.indexOf("https://lh5.googleusercontent.com/") !== 0 &&
+      value.indexOf("https://lh6.googleusercontent.com/") !== 0) {
+    return "";
+  }
+  return value.slice(0, 400);
+}
+
+function spreadsheet_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty("SHEET_ID");
+  if (id) return SpreadsheetApp.openById(id);
+  var created = SpreadsheetApp.create("IAI CodeLab Data");
+  props.setProperty("SHEET_ID", created.getId());
+  ensureSheets_(created);
+  return created;
+}
+
+function ensureSheets_(book) {
+  var names = Object.keys(HEADERS_);
+  for (var i = 0; i < names.length; i++) {
+    var name = names[i];
+    var sheet = book.getSheetByName(name);
+    if (!sheet) sheet = book.insertSheet(name);
+    if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS_[name]);
+  }
+  var defaultSheet = book.getSheetByName("Sheet1");
+  if (defaultSheet && book.getSheets().length > 1) book.deleteSheet(defaultSheet);
+}
+
+function sheet_(name) {
+  var book = spreadsheet_();
+  ensureSheets_(book);
+  return book.getSheetByName(name);
+}
+
+function rows_(name) {
+  var values = sheet_(name).getDataRange().getValues();
+  if (!values.length) return [];
+  var header = values[0];
+  var out = [];
+  for (var r = 1; r < values.length; r++) {
+    var item = { _row: r + 1 };
+    var empty = true;
+    for (var c = 0; c < header.length; c++) {
+      item[header[c]] = values[r][c];
+      if (values[r][c] !== "" && values[r][c] !== null) empty = false;
+    }
+    if (!empty) out.push(item);
+  }
+  return out;
+}
+
+function withLock_(fn) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function nowIso_() {
+  return new Date().toISOString();
+}
+
+function parseTime_(value) {
+  if (value instanceof Date) return value.getTime();
+  var parsed = Date.parse(value);
+  return isNaN(parsed) ? 0 : parsed;
+}
+
+function touchUser_(user) {
+  var all = rows_("Users");
+  var now = nowIso_();
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].email).toLowerCase() === user.email) {
+      sheet_("Users").getRange(all[i]._row, 2, 1, 4).setValues([[user.name, user.picture, all[i].createdAt || now, now]]);
+      return;
+    }
+  }
+  sheet_("Users").appendRow([user.email, user.name, user.picture, now, now]);
+}
+
+function expireStale_() {
+  var all = rows_("Submissions");
+  var now = Date.now();
+  var target = sheet_("Submissions");
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].verdict) !== "QUEUED") continue;
+    if (now - parseTime_(all[i].createdAt) > STALE_MS_) {
+      target.getRange(all[i]._row, 6, 1, 4).setValues([[
+        "SYSTEM",
+        "Hết thời gian chờ máy chấm.",
+        all[i].createdAt,
+        nowIso_()
+      ]]);
+    }
+  }
+}
+
+function handleMe_(user) {
+  return withLock_(function () {
+    touchUser_(user);
+    expireStale_();
+    var solved = [];
+    var all = rows_("Solves");
+    for (var i = 0; i < all.length; i++) {
+      if (String(all[i].email).toLowerCase() !== user.email) continue;
+      solved.push({
+        problemId: String(all[i].problemId),
+        points: Number(all[i].points) || 0,
+        attempts: Number(all[i].attempts) || 0,
+        solvedAt: all[i].solvedAt ? String(all[i].solvedAt) : ""
+      });
+    }
+    return { ok: true, email: user.email, name: user.name, picture: user.picture, solved: solved };
+  });
+}
+
+function handleLeaderboard_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get("leaderboard-v1");
+  if (hit) return JSON.parse(hit);
+  var users = {};
+  var userRows = rows_("Users");
+  for (var i = 0; i < userRows.length; i++) {
+    users[String(userRows[i].email).toLowerCase()] = {
+      name: String(userRows[i].name || userRows[i].email),
+      picture: safePicture_(userRows[i].picture)
+    };
+  }
+  var board = {};
+  var solves = rows_("Solves");
+  for (var s = 0; s < solves.length; s++) {
+    var email = String(solves[s].email).toLowerCase();
+    if (!board[email]) board[email] = { email: email, points: 0, solved: 0, attempts: 0, lastAt: "" };
+    var attempts = Number(solves[s].attempts) || 0;
+    board[email].attempts += attempts;
+    if (solves[s].solvedAt) {
+      board[email].points += Number(solves[s].points) || 0;
+      board[email].solved += 1;
+      var at = String(solves[s].solvedAt);
+      if (!board[email].lastAt || at > board[email].lastAt) board[email].lastAt = at;
+    }
+  }
+  var list = [];
+  for (var key in board) {
+    if (!board[key].solved) continue;
+    var profile = users[key] || { name: key, picture: "" };
+    list.push({
+      name: profile.name,
+      picture: profile.picture,
+      points: board[key].points,
+      solved: board[key].solved,
+      attempts: board[key].attempts,
+      lastAt: board[key].lastAt
+    });
+  }
+  list.sort(function (a, b) {
+    if (b.points !== a.points) return b.points - a.points;
+    if (b.solved !== a.solved) return b.solved - a.solved;
+    if (a.attempts !== b.attempts) return a.attempts - b.attempts;
+    if (a.lastAt < b.lastAt) return -1;
+    if (a.lastAt > b.lastAt) return 1;
+    return 0;
+  });
+  var top = list.slice(0, 100);
+  var payload = { ok: true, updatedAt: nowIso_(), rows: top };
+  cache.put("leaderboard-v1", JSON.stringify(payload), 20);
+  return payload;
+}
+
+function handleHistory_(user) {
+  var all = rows_("Submissions");
+  var mine = [];
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].email).toLowerCase() !== user.email) continue;
+    mine.push(all[i]);
+  }
+  mine.sort(function (a, b) {
+    return parseTime_(b.createdAt) - parseTime_(a.createdAt);
+  });
+  var items = mine.slice(0, 30).map(function (row) {
+    return {
+      id: String(row.id),
+      problemId: String(row.problemId),
+      language: String(row.language),
+      mode: String(row.mode),
+      verdict: String(row.verdict || ""),
+      message: String(row.message || ""),
+      createdAt: String(row.createdAt || ""),
+      finishedAt: row.finishedAt ? String(row.finishedAt) : "",
+      source: String(row.source || "")
+    };
+  });
+  return { ok: true, items: items };
+}
+
+function handleStatus_(user, body) {
+  var id = String(body.submissionId || "");
+  var all = rows_("Submissions");
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].id) !== id) continue;
+    if (String(all[i].email).toLowerCase() !== user.email) {
+      return { ok: false, error: "forbidden", message: "Không xem được lượt nộp của người khác." };
+    }
+    var report = [];
+    try {
+      report = all[i].publicReport ? JSON.parse(all[i].publicReport) : [];
+    } catch (ignore) {
+      report = [];
+    }
+    return {
+      ok: true,
+      submissionId: id,
+      problemId: String(all[i].problemId),
+      language: String(all[i].language),
+      mode: String(all[i].mode),
+      verdict: String(all[i].verdict || ""),
+      message: String(all[i].message || ""),
+      compileLog: String(all[i].compileLog || ""),
+      publicReport: report,
+      createdAt: String(all[i].createdAt || ""),
+      finishedAt: all[i].finishedAt ? String(all[i].finishedAt) : ""
+    };
+  }
+  return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
+}
+
+function handleSubmit_(user, body) {
+  var problemId = String(body.problemId || "");
+  var language = String(body.language || "").toLowerCase();
+  var mode = String(body.mode || "");
+  var source = String(body.source || "");
+  if (!/^[A-Z][A-Z0-9-]{1,30}$/.test(problemId)) {
+    return { ok: false, error: "bad_request", message: "Mã bài không hợp lệ." };
+  }
+  if (!LANGS_[language]) {
+    return { ok: false, error: "bad_request", message: "Chỉ hỗ trợ C, C++, Python và Java." };
+  }
+  if (mode !== "precheck" && mode !== "submit") {
+    return { ok: false, error: "bad_request", message: "Chế độ chấm không hợp lệ." };
+  }
+  if (!source.trim()) {
+    return { ok: false, error: "bad_request", message: "Hãy viết mã trước khi chạy." };
+  }
+  if (source.length > 30000) {
+    return { ok: false, error: "bad_request", message: "Mã nguồn vượt quá 30000 ký tự." };
+  }
+  return withLock_(function () {
+    touchUser_(user);
+    expireStale_();
+    var all = rows_("Submissions");
+    var now = Date.now();
+    var recent = 0;
+    for (var i = 0; i < all.length; i++) {
+      if (String(all[i].email).toLowerCase() !== user.email) continue;
+      var created = parseTime_(all[i].createdAt);
+      if (String(all[i].verdict) === "QUEUED" && now - created < STALE_MS_) {
+        return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
+      }
+      if (now - created < HOUR_MS_ && String(all[i].mode) === "submit") recent++;
+    }
+    if (mode === "submit" && recent >= MAX_PER_HOUR_) {
+      return { ok: false, error: "rate", message: "Bạn đã nộp quá 30 lần trong một giờ. Hãy thử lại sau." };
+    }
+    var id = Utilities.getUuid();
+    var createdAt = nowIso_();
+    sheet_("Submissions").appendRow([
+      id, user.email, problemId, language, mode, "QUEUED", "Đang chờ GitHub Actions.",
+      createdAt, "", "", "", source
+    ]);
+    try {
+      trigger_({
+        submission_id: id,
+        problem_id: problemId,
+        language: language,
+        mode: mode,
+        source_b64: Utilities.base64Encode(Utilities.newBlob(source, "text/plain; charset=utf-8").getBytes())
+      });
+    } catch (err) {
+      markSubmission_(id, "SYSTEM", cleanError_(err), "", "");
+      return { ok: false, error: "github", message: cleanError_(err) };
+    }
+    return { ok: true, submissionId: id, verdict: "QUEUED", message: "Đã gửi máy chấm." };
+  });
+}
+
+function trigger_(fields) {
+  var owner = prop_("GH_OWNER");
+  var repo = prop_("GH_REPO");
+  var token = prop_("GH_TOKEN");
+  if (!owner || !repo || !token) {
+    throw new Error("Máy chủ chưa cấu hình GitHub. Hãy chạy hàm configure.");
+  }
+  var response = UrlFetchApp.fetch("https://api.github.com/repos/" + owner + "/" + repo + "/dispatches", {
+    method: "post",
+    contentType: "application/json",
+    headers: {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "vnu-codelab"
+    },
+    payload: JSON.stringify({ event_type: "judge", client_payload: fields }),
+    muteHttpExceptions: true
+  });
+  var code = response.getResponseCode();
+  if (code === 204 || code === 200) return;
+  if (code === 401 || code === 403) {
+    throw new Error("GitHub từ chối token. PAT cần quyền Actions: Read and write trên repo private.");
+  }
+  if (code === 404) {
+    throw new Error("Không thấy repo. Kiểm tra GH_OWNER, GH_REPO và đẩy judge.yml lên nhánh mặc định.");
+  }
+  if (code === 422) {
+    throw new Error("GitHub không nhận yêu cầu. Workflow phải nằm trên nhánh mặc định của repo.");
+  }
+  throw new Error("GitHub trả về mã " + code);
+}
+
+function sameSecret_(given, expected) {
+  if (!given || !expected || given.length !== expected.length) return false;
+  var diff = 0;
+  for (var i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+function handleCallback_(body) {
+  var expected = prop_("JUDGE_SECRET");
+  if (!sameSecret_(String(body.secret || ""), expected)) {
+    return { ok: false, error: "forbidden", message: "Từ chối callback." };
+  }
+  var verdict = String(body.verdict || "");
+  if (!VERDICTS_[verdict] || verdict === "QUEUED") {
+    return { ok: false, error: "bad_request", message: "Verdict không hợp lệ." };
+  }
+  return withLock_(function () {
+    var id = String(body.submissionId || "");
+    var all = rows_("Submissions");
+    var row = null;
+    for (var i = 0; i < all.length; i++) {
+      if (String(all[i].id) === id) row = all[i];
+    }
+    if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
+    if (String(row.verdict) !== "QUEUED") return { ok: true, duplicate: true };
+    var report = JSON.stringify(body.publicReport || []);
+    if (report.length > 20000) report = report.slice(0, 20000);
+    var log = clipText_(body.compileLog || "", 4000);
+    var message = clipText_(body.message || "", 500);
+    markSubmission_(id, verdict, message, report, log);
+    if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
+      recordAttempt_(String(row.email).toLowerCase(), String(row.problemId), verdict === "AC");
+      CacheService.getScriptCache().remove("leaderboard-v1");
+    }
+    return { ok: true };
+  });
+}
+
+function markSubmission_(id, verdict, message, report, log) {
+  var all = rows_("Submissions");
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].id) !== id) continue;
+    sheet_("Submissions").getRange(all[i]._row, 6, 1, 6).setValues([[
+      verdict,
+      message,
+      all[i].createdAt,
+      nowIso_(),
+      report,
+      log
+    ]]);
+    return;
+  }
+}
+
+function recordAttempt_(email, problemId, accepted) {
+  var all = rows_("Solves");
+  var points = pointsOf_(problemId);
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].email).toLowerCase() !== email) continue;
+    if (String(all[i].problemId) !== problemId) continue;
+    var attempts = (Number(all[i].attempts) || 0) + 1;
+    var solvedAt = all[i].solvedAt ? String(all[i].solvedAt) : "";
+    var currentPoints = Number(all[i].points) || 0;
+    if (accepted && !solvedAt) {
+      solvedAt = nowIso_();
+      currentPoints = points;
+    }
+    sheet_("Solves").getRange(all[i]._row, 3, 1, 3).setValues([[currentPoints, attempts, solvedAt]]);
+    return;
+  }
+  sheet_("Solves").appendRow([email, problemId, accepted ? points : 0, 1, accepted ? nowIso_() : ""]);
+}
+
+function pointsOf_(problemId) {
+  if (typeof PROBLEM_POINTS === "undefined" || !PROBLEM_POINTS) return 0;
+  var value = PROBLEM_POINTS[problemId];
+  var number = Number(value);
+  if (!number || number < 0) return 0;
+  return number;
+}

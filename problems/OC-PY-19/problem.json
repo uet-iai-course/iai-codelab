@@ -1,0 +1,26 @@
+{
+  "id": "OC-PY-19",
+  "title": "Sum of a nested list",
+  "language": "python",
+  "languageLabel": "Python",
+  "runner": "python3",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "Python"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>A nested list is a list whose elements are integers or other nested lists, to any depth, such as <code>[1, [2, 3], [[4]], 5]</code>. Write a recursive function <code>nested_sum(items)</code> that returns the sum of all the integers inside <code>items</code>, at every level. Empty lists add nothing, so <code>nested_sum([])</code> is 0. Hint: <code>isinstance(x, list)</code> tells you whether <code>x</code> is a list.</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "1 2 3 4 5",
+      "result": "15"
+    }
+  ],
+  "preload": "def nested_sum(items):\n    pass\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

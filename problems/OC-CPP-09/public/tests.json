@@ -1,0 +1,16 @@
+[
+  {
+    "test": "one two three",
+    "stdin": "one two three",
+    "testcode": "",
+    "output": "three two one",
+    "example": true
+  },
+  {
+    "test": "spaced   out  words",
+    "stdin": "spaced   out  words",
+    "testcode": "",
+    "output": "words out spaced",
+    "example": false
+  }
+]

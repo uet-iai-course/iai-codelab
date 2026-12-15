@@ -1,0 +1,30 @@
+{
+  "id": "OC-C-03",
+  "title": "Leap year",
+  "language": "c",
+  "languageLabel": "C",
+  "runner": "c_function",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "C"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write a function <code>bool is_leap_year(int year)</code> that returns <code>true</code> if <code>year</code> is a leap year in the Gregorian calendar and <code>false</code> otherwise. The rule: a year divisible by 4 is a leap year, except that a year divisible by 100 is a leap year only if it is also divisible by 400. So 2000 was a leap year and 1900 was not.</p><p>1 &le; <code>year</code> &le; 9999. <code>&lt;stdbool.h&gt;</code> is already included. The tests print the result with <code>%d</code>, so <code>true</code> shows as 1 and <code>false</code> as 0.</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "2024",
+      "result": "1"
+    },
+    {
+      "test": "2023",
+      "result": "0"
+    }
+  ],
+  "preload": "bool is_leap_year(int year) {\n\n}\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

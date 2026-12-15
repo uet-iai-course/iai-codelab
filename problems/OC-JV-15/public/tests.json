@@ -1,0 +1,23 @@
+[
+  {
+    "test": "1\nA\nC\nB",
+    "stdin": "1\nA\nC\nB",
+    "testcode": "",
+    "output": "A -> C",
+    "example": false
+  },
+  {
+    "test": "2\nA\nC\nB",
+    "stdin": "2\nA\nC\nB",
+    "testcode": "",
+    "output": "A -> B\nA -> C\nB -> C",
+    "example": true
+  },
+  {
+    "test": "3\nA\nC\nB",
+    "stdin": "3\nA\nC\nB",
+    "testcode": "",
+    "output": "A -> C\nA -> B\nC -> B\nA -> C\nB -> A\nB -> C\nA -> C",
+    "example": true
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "id": "OC-JV-01",
+  "title": "Seconds to H:MM:SS",
+  "language": "java",
+  "languageLabel": "Java",
+  "runner": "java_program",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "Java"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write a program that reads an integer <i>t</i> &ge; 0, a number of seconds, and prints it as hours, minutes and seconds in the form <code>H:MM:SS</code>. Minutes and seconds always take two digits; hours take as many digits as they need and can go past 23.</p><p>For example, for the input <code>3725</code> the program prints <code>1:02:05</code>.</p><p>Hint: integer division (<code>/</code>) and the remainder (<code>%</code>) do most of the work, and <code>System.out.printf</code> with <code>%02d</code> pads a number with zeros to two digits.</p>",
+  "examples": [
+    {
+      "test": "3725",
+      "result": "1:02:05"
+    }
+  ],
+  "preload": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n\n    }\n}\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

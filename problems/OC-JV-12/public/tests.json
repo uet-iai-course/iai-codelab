@@ -1,0 +1,9 @@
+[
+  {
+    "test": "do re mi do",
+    "stdin": "do re mi do",
+    "testcode": "",
+    "output": "do",
+    "example": true
+  }
+]

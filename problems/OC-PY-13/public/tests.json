@@ -1,0 +1,30 @@
+[
+  {
+    "test": "abc\n1",
+    "stdin": "abc\n1",
+    "testcode": "",
+    "output": "bcd",
+    "example": true
+  },
+  {
+    "test": "xyz XYZ\n3",
+    "stdin": "xyz XYZ\n3",
+    "testcode": "",
+    "output": "abc ABC",
+    "example": true
+  },
+  {
+    "test": "Hola, Mundo 2026!\n5",
+    "stdin": "Hola, Mundo 2026!\n5",
+    "testcode": "",
+    "output": "Mtqf, Rzsit 2026!",
+    "example": false
+  },
+  {
+    "test": "abc\n-1",
+    "stdin": "abc\n-1",
+    "testcode": "",
+    "output": "zab",
+    "example": false
+  }
+]

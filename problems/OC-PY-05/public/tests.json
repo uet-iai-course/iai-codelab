@@ -1,0 +1,30 @@
+[
+  {
+    "test": "2024",
+    "stdin": "2024",
+    "testcode": "",
+    "output": "True",
+    "example": true
+  },
+  {
+    "test": "2023",
+    "stdin": "2023",
+    "testcode": "",
+    "output": "False",
+    "example": true
+  },
+  {
+    "test": "1900",
+    "stdin": "1900",
+    "testcode": "",
+    "output": "False",
+    "example": false
+  },
+  {
+    "test": "2000",
+    "stdin": "2000",
+    "testcode": "",
+    "output": "True",
+    "example": false
+  }
+]

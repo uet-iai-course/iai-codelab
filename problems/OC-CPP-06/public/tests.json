@@ -1,0 +1,30 @@
+[
+  {
+    "test": "3 1 2",
+    "stdin": "3 1 2",
+    "testcode": "",
+    "output": "1 2 3",
+    "example": true
+  },
+  {
+    "test": "3 2 1",
+    "stdin": "3 2 1",
+    "testcode": "",
+    "output": "1 2 3",
+    "example": false
+  },
+  {
+    "test": "1 2 3",
+    "stdin": "1 2 3",
+    "testcode": "",
+    "output": "1 2 3",
+    "example": false
+  },
+  {
+    "test": "5 5 1",
+    "stdin": "5 5 1",
+    "testcode": "",
+    "output": "1 5 5",
+    "example": false
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "id": "OC-PY-17",
+  "title": "Counting words",
+  "language": "python",
+  "languageLabel": "Python",
+  "runner": "python3",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "Python"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write a function <code>count_words(text)</code> that returns a dictionary mapping each word in <code>text</code> to the number of times it appears. Words are separated by one or more spaces (there may also be spaces at the start or end) and are compared ignoring case: store every word in lower case. The text has no punctuation, and an empty text gives an empty dictionary. The tests print <code>sorted(count_words(text).items())</code>, so the order in which you add keys doesn't matter.</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "a b a c b a",
+      "result": "[('a', 3), ('b', 2), ('c', 1)]"
+    },
+    {
+      "test": "Hola hola HOLA mundo",
+      "result": "[('hola', 3), ('mundo', 1)]"
+    }
+  ],
+  "preload": "def count_words(text):\n    pass\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

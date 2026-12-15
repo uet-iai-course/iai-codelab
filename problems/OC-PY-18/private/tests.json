@@ -1,0 +1,14 @@
+[
+  {
+    "test": "6\nLuis\nMarta\nLuis\nMarta\nDiego\nDiego",
+    "stdin": "6\nLuis\nMarta\nLuis\nMarta\nDiego\nDiego",
+    "testcode": "",
+    "output": "Diego 2"
+  },
+  {
+    "test": "5\nTeo\nSofia\nTeo\nSofia\nTeo",
+    "stdin": "5\nTeo\nSofia\nTeo\nSofia\nTeo",
+    "testcode": "",
+    "output": "Teo 3"
+  }
+]

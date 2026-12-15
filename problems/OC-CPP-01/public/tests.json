@@ -1,0 +1,23 @@
+[
+  {
+    "test": "3 4",
+    "stdin": "3 4",
+    "testcode": "",
+    "output": "12.00 14.00",
+    "example": true
+  },
+  {
+    "test": "2.5\n4",
+    "stdin": "2.5\n4",
+    "testcode": "",
+    "output": "10.00 13.00",
+    "example": false
+  },
+  {
+    "test": "0.5 0.5",
+    "stdin": "0.5 0.5",
+    "testcode": "",
+    "output": "0.25 2.00",
+    "example": false
+  }
+]

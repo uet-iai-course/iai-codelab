@@ -1,0 +1,30 @@
+[
+  {
+    "test": "abc XYZ\n3",
+    "stdin": "abc XYZ\n3",
+    "testcode": "",
+    "output": "def ABC",
+    "example": true
+  },
+  {
+    "test": "Roma\n1",
+    "stdin": "Roma\n1",
+    "testcode": "",
+    "output": "Spnb",
+    "example": false
+  },
+  {
+    "test": "Zz-Aa 09!\n2",
+    "stdin": "Zz-Aa 09!\n2",
+    "testcode": "",
+    "output": "Bb-Cc 09!",
+    "example": false
+  },
+  {
+    "test": "Abc\n26",
+    "stdin": "Abc\n26",
+    "testcode": "",
+    "output": "Abc",
+    "example": false
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "id": "OC-PY-16",
+  "title": "Transpose a matrix",
+  "language": "python",
+  "languageLabel": "Python",
+  "runner": "python3",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "Python"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>A matrix is stored as a list of rows, each row a list of numbers, all rows the same length. Write a function <code>transpose(matrix)</code> that returns a new matrix, as a list of lists, whose rows are the columns of <code>matrix</code>: the element in row <i>i</i>, column <i>j</i> moves to row <i>j</i>, column <i>i</i>. The matrix need not be square. For the empty matrix <code>[]</code>, return <code>[]</code>.</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "1 2 3 4",
+      "result": "[[1, 3], [2, 4]]"
+    },
+    {
+      "test": "1 2 3 4 5 6",
+      "result": "[[1, 4], [2, 5], [3, 6]]"
+    }
+  ],
+  "preload": "def transpose(matrix):\n    pass\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

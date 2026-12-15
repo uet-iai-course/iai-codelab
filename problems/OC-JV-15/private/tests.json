@@ -1,0 +1,14 @@
+[
+  {
+    "test": "0\nA\nC\nB",
+    "stdin": "0\nA\nC\nB",
+    "testcode": "",
+    "output": ""
+  },
+  {
+    "test": "3\nX\nY\nZ",
+    "stdin": "3\nX\nY\nZ",
+    "testcode": "",
+    "output": "X -> Y\nX -> Z\nY -> Z\nX -> Y\nZ -> X\nZ -> Y\nX -> Y"
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "test": "ada lovelace",
+    "stdin": "ada lovelace",
+    "testcode": "",
+    "output": "AL",
+    "example": true
+  }
+]

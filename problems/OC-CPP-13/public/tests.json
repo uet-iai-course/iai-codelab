@@ -1,0 +1,16 @@
+[
+  {
+    "test": "a b a c b a",
+    "stdin": "a b a c b a",
+    "testcode": "",
+    "output": "a 3\nb 2\nc 1",
+    "example": true
+  },
+  {
+    "test": "  sol  mar sol ",
+    "stdin": "  sol  mar sol ",
+    "testcode": "",
+    "output": "mar 1\nsol 2",
+    "example": false
+  }
+]

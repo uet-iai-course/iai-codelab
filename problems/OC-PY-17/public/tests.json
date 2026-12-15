@@ -1,0 +1,16 @@
+[
+  {
+    "test": "a b a c b a",
+    "stdin": "a b a c b a",
+    "testcode": "",
+    "output": "[('a', 3), ('b', 2), ('c', 1)]",
+    "example": true
+  },
+  {
+    "test": "Hola hola HOLA mundo",
+    "stdin": "Hola hola HOLA mundo",
+    "testcode": "",
+    "output": "[('hola', 3), ('mundo', 1)]",
+    "example": true
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "id": "OC-C-11",
+  "title": "Palindrome check",
+  "language": "c",
+  "languageLabel": "C",
+  "runner": "c_function",
+  "difficulty": "easy",
+  "difficultyLabel": "Dễ",
+  "points": 100,
+  "marks": 1,
+  "tags": [
+    "C"
+  ],
+  "timeLimitMs": 2000,
+  "memoryMb": 256,
+  "compare": "tokens",
+  "statementHtml": "<p>Write a function <code>bool is_palindrome(const char s[])</code> that returns <code>true</code> if the string <code>s</code> reads the same from left to right as from right to left, and <code>false</code> otherwise. Compare characters exactly: uppercase and lowercase letters are different, and spaces count like any other character. The empty string is a palindrome.</p><p><code>s</code> has at most 1000 characters. The tests print the result with <code>%d</code> (1 or 0).</p><p>Write a complete program in C, C++, Python, or Java. Read the example input from stdin and print the result to stdout. The checker runs whichever language you choose, compares the output, and enforces the time and memory limits.</p>",
+  "examples": [
+    {
+      "test": "radar",
+      "result": "1"
+    },
+    {
+      "test": "abca",
+      "result": "0"
+    }
+  ],
+  "preload": "bool is_palindrome(const char s[]) {\n\n}\n",
+  "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0."
+}

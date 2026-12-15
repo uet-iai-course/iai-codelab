@@ -1,0 +1,30 @@
+[
+  {
+    "test": "5\n1 2 3 4 5",
+    "stdin": "5\n1 2 3 4 5",
+    "testcode": "",
+    "output": "2",
+    "example": true
+  },
+  {
+    "test": "3\n2 2 2",
+    "stdin": "3\n2 2 2",
+    "testcode": "",
+    "output": "0",
+    "example": false
+  },
+  {
+    "test": "1\n7",
+    "stdin": "1\n7",
+    "testcode": "",
+    "output": "0",
+    "example": false
+  },
+  {
+    "test": "4\n10\n0\n0\n0",
+    "stdin": "4\n10\n0\n0\n0",
+    "testcode": "",
+    "output": "1",
+    "example": false
+  }
+]
