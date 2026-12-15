@@ -1,6 +1,6 @@
 var HEADERS_ = {
   Users: ["email", "name", "picture", "createdAt", "lastLogin"],
-  Submissions: ["id", "email", "problemId", "language", "mode", "verdict", "message", "createdAt", "finishedAt", "publicReport", "compileLog", "source", "score", "runMs", "compileMs", "memoryBytes", "passedCases", "totalCases"],
+  Submissions: ["id", "email", "problemId", "language", "mode", "verdict", "message", "createdAt", "finishedAt", "publicReport", "compileLog", "source", "score", "runMs", "compileMs", "memoryBytes", "passedCases", "totalCases", "caseScope"],
   Solves: ["email", "problemId", "points", "attempts", "solvedAt", "score", "bestVerdict", "runMs", "memoryBytes", "updatedAt"]
 };
 var HISTORY_LIMIT_ = 15;
@@ -361,6 +361,8 @@ function submitPercent_(row) {
 }
 
 function handleMe_(user) {
+  var wrote = withLock_(function () { return ensureSolves_(); });
+  if (wrote) forgetUser_(user.email);
   var cacheKey = "me-v2-" + user.email;
   var cached = readCache_(cacheKey);
   if (cached) return cached;
@@ -405,6 +407,8 @@ function handleMe_(user) {
 }
 
 function handleLeaderboard_() {
+  var wrote = withLock_(function () { return ensureSolves_(); });
+  if (wrote) CacheService.getScriptCache().remove("leaderboard-v1");
   var hit = readCache_("leaderboard-v1");
   if (hit) return hit;
   var users = {};
@@ -522,7 +526,8 @@ function statusPayload_(row) {
     compileMs: Number(row.compileMs) || 0,
     memoryBytes: Number(row.memoryBytes) || 0,
     passedCases: row.passedCases === "" || row.passedCases == null ? null : Number(row.passedCases),
-    totalCases: row.totalCases === "" || row.totalCases == null ? null : Number(row.totalCases)
+    totalCases: row.totalCases === "" || row.totalCases == null ? null : Number(row.totalCases),
+    caseScope: String(row.caseScope || "")
   };
 }
 
@@ -853,19 +858,25 @@ function handleCallback_(body) {
       if (String(all[i].id) === id) row = all[i];
     }
     if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
-    if (String(row.verdict) !== "QUEUED") return { ok: true, duplicate: true };
+    if (String(row.verdict) !== "QUEUED") {
+      if (ensureSolves_()) forgetUser_(String(row.email || ""));
+      return { ok: true, duplicate: true };
+    }
     var report = JSON.stringify(body.publicReport || []);
     if (report.length > 20000) report = report.slice(0, 20000);
     var log = clipText_(body.compileLog || "", 4000);
     var message = clipText_(body.message || "", 500);
-    var score = scoreOf_(verdict, body.publicReport || []);
+    var passedCases = Math.max(0, Math.round(Number(body.passedCases) || 0));
+    var totalCases = Math.max(0, Math.round(Number(body.totalCases) || 0));
+    var score = scoreOf_(verdict, body.publicReport || [], passedCases, totalCases);
     var stats = {
       score: score,
       runMs: Math.max(0, Math.round(Number(body.runMs) || 0)),
       compileMs: Math.max(0, Math.round(Number(body.compileMs) || 0)),
       memoryBytes: Math.max(0, Math.round(Number(body.memoryBytes) || 0)),
-      passedCases: Math.max(0, Math.round(Number(body.passedCases) || 0)),
-      totalCases: Math.max(0, Math.round(Number(body.totalCases) || 0))
+      passedCases: passedCases,
+      totalCases: totalCases,
+      caseScope: String(body.caseScope || "")
     };
     markSubmission_(id, verdict, message, report, log, stats);
     if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
@@ -882,7 +893,11 @@ function handleCallback_(body) {
   });
 }
 
-function scoreOf_(verdict, report) {
+function scoreOf_(verdict, report, passed, total) {
+  if (verdict === "AC") return 100;
+  if (!verdict || verdict === "QUEUED" || verdict === "SYSTEM") return null;
+  var count = Number(total) || 0;
+  if (count > 0) return Math.round((Number(passed) || 0) * 100 / count);
   return submitPercent_({ mode: "submit", verdict: verdict, publicReport: report });
 }
 
@@ -903,7 +918,8 @@ function markSubmission_(id, verdict, message, report, log, stats) {
       compileMs: stats.compileMs || 0,
       memoryBytes: stats.memoryBytes || 0,
       passedCases: stats.totalCases ? stats.passedCases || 0 : "",
-      totalCases: stats.totalCases || ""
+      totalCases: stats.totalCases || "",
+      caseScope: stats.caseScope || ""
     });
     return;
   }
@@ -957,8 +973,74 @@ function recordAttempt_(email, problemId, accepted, stats) {
 }
 
 function pointsOf_(problemId) {
-  var value = pointsMap_()[problemId];
-  var number = Number(value);
-  if (!number || number < 0) return 0;
-  return number;
+  try {
+    var value = pointsMap_()[problemId];
+    var number = Number(value);
+    if (!number || number < 0) return 100;
+    return number;
+  } catch (err) {
+    return 100;
+  }
+}
+
+function ensureSolves_() {
+  var have = {};
+  var solves = rows_("Solves");
+  for (var i = 0; i < solves.length; i++) {
+    have[String(solves[i].email).toLowerCase() + "\n" + String(solves[i].problemId)] = true;
+  }
+  var bucket = {};
+  var submissions = rows_("Submissions");
+  for (var s = 0; s < submissions.length; s++) {
+    var row = submissions[s];
+    if (String(row.mode) !== "submit") continue;
+    var verdict = String(row.verdict || "");
+    if (!verdict || verdict === "QUEUED" || verdict === "SYSTEM") continue;
+    var email = String(row.email || "").toLowerCase();
+    var problemId = String(row.problemId || "");
+    if (!email || !problemId) continue;
+    var key = email + "\n" + problemId;
+    if (have[key]) continue;
+    if (!bucket[key]) {
+      bucket[key] = {
+        email: email,
+        problemId: problemId,
+        attempts: 0,
+        solvedAt: "",
+        score: -1,
+        runMs: 0,
+        memoryBytes: 0,
+        bestVerdict: ""
+      };
+    }
+    var item = bucket[key];
+    item.attempts += 1;
+    var accepted = verdict === "AC";
+    var score = accepted ? 100 : (Number(row.score) || 0);
+    if (score >= item.score) {
+      item.score = score;
+      item.bestVerdict = verdict;
+      item.runMs = Number(row.runMs) || 0;
+      item.memoryBytes = Number(row.memoryBytes) || 0;
+    }
+    if (accepted && !item.solvedAt) item.solvedAt = String(row.finishedAt || row.createdAt || nowIso_());
+  }
+  var wrote = false;
+  for (var name in bucket) {
+    var saved = bucket[name];
+    appendByHeader_("Solves", {
+      email: saved.email,
+      problemId: saved.problemId,
+      points: saved.solvedAt ? pointsOf_(saved.problemId) : 0,
+      attempts: saved.attempts,
+      solvedAt: saved.solvedAt,
+      score: saved.score < 0 ? 0 : saved.score,
+      bestVerdict: saved.bestVerdict,
+      runMs: saved.runMs,
+      memoryBytes: saved.memoryBytes,
+      updatedAt: nowIso_()
+    });
+    wrote = true;
+  }
+  return wrote;
 }

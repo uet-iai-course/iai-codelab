@@ -1025,14 +1025,19 @@ function caseRow(test, fields) {
 }
 
 function statsFromResult(result) {
+  const runMs = Number(result.runMs) || 0;
+  const compileMs = Number(result.compileMs) || 0;
+  const memoryBytes = Number(result.memoryBytes) || 0;
+  if (result.mode === "submit") {
+    return formatStats(compileMs, runMs, runMs ? [runMs] : [], memoryBytes);
+  }
   const rows = (result.publicReport || []).filter((row) => !row.hidden);
   const times = rows.map((row) => Number(row.runMs) || 0);
   const known = times.filter((value) => value > 0);
-  const runMs = Number(result.runMs) || 0;
   if (known.length && known.length === rows.length) {
-    return formatStats(Number(result.compileMs) || 0, known.reduce((sum, value) => sum + value, 0), known, Number(result.memoryBytes) || 0);
+    return formatStats(compileMs, known.reduce((sum, value) => sum + value, 0), known, memoryBytes);
   }
-  return formatStats(Number(result.compileMs) || 0, runMs, runMs ? [runMs] : [], Number(result.memoryBytes) || 0);
+  return formatStats(compileMs, runMs, runMs ? [runMs] : [], memoryBytes);
 }
 
 function caseSummary(result) {
@@ -1044,10 +1049,11 @@ function caseSummary(result) {
     ? visible.length + rows.filter((row) => row.hidden).length
     : Number(result.totalCases);
   if (!total) return "";
-  const ratio = `Đúng ${passed}/${total} case`;
+  const kind = result.caseScope === "private" ? "test ẩn" : (result.caseScope === "public" ? "test công khai" : "case");
+  const ratio = `Đúng ${passed}/${total} ${kind}`;
   if (result.mode === "submit") {
     const score = result.score == null
-      ? (visible.length ? Math.round(visiblePassed * 100 / visible.length) : 0)
+      ? (total ? Math.round(passed * 100 / total) : 0)
       : Number(result.score);
     return `${ratio}. Điểm ${score}%.`;
   }
@@ -1099,6 +1105,7 @@ function saveLastResult(problemId, language, result) {
     score: result.score == null ? null : Number(result.score),
     passedCases: result.passedCases == null ? null : Number(result.passedCases),
     totalCases: result.totalCases == null ? null : Number(result.totalCases),
+    caseScope: result.caseScope || "",
     runMs: Number(result.runMs) || 0,
     compileMs: Number(result.compileMs) || 0,
     memoryBytes: Number(result.memoryBytes) || 0
@@ -1211,7 +1218,7 @@ function renderResult(result) {
   if (result.statsText) children.push(el("p", { class: "run-meta", text: result.statsText }));
   if (result.compileLog) children.push(el("pre", { class: "compile-log", text: result.compileLog }));
   if (summary) children.push(el("p", { class: "case-summary", text: summary }));
-  if (rows.length) {
+  if (result.mode !== "submit" && rows.length) {
     const middle = local ? ["Input", "Expected", "Got"] : ["Test", "Expected", "Got"];
     children.push(el("table", { class: "result-table" }, [
       el("thead", {}, [el("tr", {}, [
