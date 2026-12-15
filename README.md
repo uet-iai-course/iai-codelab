@@ -27,7 +27,7 @@ Các nguồn sau không được chép vào ngân hàng:
 - library-checker-problems: giấy phép Apache 2.0, nhưng test được sinh bằng bộ công cụ của họ, không có file input/output tĩnh để chấm.
 - danielcregg/coderunner-skill: công cụ sinh câu hỏi Moodle XML, không phải kho bài.
 
-Điểm mỗi bài là 100. Chỉ Submit đúng một lần thì được điểm. Precheck và Check không tính điểm. Bảng xếp hạng lấy 100 người: điểm giảm, số bài giảm, số lần nộp tăng, thời điểm AC tăng.
+Điểm mỗi bài tối đa 100. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng lấy 100 người: tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng.
 
 ## GitHub Pages
 
@@ -86,7 +86,7 @@ Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đ
 2. Điền `GOOGLE_CLIENT_ID` vào `config.js`.
 3. Trong Apps Script, dán các file trong `gas/`. Sao `gas/CauHinh.example.gs` thành `CauHinh.gs`, điền token, chạy `configure()` một lần rồi xóa token khỏi file. `gas/CauHinh.gs` không được commit.
 4. Deploy web app: chạy dưới quyền chủ script, quyền truy cập Anyone, kể cả ẩn danh. Dán URL `/exec` vào `GAS_URL` trong `config.js`.
-5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài: điểm, số lần nộp, thời điểm AC). Hồ sơ, lịch sử và bảng xếp hạng được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này.
+5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài, luôn là lần Submit cuối). Hồ sơ, lịch sử và bảng xếp hạng được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này.
 6. Dựng repo test ẩn và workflow máy chấm theo [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
 
 Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt mà workflow đã dừng được gỡ khỏi trạng thái chờ. Lượt không đối chiếu được với GitHub sau 12 phút thành SYSTEM.

@@ -1253,7 +1253,7 @@ async function renderRank() {
       el("div", { class: "hero" }, [
         el("div", {}, [
           el("h1", { text: "Bảng xếp hạng" }),
-          el("p", { class: "lede", text: "Xếp theo tổng điểm các bài đã AC, rồi đến số bài, số lần nộp ít hơn, và thời điểm AC sớm hơn. Chỉ tài khoản đúng miền mới có mặt ở đây." })
+          el("p", { class: "lede", text: "Điểm là tổng điểm lần Submit cuối của mỗi bài, kể cả bài chưa AC. Cột bài AC đếm số bài có lần Submit cuối đúng hoàn toàn. Xếp theo điểm, rồi số bài AC, số lần nộp ít hơn, và thời điểm AC sớm hơn." })
         ])
       ]),
       el("div", { class: "podium" }, podium.map((row, index) => el("article", {}, [
@@ -1271,7 +1271,7 @@ async function renderRank() {
           el("td", { text: String(row.attempts) }),
           el("td", { text: row.lastAt ? new Date(row.lastAt).toLocaleString("vi-VN") : "" })
         ])))
-      ])]) : el("div", { class: "card empty", text: "Chưa có bài AC nào." })
+      ])]) : el("div", { class: "card empty", text: "Chưa có bài Submit nào." })
     ]));
   } catch (error) {
     view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Bảng xếp hạng" }), el("p", { text: error.message })]));
@@ -1337,7 +1337,7 @@ function renderGuide() {
       el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó, tối đa 10 lần mỗi giờ. Submit chạy test công khai rồi test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang hỏi kết quả mỗi giây cho đến khi máy chấm gọi Apps Script ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất." }),
       el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết được lưu trong trình duyệt, nên quay lại bài sau vẫn còn." }),
       el("p", { text: "Python, C/C++ và Java được khởi động một lần khi mở trang. Precheck khóa đến khi khởi động xong. Check và Submit không cần máy biên dịch trên trình duyệt. Chuyển mục trong khóa không tải lại trang. Kết quả precheck ghi thời gian biên dịch, thời gian chạy và bộ nhớ chương trình." }),
-      el("p", { text: "Đúng hết thì bảng có Expected, Got, Comment và Mark, rồi Passed all tests và Correct. Sai thì bảng có Test và Got, dòng Incorrect, và điểm của lượt này là 0. Nếu trước đó đã Submit đúng, điểm đã có vẫn được giữ. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
+      el("p", { text: "Đúng hết thì bảng có Expected, Got, Comment và Mark, rồi Passed all tests và Correct. Sai thì bảng có Test và Got, dòng Incorrect. Lần Submit sau ghi đè điểm của bài bằng kết quả lần cuối. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
       el("h2", { text: "Ngôn ngữ" }),
       el("ul", {}, [
         el("li", { text: "Mỗi bài nhận C, C++, Python hoặc Java. Chọn ngôn ngữ cạnh Answer. Máy chấm chạy đúng ngôn ngữ đó, đưa stdin vào và so stdout." }),
@@ -1345,8 +1345,8 @@ function renderGuide() {
         el("li", { text: "Java 21, public class Main. Hàm viết trong lớp này. Bài lớp học viên viết thêm lớp trong vùng trắng." })
       ]),
       el("h2", { text: "Điểm và bảng xếp hạng" }),
-      el("p", { text: "Mỗi bài được cộng điểm một lần khi Submit đúng toàn bộ test. Check và Precheck không cộng điểm. Nộp lại bài đã đúng không cộng thêm điểm nhưng vẫn tính một lần nộp." }),
-      el("p", { text: "Trong danh sách bài, xám là đã chạy thử test công khai trên máy này. Đỏ là đã Submit nhưng dưới 50% test công khai. Vàng là từ 50% đến dưới 100%. Xanh là Submit đúng 100%. Màu của Submit lấy từ Apps Script theo tài khoản đang đăng nhập." })
+      el("p", { text: "Mỗi bài có một dòng trong Solves cho mỗi tài khoản. Mọi lần Submit đều ghi đè dòng đó bằng kết quả lần cuối, kể cả khi điểm dưới 100. Bảng xếp hạng cộng điểm của lần Submit cuối trên mọi bài đã nộp, và đếm số bài có lần cuối đúng hoàn toàn." }),
+      el("p", { text: "Trong danh sách bài, xám là đã chạy thử test công khai trên máy này. Đỏ là lần Submit cuối dưới 50%. Vàng là từ 50% đến dưới 100%. Xanh là lần Submit cuối đúng hoàn toàn. Màu lấy từ lần Submit cuối của tài khoản đang đăng nhập." })
     ]),
     el("section", { class: "card" }, [
       el("h2", { text: "Tài khoản" }),

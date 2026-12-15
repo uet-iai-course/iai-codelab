@@ -81,7 +81,7 @@ function userCacheKey_(kind, email) {
 function forgetUser_(email) {
   CacheService.getScriptCache().removeAll([
     userCacheKey_("me", email),
-    "me-v2-" + String(email || "").toLowerCase(),
+    "me-v3-" + String(email || "").toLowerCase(),
     userCacheKey_("history", email),
     "leaderboard-v1"
   ]);
@@ -363,20 +363,25 @@ function submitPercent_(row) {
 function handleMe_(user) {
   var wrote = withLock_(function () { return ensureSolves_(); });
   if (wrote) forgetUser_(user.email);
-  var cacheKey = "me-v2-" + user.email;
+  var cacheKey = "me-v3-" + user.email;
   var cached = readCache_(cacheKey);
   if (cached) return cached;
   var data = withLock_(function () {
     touchUser_(user);
     expireStale_();
-    var best = {};
+    var last = {};
     var submissions = rows_("Submissions");
     for (var s = 0; s < submissions.length; s++) {
       if (String(submissions[s].email).toLowerCase() !== user.email) continue;
-      var percent = submitPercent_(submissions[s]);
-      if (percent === null) continue;
+      if (String(submissions[s].mode) !== "submit") continue;
+      var verdict = String(submissions[s].verdict || "");
+      if (!verdict || verdict === "QUEUED" || verdict === "SYSTEM") continue;
+      var raw = submissions[s].score;
+      var percent = raw === "" || raw == null ? submitPercent_(submissions[s]) : Number(raw);
+      if (percent == null || isNaN(percent)) continue;
       var problemId = String(submissions[s].problemId);
-      if (!best[problemId] || percent > best[problemId]) best[problemId] = percent;
+      var at = parseTime_(submissions[s].finishedAt || submissions[s].createdAt);
+      if (!last[problemId] || at >= last[problemId].at) last[problemId] = { at: at, score: percent };
     }
     var solved = [];
     var seen = {};
@@ -387,7 +392,7 @@ function handleMe_(user) {
       seen[id] = true;
       var solvedAt = all[i].solvedAt ? String(all[i].solvedAt) : "";
       var stored = all[i].score === "" || all[i].score == null ? null : Number(all[i].score);
-      var score = solvedAt ? 100 : (stored != null && !isNaN(stored) ? stored : (best[id] || 0));
+      var score = stored != null && !isNaN(stored) ? stored : 0;
       solved.push({
         problemId: id,
         points: Number(all[i].points) || 0,
@@ -396,9 +401,9 @@ function handleMe_(user) {
         score: score
       });
     }
-    for (var key in best) {
+    for (var key in last) {
       if (seen[key]) continue;
-      solved.push({ problemId: key, points: 0, attempts: 1, solvedAt: "", score: best[key] });
+      solved.push({ problemId: key, points: 0, attempts: 1, solvedAt: "", score: last[key].score });
     }
     return { ok: true, email: user.email, name: user.name, picture: user.picture, solved: solved };
   });
@@ -426,8 +431,8 @@ function handleLeaderboard_() {
     if (!board[email]) board[email] = { email: email, points: 0, solved: 0, attempts: 0, lastAt: "" };
     var attempts = Number(solves[s].attempts) || 0;
     board[email].attempts += attempts;
+    board[email].points += Math.round(Number(solves[s].points) || 0);
     if (solves[s].solvedAt) {
-      board[email].points += Number(solves[s].points) || 0;
       board[email].solved += 1;
       var at = String(solves[s].solvedAt);
       if (!board[email].lastAt || at > board[email].lastAt) board[email].lastAt = at;
@@ -435,7 +440,7 @@ function handleLeaderboard_() {
   }
   var list = [];
   for (var key in board) {
-    if (!board[key].solved) continue;
+    if (!board[key].attempts && !board[key].points && !board[key].solved) continue;
     var profile = users[key] || { name: key, picture: "" };
     list.push({
       name: profile.name,
@@ -928,48 +933,31 @@ function markSubmission_(id, verdict, message, report, log, stats) {
 function recordAttempt_(email, problemId, accepted, stats) {
   stats = stats || {};
   var all = rows_("Solves");
-  var points = pointsOf_(problemId);
-  var score = accepted ? 100 : (Number(stats.score) || 0);
+  var full = pointsOf_(problemId);
+  var score = accepted ? 100 : Math.max(0, Math.round(Number(stats.score) || 0));
   var now = nowIso_();
-  for (var i = 0; i < all.length; i++) {
-    if (String(all[i].email).toLowerCase() !== email) continue;
-    if (String(all[i].problemId) !== problemId) continue;
-    var attempts = (Number(all[i].attempts) || 0) + 1;
-    var solvedAt = all[i].solvedAt ? String(all[i].solvedAt) : "";
-    var currentPoints = Number(all[i].points) || 0;
-    if (accepted && !solvedAt) {
-      solvedAt = now;
-      currentPoints = points;
-    }
-    var previous = all[i].score === "" || all[i].score == null ? -1 : Number(all[i].score);
-    var better = score >= previous;
-    var update = {
-      points: currentPoints,
-      attempts: attempts,
-      solvedAt: solvedAt,
-      updatedAt: now
-    };
-    if (better) {
-      update.score = score;
-      update.bestVerdict = String(stats.verdict || "");
-      update.runMs = Number(stats.runMs) || 0;
-      update.memoryBytes = Number(stats.memoryBytes) || 0;
-    }
-    setCells_(sheet_("Solves"), all[i]._row, update);
-    return;
-  }
-  appendByHeader_("Solves", {
-    email: email,
-    problemId: problemId,
-    points: accepted ? points : 0,
-    attempts: 1,
-    solvedAt: accepted ? now : "",
+  var points = Math.round(full * score / 100);
+  var solvedAt = accepted ? now : "";
+  var fields = {
+    points: points,
     score: score,
+    solvedAt: solvedAt,
     bestVerdict: String(stats.verdict || ""),
     runMs: Number(stats.runMs) || 0,
     memoryBytes: Number(stats.memoryBytes) || 0,
     updatedAt: now
-  });
+  };
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].email).toLowerCase() !== email) continue;
+    if (String(all[i].problemId) !== problemId) continue;
+    fields.attempts = (Number(all[i].attempts) || 0) + 1;
+    setCells_(sheet_("Solves"), all[i]._row, fields);
+    return;
+  }
+  fields.attempts = 1;
+  fields.email = email;
+  fields.problemId = problemId;
+  appendByHeader_("Solves", fields);
 }
 
 function pointsOf_(problemId) {
@@ -984,12 +972,8 @@ function pointsOf_(problemId) {
 }
 
 function ensureSolves_() {
-  var have = {};
-  var solves = rows_("Solves");
-  for (var i = 0; i < solves.length; i++) {
-    have[String(solves[i].email).toLowerCase() + "\n" + String(solves[i].problemId)] = true;
-  }
-  var bucket = {};
+  var latest = {};
+  var counts = {};
   var submissions = rows_("Submissions");
   for (var s = 0; s < submissions.length; s++) {
     var row = submissions[s];
@@ -1000,46 +984,54 @@ function ensureSolves_() {
     var problemId = String(row.problemId || "");
     if (!email || !problemId) continue;
     var key = email + "\n" + problemId;
-    if (have[key]) continue;
-    if (!bucket[key]) {
-      bucket[key] = {
-        email: email,
-        problemId: problemId,
-        attempts: 0,
-        solvedAt: "",
-        score: -1,
-        runMs: 0,
-        memoryBytes: 0,
-        bestVerdict: ""
-      };
-    }
-    var item = bucket[key];
-    item.attempts += 1;
-    var accepted = verdict === "AC";
-    var score = accepted ? 100 : (Number(row.score) || 0);
-    if (score >= item.score) {
-      item.score = score;
-      item.bestVerdict = verdict;
-      item.runMs = Number(row.runMs) || 0;
-      item.memoryBytes = Number(row.memoryBytes) || 0;
-    }
-    if (accepted && !item.solvedAt) item.solvedAt = String(row.finishedAt || row.createdAt || nowIso_());
+    counts[key] = (counts[key] || 0) + 1;
+    var at = parseTime_(row.finishedAt || row.createdAt);
+    if (!latest[key] || at >= latest[key].at) latest[key] = { at: at, row: row, email: email, problemId: problemId };
+  }
+  var grouped = {};
+  var solves = rows_("Solves");
+  for (var i = 0; i < solves.length; i++) {
+    var id = String(solves[i].email).toLowerCase() + "\n" + String(solves[i].problemId);
+    if (!grouped[id]) grouped[id] = [];
+    grouped[id].push(solves[i]);
   }
   var wrote = false;
-  for (var name in bucket) {
-    var saved = bucket[name];
-    appendByHeader_("Solves", {
-      email: saved.email,
-      problemId: saved.problemId,
-      points: saved.solvedAt ? pointsOf_(saved.problemId) : 0,
-      attempts: saved.attempts,
-      solvedAt: saved.solvedAt,
-      score: saved.score < 0 ? 0 : saved.score,
-      bestVerdict: saved.bestVerdict,
-      runMs: saved.runMs,
-      memoryBytes: saved.memoryBytes,
-      updatedAt: nowIso_()
-    });
+  var sheet = sheet_("Solves");
+  var remove = [];
+  for (var name in latest) {
+    var item = latest[name];
+    var source = item.row;
+    var accepted = String(source.verdict) === "AC";
+    var score = accepted ? 100 : Math.max(0, Math.round(Number(source.score) || 0));
+    var fields = {
+      points: Math.round(pointsOf_(item.problemId) * score / 100),
+      attempts: Math.max(counts[name] || 1, grouped[name] && grouped[name][0] ? Number(grouped[name][0].attempts) || 0 : 0),
+      solvedAt: accepted ? String(source.finishedAt || source.createdAt || "") : "",
+      score: score,
+      bestVerdict: String(source.verdict || ""),
+      runMs: Number(source.runMs) || 0,
+      memoryBytes: Number(source.memoryBytes) || 0,
+      updatedAt: String(source.finishedAt || source.createdAt || nowIso_())
+    };
+    var found = grouped[name] || [];
+    if (!found.length) {
+      fields.email = item.email;
+      fields.problemId = item.problemId;
+      appendByHeader_("Solves", fields);
+      wrote = true;
+      continue;
+    }
+    var current = found[0];
+    var same = Number(current.score) === score && String(current.solvedAt || "") === fields.solvedAt && String(current.bestVerdict || "") === fields.bestVerdict && Number(current.points) === fields.points;
+    if (!same) {
+      setCells_(sheet, current._row, fields);
+      wrote = true;
+    }
+    for (var extra = 1; extra < found.length; extra++) remove.push(found[extra]._row);
+  }
+  remove.sort(function (a, b) { return b - a; });
+  for (var r = 0; r < remove.length; r++) {
+    sheet.deleteRow(remove[r]);
     wrote = true;
   }
   return wrote;
