@@ -1,6 +1,6 @@
 var HEADERS_ = {
   Users: ["email", "name", "picture", "createdAt", "lastLogin"],
-  Submissions: ["id", "email", "problemId", "language", "mode", "verdict", "message", "createdAt", "finishedAt", "publicReport", "compileLog", "source", "score", "runMs", "compileMs", "memoryBytes"],
+  Submissions: ["id", "email", "problemId", "language", "mode", "verdict", "message", "createdAt", "finishedAt", "publicReport", "compileLog", "source", "score", "runMs", "compileMs", "memoryBytes", "passedCases", "totalCases"],
   Solves: ["email", "problemId", "points", "attempts", "solvedAt", "score", "bestVerdict", "runMs", "memoryBytes", "updatedAt"]
 };
 var HISTORY_LIMIT_ = 15;
@@ -520,7 +520,9 @@ function statusPayload_(row) {
     score: row.score === "" || row.score == null ? null : Number(row.score) || 0,
     runMs: Number(row.runMs) || 0,
     compileMs: Number(row.compileMs) || 0,
-    memoryBytes: Number(row.memoryBytes) || 0
+    memoryBytes: Number(row.memoryBytes) || 0,
+    passedCases: row.passedCases === "" || row.passedCases == null ? null : Number(row.passedCases),
+    totalCases: row.totalCases === "" || row.totalCases == null ? null : Number(row.totalCases)
   };
 }
 
@@ -861,7 +863,9 @@ function handleCallback_(body) {
       score: score,
       runMs: Math.max(0, Math.round(Number(body.runMs) || 0)),
       compileMs: Math.max(0, Math.round(Number(body.compileMs) || 0)),
-      memoryBytes: Math.max(0, Math.round(Number(body.memoryBytes) || 0))
+      memoryBytes: Math.max(0, Math.round(Number(body.memoryBytes) || 0)),
+      passedCases: Math.max(0, Math.round(Number(body.passedCases) || 0)),
+      totalCases: Math.max(0, Math.round(Number(body.totalCases) || 0))
     };
     markSubmission_(id, verdict, message, report, log, stats);
     if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
@@ -897,7 +901,9 @@ function markSubmission_(id, verdict, message, report, log, stats) {
       score: stats.score == null ? "" : stats.score,
       runMs: stats.runMs || 0,
       compileMs: stats.compileMs || 0,
-      memoryBytes: stats.memoryBytes || 0
+      memoryBytes: stats.memoryBytes || 0,
+      passedCases: stats.totalCases ? stats.passedCases || 0 : "",
+      totalCases: stats.totalCases || ""
     });
     return;
   }

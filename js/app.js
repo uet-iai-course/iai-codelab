@@ -472,6 +472,7 @@ async function renderProblem() {
   const pick = document.getElementById("langPick");
   if (pick) pick.value = state.language;
   syncRunButtons();
+  showSavedResult();
 }
 
 function statementBlock(html) {
@@ -682,13 +683,12 @@ function onLanguage(event) {
   saveDraft();
   state.language = event.target.value;
   localStorage.setItem("vnu_lang", state.language);
-  const panel = document.getElementById("resultPanel");
-  if (panel) panel.replaceChildren();
   if (!state.editor || !state.problem) return;
   state.editor.setOption("mode", MODES[state.language]);
   state.editor.__language = state.language;
   state.editor.__problemId = state.problem.id;
   loadEditor(state.editor, editorParts(state.problem.id, state.language));
+  showSavedResult();
 }
 
 function resetTemplate() {
@@ -758,12 +758,7 @@ async function submitCode(mode) {
   setBusy(true);
   const panel = document.getElementById("resultPanel");
   const title = mode === "submit" ? "Submit" : "Check";
-  if (panel) panel.replaceChildren(el("div", { class: "cr-result busy" }, [
-    el("h3", { text: title }),
-    el("p", { text: mode === "submit"
-      ? "Đã lưu mã vào lịch sử và gửi GitHub Actions. Submit chạy test công khai rồi test ẩn. Trang hỏi kết quả mỗi giây."
-      : "Đã lưu mã vào lịch sử và gửi GitHub Actions. Check chỉ chạy test công khai. Trang hỏi kết quả mỗi giây." })
-  ]));
+  if (panel) panel.replaceChildren(waitingResult(title));
   try {
     const queued = await api({
       action: "submit",
@@ -776,10 +771,9 @@ async function submitCode(mode) {
     if (mode === "precheck") markTried(ticket.problemId);
     const result = await poll(queued.submissionId);
     if (!snapshotFresh(ticket)) return;
-    if (!result.statsText) {
-      const runMs = Number(result.runMs) || 0;
-      result.statsText = formatStats(Number(result.compileMs) || 0, runMs, runMs ? [runMs] : [], Number(result.memoryBytes) || 0);
-    }
+    result.mode = mode;
+    if (!result.statsText) result.statsText = statsFromResult(result);
+    saveLastResult(ticket.problemId, ticket.language, result);
     renderResult(result);
     if (mode === "submit") refreshMe();
   } catch (error) {
@@ -944,7 +938,9 @@ async function precheckLocal() {
       if (run.timedOut) {
         verdict = "TLE";
         message = "Vượt quá thời gian trên trình duyệt.";
-        report.push({ ok: false, test: test.stdin || test.test || "", expected: test.output || "", got: "" });
+        const runMs = Number.isFinite(Number(run.runMs)) ? Number(run.runMs) : ticket.timeLimitMs;
+        if (!Number.isFinite(Number(run.runMs))) runTimes.push(runMs);
+        report.push(caseRow(test, { ok: false, got: "(quá thời gian)", runMs, status: "TLE" }));
         break;
       }
       const got = run.stdout || "";
@@ -955,20 +951,25 @@ async function precheckLocal() {
         break;
       }
       const ok = matchOutput(test.output || "", got, ticket.compare);
-      report.push({ ok, test: test.stdin || test.test || "", expected: test.output || "", got });
+      report.push(caseRow(test, { ok, got, runMs: Number(run.runMs) || 0, status: ok ? "AC" : "WA" }));
       if (!ok) verdict = "WA";
     }
     if (!snapshotFresh(ticket)) return;
     if (verdict === "WA") message = "Your code must pass all tests to earn any marks. Try again.";
     const runMs = runTimes.reduce((sum, value) => sum + value, 0);
-    renderResult({
+    const result = {
+      mode: "local",
       verdict,
       publicReport: report,
       message,
       compileLog,
       engine,
+      passedCases: report.filter(rowOk).length,
+      totalCases: tests.length,
       statsText: formatStats(compileMs, runMs, runTimes, memoryBytes)
-    });
+    };
+    saveLastResult(ticket.problemId, ticket.language, result);
+    renderResult(result);
   } catch (error) {
     if (!snapshotFresh(ticket)) return;
     const current = document.getElementById("resultPanel");
@@ -1000,9 +1001,135 @@ function formatStats(compileMs, runMs, runTimes, memoryBytes) {
   const parts = [];
   if (compileMs > 0) parts.push("Biên dịch " + formatMs(compileMs));
   if (runTimes.length > 1) parts.push("Chạy " + runTimes.map(formatMs).join(" + "));
-  else if (runTimes.length) parts.push("Chạy " + formatMs(runMs));
+  else if (runTimes.length || runMs > 0) parts.push("Chạy " + formatMs(runTimes.length ? runTimes[0] : runMs));
   if (memoryBytes > 0) parts.push("Bộ nhớ " + formatBytes(memoryBytes));
   return parts.join(" · ");
+}
+
+function rowOk(row) {
+  if (!row || row.hidden) return false;
+  return row.ok === true || row.ok === "true" || row.status === "AC";
+}
+
+function caseRow(test, fields) {
+  return {
+    ok: !!fields.ok,
+    hidden: false,
+    input: String(test.stdin || test.input || ""),
+    expected: String(test.output || ""),
+    got: fields.got || "",
+    test: String(test.test || test.stdin || ""),
+    status: fields.status || "",
+    runMs: Number(fields.runMs) || 0
+  };
+}
+
+function statsFromResult(result) {
+  const rows = (result.publicReport || []).filter((row) => !row.hidden);
+  const times = rows.map((row) => Number(row.runMs) || 0);
+  const known = times.filter((value) => value > 0);
+  const runMs = Number(result.runMs) || 0;
+  if (known.length && known.length === rows.length) {
+    return formatStats(Number(result.compileMs) || 0, known.reduce((sum, value) => sum + value, 0), known, Number(result.memoryBytes) || 0);
+  }
+  return formatStats(Number(result.compileMs) || 0, runMs, runMs ? [runMs] : [], Number(result.memoryBytes) || 0);
+}
+
+function caseSummary(result) {
+  const rows = result.publicReport || [];
+  const visible = rows.filter((row) => !row.hidden);
+  const visiblePassed = visible.filter(rowOk).length;
+  const passed = result.passedCases == null ? visiblePassed : Number(result.passedCases);
+  const total = result.totalCases == null || !Number(result.totalCases)
+    ? visible.length + rows.filter((row) => row.hidden).length
+    : Number(result.totalCases);
+  if (!total) return "";
+  const ratio = `Đúng ${passed}/${total} case`;
+  if (result.mode === "submit") {
+    const score = result.score == null
+      ? (visible.length ? Math.round(visiblePassed * 100 / visible.length) : 0)
+      : Number(result.score);
+    return `${ratio}. Điểm ${score}%.`;
+  }
+  const percent = total ? Math.round(passed * 100 / total) : 0;
+  return `${ratio} (${percent}%).`;
+}
+
+function waitingResult(title) {
+  return el("div", { class: "cr-result busy" }, [
+    el("h3", { text: title }),
+    el("p", { class: "wait-line" }, [
+      el("span", { class: "spinner", "aria-hidden": "true" }),
+      el("span", { text: "Đang chấm" }),
+      el("span", { class: "ellipsis", "aria-hidden": "true" })
+    ]),
+    el("p", { text: "Hãy chờ khoảng 1 phút. Trang hỏi kết quả mỗi giây." })
+  ]);
+}
+
+const RESULT_KEY = "lastResult:v1";
+
+function clipStore(value, limit) {
+  const text = String(value || "");
+  return text.length > limit ? text.slice(0, limit) : text;
+}
+
+function saveLastResult(problemId, language, result) {
+  if (!problemId || !language || !result || !result.verdict) return;
+  const key = problemId + ":" + language;
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem(RESULT_KEY) || "{}"); } catch (error) { all = {}; }
+  if (!all || typeof all !== "object") all = {};
+  all[key] = {
+    mode: result.mode || "",
+    verdict: result.verdict,
+    message: clipStore(result.message, 500),
+    publicReport: (result.publicReport || []).slice(0, 40).map((row) => ({
+      ok: row.ok === true || row.ok === "true" || row.status === "AC",
+      hidden: !!row.hidden,
+      input: clipStore(row.input || "", 1500),
+      expected: clipStore(row.expected, 1500),
+      got: clipStore(row.got, 1500),
+      test: clipStore(row.test, 500),
+      status: row.status || "",
+      runMs: Number(row.runMs) || 0
+    })),
+    compileLog: clipStore(result.compileLog, 2000),
+    statsText: clipStore(result.statsText, 500),
+    score: result.score == null ? null : Number(result.score),
+    passedCases: result.passedCases == null ? null : Number(result.passedCases),
+    totalCases: result.totalCases == null ? null : Number(result.totalCases),
+    runMs: Number(result.runMs) || 0,
+    compileMs: Number(result.compileMs) || 0,
+    memoryBytes: Number(result.memoryBytes) || 0
+  };
+  try {
+    localStorage.setItem(RESULT_KEY, JSON.stringify(all));
+  } catch (error) {
+    try { localStorage.setItem(RESULT_KEY, JSON.stringify({ [key]: all[key] })); } catch (again) { /* bộ nhớ trình duyệt đầy */ }
+  }
+}
+
+function readLastResult(problemId, language) {
+  try {
+    const all = JSON.parse(localStorage.getItem(RESULT_KEY) || "{}");
+    const item = all && all[problemId + ":" + language];
+    if (!item || !item.verdict) return null;
+    return item;
+  } catch (error) {
+    return null;
+  }
+}
+
+function showSavedResult() {
+  const panel = document.getElementById("resultPanel");
+  if (!panel || !state.problem) return;
+  const saved = readLastResult(state.problem.id, state.language);
+  if (!saved) {
+    panel.replaceChildren();
+    return;
+  }
+  renderResult(saved);
 }
 
 function syncRunButtons() {
@@ -1049,16 +1176,26 @@ function formatShare(value) {
   return rounded.toFixed(2);
 }
 
-function lineComment(row) {
-  const left = String(row.expected || "").replace(/\s+$/, "").split("\n");
-  const right = String(row.got || "").replace(/\s+$/, "").split("\n");
-  const count = Math.max(left.length, right.length, 1);
-  const lines = [];
-  for (let i = 0; i < count; i++) {
-    const same = !!row.ok || (left[i] || "") === (right[i] || "");
-    lines.push(`Line ${i} ${same ? "right" : "wrong"}`);
+function resultCells(row, local) {
+  const ok = rowOk(row);
+  const mark = ok ? "yes" : "no";
+  const tick = ok ? "✓" : "✗";
+  if (row.hidden) {
+    return [
+      el("td", { class: "tick no", text: "✗" }),
+      el("td", {}, [el("pre", { text: "Hidden test" })]),
+      el("td", {}, [el("pre", { text: "" })]),
+      el("td", {}, [el("pre", { text: "" })]),
+      el("td", { class: "tick no", text: "✗" })
+    ];
   }
-  return lines.join("\n");
+  return [
+    el("td", { class: `tick ${mark}`, text: tick }),
+    el("td", {}, [el("pre", { text: local ? (row.input || row.test || "") : (row.test || row.input || "") })]),
+    el("td", {}, [el("pre", { text: row.expected || "" })]),
+    el("td", {}, [el("pre", { text: row.got || "" })]),
+    el("td", { class: `tick ${mark}`, text: tick })
+  ];
 }
 
 function renderResult(result) {
@@ -1066,46 +1203,23 @@ function renderResult(result) {
   if (!panel) return;
   const rows = result.publicReport || [];
   const passed = result.verdict === "AC";
+  const local = result.mode === "local";
   const full = questionMark();
   const best = state.problem && solvedOf(state.problem.id) ? full : (passed ? full : 0);
-  const shown = rows.filter((row) => !row.hidden);
-  const share = shown.length ? full / shown.length : full;
+  const summary = caseSummary(result);
   const children = [];
   if (result.statsText) children.push(el("p", { class: "run-meta", text: result.statsText }));
   if (result.compileLog) children.push(el("pre", { class: "compile-log", text: result.compileLog }));
-  if (rows.length && passed) {
+  if (summary) children.push(el("p", { class: "case-summary", text: summary }));
+  if (rows.length) {
+    const middle = local ? ["Input", "Expected", "Got"] : ["Test", "Expected", "Got"];
     children.push(el("table", { class: "result-table" }, [
       el("thead", {}, [el("tr", {}, [
         el("th", { text: "" }),
-        el("th", { text: "Expected" }),
-        el("th", { text: "Got" }),
-        el("th", { text: "Comment" }),
-        el("th", { text: "Mark" }),
+        ...middle.map((label) => el("th", { text: label })),
         el("th", { text: "" })
       ])]),
-      el("tbody", {}, rows.map((row) => el("tr", {}, [
-        el("td", { class: "tick yes", text: "✓" }),
-        el("td", {}, [el("pre", { text: row.expected || "" })]),
-        el("td", {}, [el("pre", { text: row.got || "" })]),
-        el("td", {}, [el("pre", { text: lineComment(row) })]),
-        el("td", { text: formatShare(share) }),
-        el("td", { class: "tick yes", text: "✓" })
-      ])))
-    ]));
-  } else if (rows.length) {
-    children.push(el("table", { class: "result-table" }, [
-      el("thead", {}, [el("tr", {}, [
-        el("th", { text: "" }),
-        el("th", { text: "Test" }),
-        el("th", { text: "Got" }),
-        el("th", { text: "" })
-      ])]),
-      el("tbody", {}, rows.map((row) => el("tr", {}, [
-        el("td", { class: "tick no", text: "✗" }),
-        el("td", {}, [el("pre", { text: row.hidden ? "Hidden test" : (row.test || "") })]),
-        el("td", {}, [el("pre", { text: row.hidden ? "" : (row.got || "") })]),
-        el("td", { class: "tick no", text: "✗" })
-      ])))
+      el("tbody", {}, rows.map((row) => el("tr", {}, resultCells(row, local))))
     ]));
   }
   children.push(el("p", { class: "mark-line", text: passed ? "Passed all tests! ✓" : (result.message || "Your code must pass all tests to earn any marks. Try again.") }));

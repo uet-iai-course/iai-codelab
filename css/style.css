@@ -337,7 +337,32 @@ th { background: #F5F5F5; font-weight: 700; }
 }
 .cr-result.busy { background: #fff; border: 1px solid var(--ic-line); }
 .cr-result h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
-.run-meta { margin: 0 0 10px; font-size: 14px; }
+.run-meta, .case-summary { margin: 0 0 10px; font-size: 14px; }
+.case-summary { font-weight: 700; }
+.wait-line { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; }
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #d5dde6;
+  border-top-color: #1374c5;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex: 0 0 auto;
+}
+.ellipsis::after {
+  content: "";
+  display: inline-block;
+  width: 1.4em;
+  text-align: left;
+  animation: ellipsis 1.2s steps(1, end) infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ellipsis {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
 .mark-line { margin: 8px 0 0; }
 .badge {
   display: inline-block;
