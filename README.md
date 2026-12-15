@@ -44,7 +44,7 @@ So khớp mặc định theo token. Bài hàm được ghép `testcode` vào mã
 
 ## Cài đặt
 
-1. Tạo Google OAuth client kiểu Web. Thêm origin của trang. Apps Script kiểm tra token tại `oauth2.googleapis.com/tokeninfo` (đúng client id, email đã xác minh, đuôi miền). Tham số `hd` chỉ là gợi ý trên trình duyệt.
+1. Tạo OAuth client theo mục [Google OAuth](#google-oauth) bên dưới.
 2. Điền `GOOGLE_CLIENT_ID` vào `config.js`.
 3. Trong Apps Script, dán các file trong `gas/`. Sao `gas/CauHinh.example.gs` thành `CauHinh.gs`, điền token, chạy `configure()` một lần rồi xóa token khỏi file. `gas/CauHinh.gs` không được commit.
 4. Deploy web app: chạy dưới quyền chủ script, quyền truy cập Anyone, kể cả ẩn danh. Dán URL `/exec` vào `GAS_URL` trong `config.js`.
@@ -52,3 +52,37 @@ So khớp mặc định theo token. Bài hàm được ghép `testcode` vào mã
 6. Trên GitHub, secrets `JUDGE_SECRET` và `GAS_CALLBACK_URL` phải trùng phía Apps Script. Workflow phải nằm trên nhánh mặc định. Token GitHub cần quyền `repo` và `workflow` vì repo riêng tư.
 
 Giới hạn: mã tối đa 30000 ký tự, một lượt đang chờ, tối đa 30 lần Check mỗi giờ. Lượt kẹt quá 12 phút thành SYSTEM.
+
+## Google OAuth
+
+Trang dùng nút đăng nhập Google (Google Identity Services). Google trả về một ID token. Apps Script kiểm tra token đó tại `https://oauth2.googleapis.com/tokeninfo`. Không cần client secret, và không điền secret vào `config.js`.
+
+### Tạo client
+
+1. Mở [Google Cloud Console](https://console.cloud.google.com/) và chọn một project. Chưa có thì tạo project mới, ví dụ `IAI CodeLab`.
+2. Vào **Google Auth platform** (trên giao diện cũ là **APIs & Services → OAuth consent screen**).
+3. Điền tên ứng dụng `IAI CodeLab`, email hỗ trợ và email liên hệ của bạn. Audience để **External**.
+4. Nếu trạng thái đang là **Testing**, chỉ những email được thêm trong **Test users** đăng nhập được. Muốn mọi tài khoản `@vnu.edu.vn` vào được thì bấm **Publish app**. Nút đăng nhập chỉ xin email và tên, không cần xin Google duyệt thêm quyền nhạy cảm.
+5. Vào **Clients** (trên giao diện cũ là **APIs & Services → Credentials → Create credentials → OAuth client ID**).
+6. Loại ứng dụng chọn **Web application**. Đặt tên, ví dụ `IAI CodeLab Web`.
+7. **Authorized JavaScript origins** thêm đúng địa chỉ trang, không có đường dẫn ở sau:
+   - Máy local: `http://127.0.0.1:8766` hoặc `http://localhost:8766`, đúng cổng đang mở. Hai địa chỉ này là hai origin khác nhau.
+   - GitHub Pages: `https://TEN-TAI-KHOAN.github.io`
+8. **Authorized redirect URIs** để trống. Nút đăng nhập nhận token ngay trên trang, không chuyển hướng sang một URL callback.
+9. Tạo xong, copy **Client ID**. Chuỗi có dạng `xxxxx.apps.googleusercontent.com`.
+
+### Gắn vào trang và Apps Script
+
+Điền cùng một Client ID vào hai chỗ:
+
+- `config.js`: `GOOGLE_CLIENT_ID`
+- Script property `GOOGLE_CLIENT_ID` của Apps Script
+
+`ALLOWED_DOMAIN` để `vnu.edu.vn` ở cả `config.js` và script property. Tham số `hd` trên trình duyệt chỉ gợi ý cho cửa sổ chọn tài khoản. Việc chặn miền nằm ở Apps Script: token phải đúng client id (`aud`), email đã xác minh (`email_verified`), và email kết thúc bằng `@vnu.edu.vn`.
+
+### Khi nút đăng nhập không hiện hoặc báo lỗi
+
+- Origin trên Cloud Console khác địa chỉ đang mở (thiếu `https`, sai cổng, hoặc thêm đường dẫn `/ten-repo`).
+- Client ID trong `config.js` khác Client ID trong Apps Script. Token bị từ chối với lỗi không dành cho ứng dụng này.
+- Ứng dụng vẫn ở trạng thái Testing và email đang dùng chưa nằm trong Test users.
+- Email không kết thúc bằng `@vnu.edu.vn`, hoặc email Google chưa được xác minh.
