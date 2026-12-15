@@ -25,7 +25,6 @@ const state = {
   problem: null,
   language: localStorage.getItem("vnu_lang") || "python",
   editor: null,
-  scaffolds: {},
   busy: false,
   compilersReady: false,
   viewGen: 0
@@ -58,10 +57,27 @@ function toast(message) {
   setTimeout(() => node.remove(), 4200);
 }
 
+function decodeBase64Url(value) {
+  const base64 = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+  const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
+function readableName(value) {
+  const text = String(value || "");
+  if (!text || Array.from(text).some((char) => char.charCodeAt(0) > 255)) return text;
+  try {
+    const bytes = Uint8Array.from(text, (char) => char.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch (error) {
+    return text;
+  }
+}
+
 function parseJwt(token) {
-  const part = token.split(".")[1];
-  const json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
-  return JSON.parse(json);
+  const part = String(token || "").split(".")[1] || "";
+  return JSON.parse(decodeBase64Url(part));
 }
 
 function tokenAlive(token) {
@@ -115,12 +131,13 @@ function renderAccount() {
   const box = document.getElementById("accountBox");
   box.replaceChildren();
   if (state.profile) {
-    const initial = (state.profile.name || "?").trim().charAt(0).toUpperCase();
+    const shownName = readableName(state.profile.name || state.profile.email || "?");
+    const initial = shownName.trim().charAt(0).toUpperCase();
     const face = state.profile.picture
       ? el("img", { class: "avatar", src: state.profile.picture, alt: "" })
       : el("span", { class: "avatar-fallback", text: initial });
     box.append(
-      el("div", { class: "who" }, [face, el("span", { text: state.profile.name || state.profile.email })]),
+      el("div", { class: "who" }, [face, el("span", { text: shownName })]),
       el("button", { class: "btn btn-danger", type: "button", text: "Thoát", onclick: () => logout(true) })
     );
     return;
@@ -165,7 +182,7 @@ function acceptCredential(response) {
   }
   state.token = response.credential;
   sessionStorage.setItem("vnu_token", state.token);
-  state.profile = { email, name: payload.name || email, picture: payload.picture || "" };
+  state.profile = { email, name: readableName(payload.name || email), picture: payload.picture || "" };
   renderAccount();
   refreshMe();
 }
@@ -188,7 +205,7 @@ async function refreshMe() {
   if (!state.token || !cfg.GAS_URL) return;
   try {
     const data = await api({ action: "me", idToken: state.token });
-    state.profile = { email: data.email, name: data.name, picture: data.picture || "" };
+    state.profile = { email: data.email, name: readableName(data.name), picture: data.picture || "" };
     state.solved = new Map((data.solved || []).map((item) => [item.problemId, item]));
     renderAccount();
     render();
@@ -520,7 +537,8 @@ async function copyText(value) {
 }
 
 function scaffoldOf(problemId, language) {
-  const pack = state.scaffolds && state.scaffolds[problemId] && state.scaffolds[problemId][language];
+  const problem = state.catalog.find((item) => item.id === problemId);
+  const pack = problem && problem.scaffold && problem.scaffold[language];
   if (pack && typeof pack.prefix === "string" && typeof pack.body === "string" && typeof pack.suffix === "string") return pack;
   return { prefix: TEMPLATES[language] || "", body: "\n", suffix: "" };
 }
@@ -743,8 +761,8 @@ async function submitCode(mode) {
   if (panel) panel.replaceChildren(el("div", { class: "cr-result busy" }, [
     el("h3", { text: title }),
     el("p", { text: mode === "submit"
-      ? "Đã lưu mã vào lịch sử và gửi GitHub Actions. Submit chạy test công khai rồi test ẩn."
-      : "Đã lưu mã vào lịch sử và gửi GitHub Actions. Check chỉ chạy test công khai." })
+      ? "Đã lưu mã vào lịch sử và gửi GitHub Actions. Submit chạy test công khai rồi test ẩn. Trang hỏi kết quả mỗi giây."
+      : "Đã lưu mã vào lịch sử và gửi GitHub Actions. Check chỉ chạy test công khai. Trang hỏi kết quả mỗi giây." })
   ]));
   try {
     const queued = await api({
@@ -758,6 +776,10 @@ async function submitCode(mode) {
     if (mode === "precheck") markTried(ticket.problemId);
     const result = await poll(queued.submissionId);
     if (!snapshotFresh(ticket)) return;
+    if (!result.statsText) {
+      const runMs = Number(result.runMs) || 0;
+      result.statsText = formatStats(Number(result.compileMs) || 0, runMs, runMs ? [runMs] : [], Number(result.memoryBytes) || 0);
+    }
     renderResult(result);
     if (mode === "submit") refreshMe();
   } catch (error) {
@@ -1005,9 +1027,9 @@ function setBusy(busy) {
 async function poll(submissionId) {
   const started = Date.now();
   while (Date.now() - started < 8 * 60 * 1000) {
-    await wait(2500);
     const data = await api({ action: "status", idToken: state.token, submissionId });
     if (data.verdict && data.verdict !== "QUEUED") return data;
+    await wait(1000);
   }
   throw new Error("Hết thời gian chờ trên trang này. Mở Lịch sử sau ít phút để xem kết quả.");
 }
@@ -1115,14 +1137,14 @@ async function renderRank() {
       ]),
       el("div", { class: "podium" }, podium.map((row, index) => el("article", {}, [
         el("p", { class: "place", text: String(index + 1) }),
-        el("h3", { text: row.name }),
+        el("h3", { text: readableName(row.name) }),
         el("p", { text: `${row.points} điểm · ${row.solved} bài · ${row.attempts} lần nộp` })
       ]))),
       rows.length ? el("div", { class: "rank-table" }, [el("table", {}, [
         el("thead", {}, [el("tr", {}, ["Hạng", "Sinh viên", "Điểm", "Bài AC", "Lần nộp", "AC gần nhất"].map((label) => el("th", { text: label })))]),
         el("tbody", {}, rows.map((row, index) => el("tr", {}, [
           el("td", { text: String(index + 1) }),
-          el("td", { text: row.name }),
+          el("td", { text: readableName(row.name) }),
           el("td", { text: String(row.points) }),
           el("td", { text: String(row.solved) }),
           el("td", { text: String(row.attempts) }),
@@ -1148,14 +1170,18 @@ async function renderHistory() {
     view.replaceChildren(el("div", { class: "page" }, [
       crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Lịch sử" }]),
       el("h1", { text: "Lịch sử nộp" }),
+      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất trên Google Sheet." }),
       items.length ? el("div", { class: "table-wrap" }, [el("table", {}, [
-        el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", ""].map((label) => el("th", { text: label })))]),
+        el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Điểm", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
         el("tbody", {}, items.map((item) => el("tr", {}, [
           el("td", { text: item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : "" }),
           el("td", {}, [el("a", { href: `#/problem/${item.problemId}`, text: item.problemId })]),
           el("td", { text: item.language }),
           el("td", { text: item.mode === "submit" ? "Submit" : "Check" }),
           el("td", { class: item.verdict === "AC" ? "ok" : "bad", text: item.verdict || "" }),
+          el("td", { text: item.score == null || item.verdict === "QUEUED" ? "" : item.score + "%" }),
+          el("td", { text: item.runMs ? formatMs(item.runMs) : "" }),
+          el("td", { text: item.memoryBytes ? formatBytes(item.memoryBytes) : "" }),
           el("td", {}, [el("button", { class: "btn", type: "button", text: "Mở lại mã", onclick: () => reopen(item) })])
         ])))
       ])]) : el("div", { class: "card empty", text: "Chưa có lượt nào." })
@@ -1187,7 +1213,7 @@ function renderGuide() {
     el("h1", { class: "page-title", text: "Cách chấm" }),
     el("section", { class: "card" }, [
       el("h2", { text: "Precheck, Check và Submit" }),
-      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó, tối đa 10 lần mỗi giờ. Submit chạy test công khai rồi test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi." }),
+      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó, tối đa 10 lần mỗi giờ. Submit chạy test công khai rồi test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang hỏi kết quả mỗi giây cho đến khi máy chấm gọi Apps Script ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất." }),
       el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết được lưu trong trình duyệt, nên quay lại bài sau vẫn còn." }),
       el("p", { text: "Python, C/C++ và Java được khởi động một lần khi mở trang. Precheck khóa đến khi khởi động xong. Check và Submit không cần máy biên dịch trên trình duyệt. Chuyển mục trong khóa không tải lại trang. Kết quả precheck ghi thời gian biên dịch, thời gian chạy và bộ nhớ chương trình." }),
       el("p", { text: "Đúng hết thì bảng có Expected, Got, Comment và Mark, rồi Passed all tests và Correct. Sai thì bảng có Test và Got, dòng Incorrect, và điểm của lượt này là 0. Nếu trước đó đã Submit đúng, điểm đã có vẫn được giữ. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
@@ -1241,18 +1267,17 @@ async function boot() {
   } else if (state.token) {
     try {
       const payload = parseJwt(state.token);
-      state.profile = { email: payload.email, name: payload.name || payload.email, picture: payload.picture || "" };
+      state.profile = { email: payload.email, name: readableName(payload.name || payload.email), picture: payload.picture || "" };
       renderAccount();
     } catch (error) {
       state.token = "";
     }
   }
   try {
-    const [problemRes, scaffoldRes] = await Promise.all([fetch("problems.json"), fetch("scaffolds.json")]);
+    const problemRes = await fetch("problems.json");
     if (!problemRes.ok) throw new Error("Thiếu problems.json");
     const data = await problemRes.json();
     state.catalog = data.problems || [];
-    if (scaffoldRes.ok) state.scaffolds = await scaffoldRes.json();
   } catch (error) {
     state.catalog = [];
     toast("Chưa tải được problems.json.");

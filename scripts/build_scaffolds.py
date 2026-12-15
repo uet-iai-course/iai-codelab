@@ -778,9 +778,12 @@ def main():
                 raise SystemExit(f"empty body {pid} {lang}")
     for item in catalog["problems"]:
         item["statementHtml"] = item["statementHtml"].replace(OLD, NOTE)
+        item["scaffold"] = PROBLEMS[item["id"]]
     (ROOT / "problems.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (ROOT / "scaffolds.json").write_text(json.dumps(PROBLEMS, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("scaffolds", len(PROBLEMS))
+    leftover = ROOT / "scaffolds.json"
+    if leftover.exists():
+        leftover.unlink()
+    print("problems", len(PROBLEMS))
 
 
 if __name__ == "__main__":

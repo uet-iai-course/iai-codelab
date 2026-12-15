@@ -1,8 +1,9 @@
 var HEADERS_ = {
   Users: ["email", "name", "picture", "createdAt", "lastLogin"],
-  Submissions: ["id", "email", "problemId", "language", "mode", "verdict", "message", "createdAt", "finishedAt", "publicReport", "compileLog", "source"],
-  Solves: ["email", "problemId", "points", "attempts", "solvedAt"]
+  Submissions: ["id", "email", "problemId", "language", "mode", "verdict", "message", "createdAt", "finishedAt", "publicReport", "compileLog", "source", "score", "runMs", "compileMs", "memoryBytes"],
+  Solves: ["email", "problemId", "points", "attempts", "solvedAt", "score", "bestVerdict", "runMs", "memoryBytes", "updatedAt"]
 };
+var HISTORY_LIMIT_ = 15;
 
 var VERDICTS_ = { AC: 1, WA: 1, TLE: 1, RE: 1, CE: 1, OLE: 1, SYSTEM: 1, QUEUED: 1 };
 var LANGS_ = { c: 1, cpp: 1, python: 1, java: 1 };
@@ -175,13 +176,35 @@ function spreadsheet_() {
   return created;
 }
 
+function ensureHeaders_(sheet, headers) {
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
+    return;
+  }
+  var width = Math.max(sheet.getLastColumn(), 1);
+  var current = sheet.getRange(1, 1, 1, width).getValues()[0];
+  var have = {};
+  var used = 0;
+  for (var i = 0; i < current.length; i++) {
+    var label = String(current[i] || "");
+    if (!label) continue;
+    have[label] = true;
+    used = i + 1;
+  }
+  var extra = [];
+  for (var h = 0; h < headers.length; h++) {
+    if (!have[headers[h]]) extra.push(headers[h]);
+  }
+  if (extra.length) sheet.getRange(1, used + 1, 1, extra.length).setValues([extra]);
+}
+
 function ensureSheets_(book) {
   var names = Object.keys(HEADERS_);
   for (var i = 0; i < names.length; i++) {
     var name = names[i];
     var sheet = book.getSheetByName(name);
     if (!sheet) sheet = book.insertSheet(name);
-    if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS_[name]);
+    ensureHeaders_(sheet, HEADERS_[name]);
   }
   var defaultSheet = book.getSheetByName("Sheet1");
   if (defaultSheet && book.getSheets().length > 1) book.deleteSheet(defaultSheet);
@@ -191,6 +214,52 @@ function sheet_(name) {
   var book = spreadsheet_();
   ensureSheets_(book);
   return book.getSheetByName(name);
+}
+
+function headerMap_(sheet) {
+  var width = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, width).getValues()[0];
+  var index = {};
+  for (var i = 0; i < headers.length; i++) {
+    var label = String(headers[i] || "");
+    if (label) index[label] = i + 1;
+  }
+  return index;
+}
+
+function setCells_(sheet, rowNumber, updates) {
+  var index = headerMap_(sheet);
+  for (var key in updates) {
+    if (!index[key]) continue;
+    sheet.getRange(rowNumber, index[key]).setValue(updates[key]);
+  }
+}
+
+function appendByHeader_(name, values) {
+  var sheet = sheet_(name);
+  var width = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, width).getValues()[0];
+  var row = [];
+  for (var i = 0; i < headers.length; i++) {
+    var label = String(headers[i] || "");
+    row.push(label && values[label] != null ? values[label] : "");
+  }
+  sheet.appendRow(row);
+}
+
+function trimHistory_(email) {
+  var sheet = sheet_("Submissions");
+  var all = rows_("Submissions");
+  var mine = [];
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].email).toLowerCase() !== email) continue;
+    mine.push(all[i]);
+  }
+  if (mine.length <= HISTORY_LIMIT_) return;
+  mine.sort(function (a, b) { return parseTime_(a.createdAt) - parseTime_(b.createdAt); });
+  var doomed = mine.slice(0, mine.length - HISTORY_LIMIT_).map(function (row) { return row._row; });
+  doomed.sort(function (a, b) { return b - a; });
+  for (var d = 0; d < doomed.length; d++) sheet.deleteRow(doomed[d]);
 }
 
 function rows_(name) {
@@ -312,12 +381,14 @@ function handleMe_(user) {
       var id = String(all[i].problemId);
       seen[id] = true;
       var solvedAt = all[i].solvedAt ? String(all[i].solvedAt) : "";
+      var stored = all[i].score === "" || all[i].score == null ? null : Number(all[i].score);
+      var score = solvedAt ? 100 : (stored != null && !isNaN(stored) ? stored : (best[id] || 0));
       solved.push({
         problemId: id,
         points: Number(all[i].points) || 0,
         attempts: Number(all[i].attempts) || 0,
         solvedAt: solvedAt,
-        score: solvedAt ? 100 : (best[id] || 0)
+        score: score
       });
     }
     for (var key in best) {
@@ -394,7 +465,7 @@ function handleHistory_(user) {
   mine.sort(function (a, b) {
     return parseTime_(b.createdAt) - parseTime_(a.createdAt);
   });
-  var items = mine.slice(0, 30).map(function (row) {
+  var items = mine.slice(0, HISTORY_LIMIT_).map(function (row) {
     return {
       id: String(row.id),
       problemId: String(row.problemId),
@@ -404,7 +475,11 @@ function handleHistory_(user) {
       message: String(row.message || ""),
       createdAt: String(row.createdAt || ""),
       finishedAt: row.finishedAt ? String(row.finishedAt) : "",
-      source: String(row.source || "")
+      source: String(row.source || ""),
+      score: row.score === "" || row.score == null ? null : Number(row.score) || 0,
+      runMs: Number(row.runMs) || 0,
+      compileMs: Number(row.compileMs) || 0,
+      memoryBytes: Number(row.memoryBytes) || 0
     };
   });
   var data = { ok: true, items: items };
@@ -437,7 +512,11 @@ function handleStatus_(user, body) {
       compileLog: String(all[i].compileLog || ""),
       publicReport: report,
       createdAt: String(all[i].createdAt || ""),
-      finishedAt: all[i].finishedAt ? String(all[i].finishedAt) : ""
+      finishedAt: all[i].finishedAt ? String(all[i].finishedAt) : "",
+      score: all[i].score === "" || all[i].score == null ? null : Number(all[i].score) || 0,
+      runMs: Number(all[i].runMs) || 0,
+      compileMs: Number(all[i].compileMs) || 0,
+      memoryBytes: Number(all[i].memoryBytes) || 0
     };
   }
   return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
@@ -488,10 +567,18 @@ function handleSubmit_(user, body) {
     }
     var id = Utilities.getUuid();
     var createdAt = nowIso_();
-    sheet_("Submissions").appendRow([
-      id, user.email, problemId, language, mode, "QUEUED", "Đang chờ GitHub Actions.",
-      createdAt, "", "", "", source
-    ]);
+    appendByHeader_("Submissions", {
+      id: id,
+      email: user.email,
+      problemId: problemId,
+      language: language,
+      mode: mode,
+      verdict: "QUEUED",
+      message: "Đang chờ GitHub Actions.",
+      createdAt: createdAt,
+      source: source
+    });
+    trimHistory_(user.email);
     try {
       trigger_({
         submission_id: id,
@@ -572,34 +659,59 @@ function handleCallback_(body) {
     if (report.length > 20000) report = report.slice(0, 20000);
     var log = clipText_(body.compileLog || "", 4000);
     var message = clipText_(body.message || "", 500);
-    markSubmission_(id, verdict, message, report, log);
+    var score = scoreOf_(verdict, body.publicReport || []);
+    var stats = {
+      score: score,
+      runMs: Math.max(0, Math.round(Number(body.runMs) || 0)),
+      compileMs: Math.max(0, Math.round(Number(body.compileMs) || 0)),
+      memoryBytes: Math.max(0, Math.round(Number(body.memoryBytes) || 0))
+    };
+    markSubmission_(id, verdict, message, report, log, stats);
     if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
-      recordAttempt_(String(row.email).toLowerCase(), String(row.problemId), verdict === "AC");
+      recordAttempt_(String(row.email).toLowerCase(), String(row.problemId), verdict === "AC", {
+        score: score,
+        verdict: verdict,
+        runMs: stats.runMs,
+        memoryBytes: stats.memoryBytes
+      });
     }
+    trimHistory_(String(row.email || "").toLowerCase());
     forgetUser_(String(row.email || ""));
     return { ok: true };
   });
 }
 
-function markSubmission_(id, verdict, message, report, log) {
+function scoreOf_(verdict, report) {
+  return submitPercent_({ mode: "submit", verdict: verdict, publicReport: report });
+}
+
+function markSubmission_(id, verdict, message, report, log, stats) {
+  stats = stats || {};
   var all = rows_("Submissions");
   for (var i = 0; i < all.length; i++) {
     if (String(all[i].id) !== id) continue;
-    sheet_("Submissions").getRange(all[i]._row, 6, 1, 6).setValues([[
-      verdict,
-      message,
-      all[i].createdAt,
-      nowIso_(),
-      report,
-      log
-    ]]);
+    setCells_(sheet_("Submissions"), all[i]._row, {
+      verdict: verdict,
+      message: message,
+      createdAt: all[i].createdAt,
+      finishedAt: nowIso_(),
+      publicReport: report,
+      compileLog: log,
+      score: stats.score == null ? "" : stats.score,
+      runMs: stats.runMs || 0,
+      compileMs: stats.compileMs || 0,
+      memoryBytes: stats.memoryBytes || 0
+    });
     return;
   }
 }
 
-function recordAttempt_(email, problemId, accepted) {
+function recordAttempt_(email, problemId, accepted, stats) {
+  stats = stats || {};
   var all = rows_("Solves");
   var points = pointsOf_(problemId);
+  var score = accepted ? 100 : (Number(stats.score) || 0);
+  var now = nowIso_();
   for (var i = 0; i < all.length; i++) {
     if (String(all[i].email).toLowerCase() !== email) continue;
     if (String(all[i].problemId) !== problemId) continue;
@@ -607,13 +719,38 @@ function recordAttempt_(email, problemId, accepted) {
     var solvedAt = all[i].solvedAt ? String(all[i].solvedAt) : "";
     var currentPoints = Number(all[i].points) || 0;
     if (accepted && !solvedAt) {
-      solvedAt = nowIso_();
+      solvedAt = now;
       currentPoints = points;
     }
-    sheet_("Solves").getRange(all[i]._row, 3, 1, 3).setValues([[currentPoints, attempts, solvedAt]]);
+    var previous = all[i].score === "" || all[i].score == null ? -1 : Number(all[i].score);
+    var better = score >= previous;
+    var update = {
+      points: currentPoints,
+      attempts: attempts,
+      solvedAt: solvedAt,
+      updatedAt: now
+    };
+    if (better) {
+      update.score = score;
+      update.bestVerdict = String(stats.verdict || "");
+      update.runMs = Number(stats.runMs) || 0;
+      update.memoryBytes = Number(stats.memoryBytes) || 0;
+    }
+    setCells_(sheet_("Solves"), all[i]._row, update);
     return;
   }
-  sheet_("Solves").appendRow([email, problemId, accepted ? points : 0, 1, accepted ? nowIso_() : ""]);
+  appendByHeader_("Solves", {
+    email: email,
+    problemId: problemId,
+    points: accepted ? points : 0,
+    attempts: 1,
+    solvedAt: accepted ? now : "",
+    score: score,
+    bestVerdict: String(stats.verdict || ""),
+    runMs: Number(stats.runMs) || 0,
+    memoryBytes: Number(stats.memoryBytes) || 0,
+    updatedAt: now
+  });
 }
 
 function pointsOf_(problemId) {

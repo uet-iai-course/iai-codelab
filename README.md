@@ -8,7 +8,7 @@ Trang luyện và chấm bài cho Python, Java, C và C++. Giao diện nằm nga
 
 Có 65 câu, nhập từ bộ CodeRunner XML của OnlineCompiler.io, giấy phép CC BY 4.0. Ghi công nằm trong `NOTICE.md` và ở cuối mỗi đề.
 
-Đề, điểm, độ khó, loại, giới hạn thời gian và ví dụ in trên đề nằm chung trong `problems.json` ở repo của trang web. Web đọc file này để hiện bài. Apps Script đọc cùng file, qua `PROBLEMS_URL`, để biết điểm khi chấm.
+Đề, điểm, độ khó, loại, giới hạn thời gian, ví dụ in trên đề và khung soạn thảo nằm chung trong `problems.json` ở repo của trang web. Mỗi bài có `scaffold` cho Python, C, C++ và Java, gồm phần import khóa, hàm mẫu và đoạn đọc input khóa. Web đọc file này để hiện bài. Apps Script đọc cùng file, qua `PROBLEMS_URL`, để biết điểm khi chấm.
 
 Test công khai nằm cạnh trang web, trong `public-tests/<mã-bài>.json`. Input và đáp án của các test này là công khai. Precheck chạy chúng trên trình duyệt, không giới hạn số lần và không gửi mã lên máy chủ. Check chạy cùng bộ đó trên GitHub Actions, tối đa 10 lần mỗi giờ. Submit chạy thêm test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi.
 
@@ -18,7 +18,7 @@ Test ẩn nằm ở repo riêng tư:
 tests/OC-PY-01/private/tests.json
 ```
 
-`problems.json` chỉ có ví dụ in trên đề. Không có lời giải mẫu và không có test ẩn.
+`problems.json` có ví dụ in trên đề và khung hàm để bắt đầu. Không có lời giải mẫu và không có test ẩn.
 
 Các nguồn sau không được chép vào ngân hàng:
 
@@ -41,11 +41,11 @@ Workflow `judge.yml` nhận `repository_dispatch` với `event_type` là `judge`
 
 Mỗi bài làm được bằng C, C++, Python hoặc Java. Workflow chỉ chạy đúng ngôn ngữ của lượt nộp, so stdout với đáp án, và giữ giới hạn thời gian với bộ nhớ. Khung soạn thảo khóa phần import và đoạn đọc input; người làm viết hàm trong vùng còn lại. Mã nháp nằm trong local storage của trình duyệt. Precheck chạy test công khai trên trình duyệt. Check chạy test công khai trên workflow. Submit chạy test công khai, rồi test ẩn nếu phần công khai đúng. Test ẩn sai thì kết quả chỉ có một dòng “Hidden test”, không có input, đáp án hay chỉ số test.
 
-So khớp mặc định theo token. Máy chấm đọc giới hạn và cách so khớp từ `problems.json` trên repo chứa workflow, đọc test công khai từ `public-tests/`, và đọc test ẩn từ thư mục `tests/` của repo riêng tư. Cách tạo repo đó và gắn secret nằm ở [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
+So khớp mặc định theo token. Máy chấm đọc `problems.json` và test công khai từ repo web công khai, và đọc test ẩn từ thư mục `tests/` của repo riêng tư. Cách tạo repo đó và gắn secret nằm ở [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
 
 ## Repo test riêng tư
 
-Thư mục `codelab-judge/` là bản để tạo repo private. Nội dung thư mục đó là gốc repo, gồm workflow `judge`, chương trình chấm, `problems.json`, `public-tests/` và test ẩn `tests/`. Cách tạo repo và gắn secret nằm trong `codelab-judge/README.md`.
+Thư mục `codelab-judge/` là bản để tạo repo private. Nội dung thư mục đó là gốc repo, gồm workflow `judge`, chương trình chấm và test ẩn `tests/`. Đề và test công khai không nằm ở đây: workflow kéo chúng từ repo web. Cách tạo repo và gắn secret nằm trong `codelab-judge/README.md`.
 
 Repo trang web không cần workflow máy chấm. Trước khi để repo trang web ở chế độ công khai, đừng đẩy thư mục `tests/` và `codelab-judge/` lên repo đó. Workflow Pages không đóng gói hai thư mục này, nhưng file đã commit trên repo công khai vẫn bị nhìn thấy.
 
@@ -65,8 +65,9 @@ Trên repo private, **Settings → Secrets and variables → Actions**:
 | --- | --- |
 | `JUDGE_SECRET` | Cùng chuỗi với script property `JUDGE_SECRET` của Apps Script |
 | `GAS_CALLBACK_URL` | URL web app Apps Script, kết thúc bằng `/exec`, cùng địa chỉ với `GAS_URL` |
+| `WEB_REPO` | Repo web công khai, dạng `owner/ten-repo`. Workflow clone `problems.json` và `public-tests/` từ đây |
 
-`TESTS_REPO` và `TESTS_TOKEN` để trống. Test ẩn đã nằm trong `tests/` của chính repo này.
+`TESTS_REPO` và `TESTS_TOKEN` để trống. Test ẩn đã nằm trong `tests/` của chính repo này. `WEB_REPO` là đầu mối duy nhất của đề và test công khai.
 
 `GH_TOKEN` là script property của Apps Script. Tạo fine-grained personal access token, chỉ repo máy chấm, quyền **Actions: Read and write**. Điền lúc chạy `configure()`, rồi xóa khỏi `CauHinh.gs`. Token classic cần scope `repo` và `workflow`.
 
@@ -77,7 +78,7 @@ Trên repo private, **Settings → Secrets and variables → Actions**:
 1. Trên trang workflow **judge**, bấm **Run workflow**.
 2. `problem_id` điền `OC-PY-01`. `language` điền `python`. `mode` điền `precheck` để chỉ chạy test công khai, hoặc `submit` để chạy thêm test ẩn. `source_b64` là mã nguồn UTF-8 đã mã hóa base64.
 3. Log in `CALLBACK` rồi một mã trạng thái là Apps Script đã nhận kết quả. Log `CALLBACK_SKIPPED` nghĩa là thiếu `GAS_CALLBACK_URL` hoặc `JUDGE_SECRET`. Khi đó dòng trên Google Sheet đứng ở `QUEUED` và sau 12 phút thành `SYSTEM`.
-4. Từ trang web, Check hoặc Submit tạo một lần chạy cùng loại `repository_dispatch`. Kết quả về lịch sử sau khi callback thành công.
+4. Từ trang web, Check hoặc Submit tạo một lần chạy cùng loại `repository_dispatch`. Trang hỏi Apps Script mỗi giây và dừng khi có kết quả. Workflow chạy xong thì gọi hook `callback` của Apps Script để ghi điểm, log, thời gian chạy và bộ nhớ.
 
 ## Cài đặt
 
@@ -85,12 +86,12 @@ Trên repo private, **Settings → Secrets and variables → Actions**:
 2. Điền `GOOGLE_CLIENT_ID` vào `config.js`.
 3. Trong Apps Script, dán các file trong `gas/`. Sao `gas/CauHinh.example.gs` thành `CauHinh.gs`, điền token, chạy `configure()` một lần rồi xóa token khỏi file. `gas/CauHinh.gs` không được commit.
 4. Deploy web app: chạy dưới quyền chủ script, quyền truy cập Anyone, kể cả ẩn danh. Dán URL `/exec` vào `GAS_URL` trong `config.js`.
-5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (kết quả và lịch sử chạy), Solves (điểm). Hồ sơ, lịch sử và bảng xếp hạng được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này.
+5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài: điểm, số lần nộp, thời điểm AC). Hồ sơ, lịch sử và bảng xếp hạng được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này.
 6. Dựng repo test ẩn và workflow máy chấm theo [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
 
 Giới hạn: mã tối đa 30000 ký tự, một lượt đang chờ. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt kẹt quá 12 phút thành SYSTEM.
 
-Precheck dùng Pyodide, Clang WASM và javac WASM đã tải sẵn trong `vendor/`. Ba máy được khởi động khi mở trang; nút Precheck khóa đến khi khởi động xong. Check và Submit gửi máy chấm, không đợi máy trên trình duyệt. Cùng một mã nguồn chỉ biên dịch một lần, rồi chạy lại với từng stdin. Nếu máy chính không chạy, Python chuyển sang Skulpt và C/C++ chuyển sang JSCPP. Java cần trình duyệt có WebAssembly GC. Font, trình soạn mã và các máy chạy này đều nằm trong repo, không tải từ CDN khi chạy. Nút đăng nhập Google vẫn tải từ `accounts.google.com`. Khung hàm của từng bài nằm trong `scaffolds.json`.
+Precheck dùng Pyodide, Clang WASM và javac WASM đã tải sẵn trong `vendor/`. Ba máy được khởi động khi mở trang; nút Precheck khóa đến khi khởi động xong. Check và Submit gửi máy chấm, không đợi máy trên trình duyệt. Cùng một mã nguồn chỉ biên dịch một lần, rồi chạy lại với từng stdin. Nếu máy chính không chạy, Python chuyển sang Skulpt và C/C++ chuyển sang JSCPP. Java cần trình duyệt có WebAssembly GC. Font, trình soạn mã và các máy chạy này đều nằm trong repo, không tải từ CDN khi chạy. Nút đăng nhập Google vẫn tải từ `accounts.google.com`. Khung hàm của từng bài nằm trong `scaffold` của `problems.json`.
 
 ## Google OAuth
 
