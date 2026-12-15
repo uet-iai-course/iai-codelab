@@ -1,4 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" fill="#394B58"/>
-  <path d="M13 6h6v14h-3.6V9.6H13V6zm0 16.6h6V26h-6v-3.4z" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="IAI Assessment Hub">
+<path d="M 360.9 423.9 A 198 198 0 0 0 151.1 88.1" fill="none" stroke="#ffffff" stroke-width="46" stroke-linecap="round"/><path d="M 113.6 118.5 A 198 198 0 0 0 169.2 434.0" fill="none" stroke="#84b026" stroke-width="46" stroke-linecap="round"/><path d="M 165 262 L 234 331 L 356 196" fill="none" stroke="#3b82f6" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
