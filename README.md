@@ -37,7 +37,7 @@ Repo trang web có thể để công khai. Repo chứa `tests/` phải để ri�
 
 ## Máy chấm
 
-Workflow `judge.yml` chạy bằng `workflow_dispatch`. Apps Script gọi `POST /repos/OWNER/REPO/actions/workflows/judge.yml/dispatches` với `ref` và `inputs`: `submission_id`, `problem_id`, `language`, `mode`, `source_b64`.
+Workflow `judge.yml` chạy bằng `workflow_dispatch`. Apps Script gọi `POST /repos/OWNER/REPO/actions/workflows/judge.yml/dispatches` với `ref` và `inputs` toàn chuỗi: `submission_id`, `problem_id`, `language`, `mode`. `source_b64` chỉ gửi khi chuỗi base64 không quá 60000 ký tự và không có xuống dòng. Bản dài hơn được workflow đọc lại từ Sheet qua action `source`.
 
 Mỗi bài làm được bằng C, C++, Python hoặc Java. Workflow chỉ chạy đúng ngôn ngữ của lượt nộp, so stdout với đáp án, và giữ giới hạn thời gian với bộ nhớ. Khung soạn thảo khóa phần import và đoạn đọc input; người làm viết hàm trong vùng còn lại. Mã nháp nằm trong local storage của trình duyệt. Precheck chạy test công khai trên trình duyệt. Check chạy test công khai trên workflow. Submit chạy test công khai, rồi test ẩn nếu phần công khai đúng. Test ẩn sai thì kết quả chỉ có một dòng “Hidden test”, không có input, đáp án hay chỉ số test.
 
@@ -67,7 +67,7 @@ Trên repo private, **Settings → Secrets and variables → Actions**:
 | `GAS_CALLBACK_URL` | URL web app Apps Script, kết thúc bằng `/exec`, cùng địa chỉ với `GAS_URL` |
 | `WEB_REPO` | Repo web công khai, dạng `owner/ten-repo`. Workflow clone `problems.json` và `public-tests/` từ đây |
 
-`TESTS_REPO` và `TESTS_TOKEN` để trống. Test ẩn đã nằm trong `tests/` của chính repo này. `WEB_REPO` là đầu mối duy nhất của đề và test công khai.
+Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đọc secret trong điều kiện `if`, vì GitHub từ chối cả file khi gọi `workflow_dispatch`. `WEB_REPO` là đầu mối duy nhất của đề và test công khai.
 
 `GH_TOKEN` là script property của Apps Script. Tạo fine-grained personal access token, chỉ repo máy chấm, quyền **Actions: Read and write**. Điền lúc chạy `configure()`, rồi xóa khỏi `CauHinh.gs`. Token classic cần scope `repo` và `workflow`.
 
@@ -76,7 +76,7 @@ Trên repo private, **Settings → Secrets and variables → Actions**:
 ### Chạy thử
 
 1. Trên trang workflow **judge**, bấm **Run workflow**.
-2. `problem_id` điền `OC-PY-01`. `language` điền `python`. `mode` điền `precheck` để chỉ chạy test công khai, hoặc `submit` để chạy thêm test ẩn. `source_b64` là mã nguồn UTF-8 đã mã hóa base64.
+2. `problem_id` điền `OC-PY-01`. `language` điền `python`. `mode` điền `precheck` để chỉ chạy test công khai, hoặc `submit` để chạy thêm test ẩn. `source_b64` là mã nguồn UTF-8 đã mã hóa base64, một dòng, không xuống dòng. Bỏ trống trường này thì máy chấm đọc mã từ Sheet.
 3. Log in `CALLBACK` rồi một mã trạng thái là Apps Script đã nhận kết quả. Log `CALLBACK_SKIPPED` nghĩa là thiếu `GAS_CALLBACK_URL` hoặc `JUDGE_SECRET`. Khi đó dòng trên Google Sheet đứng ở `QUEUED` và sau 12 phút thành `SYSTEM`.
 4. Từ trang web, Check hoặc Submit gọi API `workflow_dispatch` ở trên. Trang hỏi Apps Script mỗi giây và dừng khi có kết quả. Workflow chạy xong thì gọi hook `callback` của Apps Script để ghi điểm, log, thời gian chạy và bộ nhớ.
 

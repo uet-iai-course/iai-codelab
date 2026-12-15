@@ -26,6 +26,7 @@ function doPost(e) {
     var body = JSON.parse(e.postData.contents);
     var action = String(body.action || "");
     if (action === "callback") return json_(handleCallback_(body));
+    if (action === "source") return json_(handleSource_(body));
     var user = verifyUser_(body.idToken);
     if (!user.ok) return json_(user);
     if (action === "me") return json_(handleMe_(user));
@@ -581,11 +582,11 @@ function handleSubmit_(user, body) {
     trimHistory_(user.email);
     try {
       trigger_({
-        submission_id: id,
-        problem_id: problemId,
-        language: language,
-        mode: mode,
-        source_b64: Utilities.base64Encode(Utilities.newBlob(source, "text/plain; charset=utf-8").getBytes())
+        submission_id: String(id),
+        problem_id: String(problemId),
+        language: String(language),
+        mode: String(mode),
+        source_b64: sourceB64_(source)
       });
     } catch (err) {
       markSubmission_(id, "SYSTEM", cleanError_(err), "", "");
@@ -597,6 +598,44 @@ function handleSubmit_(user, body) {
   });
 }
 
+function sourceB64_(source) {
+  var encoded = Utilities.base64Encode(Utilities.newBlob(String(source), "text/plain; charset=utf-8").getBytes());
+  return String(encoded || "").replace(/\s+/g, "");
+}
+
+function githubInputs_(fields) {
+  var names = ["submission_id", "problem_id", "language", "mode"];
+  var inputs = {};
+  for (var i = 0; i < names.length; i++) {
+    var key = names[i];
+    var value = fields[key];
+    if (value === null || value === undefined) {
+      throw new Error("Thiếu " + key + " khi gửi GitHub.");
+    }
+    value = String(value);
+    if (!value) throw new Error("Trường " + key + " đang rỗng.");
+    inputs[key] = value;
+  }
+  var encoded = String(fields.source_b64 || "").replace(/\s+/g, "");
+  if (encoded && encoded.length <= 60000) inputs.source_b64 = encoded;
+  return inputs;
+}
+
+function githubDetail_(response) {
+  var text = "";
+  try {
+    text = String(response.getContentText() || "");
+  } catch (err) {
+    text = "";
+  }
+  var message = text;
+  try {
+    var parsed = JSON.parse(text);
+    if (parsed && parsed.message) message = String(parsed.message);
+  } catch (err2) {}
+  return message.replace(/\s+/g, " ").trim();
+}
+
 function trigger_(fields) {
   var owner = prop_("GH_OWNER");
   var repo = prop_("GH_REPO");
@@ -604,7 +643,9 @@ function trigger_(fields) {
   if (!owner || !repo || !token) {
     throw new Error("Máy chủ chưa cấu hình GitHub. Hãy chạy hàm configure.");
   }
-  var ref = prop_("GH_REF") || "main";
+  var ref = String(prop_("GH_REF") || "main");
+  var inputs = githubInputs_(fields);
+  var payload = JSON.stringify({ ref: ref, inputs: inputs });
   var response = UrlFetchApp.fetch("https://api.github.com/repos/" + owner + "/" + repo + "/actions/workflows/judge.yml/dispatches", {
     method: "post",
     contentType: "application/json",
@@ -614,21 +655,41 @@ function trigger_(fields) {
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "vnu-codelab"
     },
-    payload: JSON.stringify({ ref: ref, inputs: fields }),
+    payload: payload,
     muteHttpExceptions: true
   });
   var code = response.getResponseCode();
   if (code === 204 || code === 200) return;
+  var detail = githubDetail_(response);
   if (code === 401 || code === 403) {
     throw new Error("GitHub từ chối token. PAT cần quyền Actions: Read and write trên repo private.");
   }
   if (code === 404) {
-    throw new Error("Không thấy workflow judge.yml. Kiểm tra GH_OWNER, GH_REPO và đẩy file đó lên nhánh " + ref + ".");
+    throw new Error("Không thấy workflow judge.yml trên nhánh " + ref + ". " + detail);
   }
   if (code === 422) {
-    throw new Error("GitHub không nhận yêu cầu. judge.yml phải có workflow_dispatch trên nhánh " + ref + ".");
+    throw new Error("GitHub không nhận yêu cầu trên nhánh " + ref + ". " + (detail || "Kiểm tra workflow_dispatch trong judge.yml."));
   }
-  throw new Error("GitHub trả về mã " + code);
+  throw new Error("GitHub trả về mã " + code + ". " + detail);
+}
+
+function handleSource_(body) {
+  var expected = prop_("JUDGE_SECRET");
+  if (!sameSecret_(String(body.secret || ""), expected)) {
+    return { ok: false, error: "forbidden", message: "Từ chối." };
+  }
+  var id = String(body.submissionId || "");
+  if (!/^[A-Za-z0-9-]{8,80}$/.test(id)) {
+    return { ok: false, error: "bad_request", message: "Mã lượt nộp không hợp lệ." };
+  }
+  var all = rows_("Submissions");
+  for (var i = 0; i < all.length; i++) {
+    if (String(all[i].id) !== id) continue;
+    var source = String(all[i].source || "");
+    if (!source) return { ok: false, error: "not_found", message: "Lượt nộp không có mã nguồn." };
+    return { ok: true, source: source };
+  }
+  return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
 }
 
 function sameSecret_(given, expected) {
