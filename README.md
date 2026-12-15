@@ -77,7 +77,7 @@ Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đ
 
 1. Trên trang workflow **judge**, bấm **Run workflow**.
 2. `problem_id` điền `OC-PY-01`. `language` điền `python`. `mode` điền `precheck` để chỉ chạy test công khai, hoặc `submit` để chạy thêm test ẩn. `source_b64` là mã nguồn UTF-8 đã mã hóa base64, một dòng, không xuống dòng. Bỏ trống trường này thì máy chấm đọc mã từ Sheet.
-3. Log in `CALLBACK` rồi một mã trạng thái là Apps Script đã nhận kết quả. Log `CALLBACK_SKIPPED` nghĩa là thiếu `GAS_CALLBACK_URL` hoặc `JUDGE_SECRET`. Khi đó dòng trên Google Sheet đứng ở `QUEUED` và sau 12 phút thành `SYSTEM`.
+3. Log in `CALLBACK` rồi một mã trạng thái là Apps Script đã nhận kết quả. Log `CALLBACK_SKIPPED` nghĩa là thiếu `GAS_CALLBACK_URL` hoặc `JUDGE_SECRET`. Workflow dừng giữa chừng thì bước cuối gọi callback với verdict `SYSTEM`. Apps Script cũng đọc danh sách run của `judge.yml`: run đã kết thúc thì dòng `QUEUED` thành `SYSTEM` ngay, để Check hoặc Submit tiếp theo không bị chặn. Nếu GitHub không trả được danh sách run, lượt kẹt quá 12 phút vẫn thành `SYSTEM`.
 4. Từ trang web, Check hoặc Submit gọi API `workflow_dispatch` ở trên. Trang hỏi Apps Script mỗi giây và dừng khi có kết quả. Workflow chạy xong thì gọi hook `callback` của Apps Script để ghi điểm, log, thời gian chạy và bộ nhớ.
 
 ## Cài đặt
@@ -89,7 +89,7 @@ Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đ
 5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài: điểm, số lần nộp, thời điểm AC). Hồ sơ, lịch sử và bảng xếp hạng được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này.
 6. Dựng repo test ẩn và workflow máy chấm theo [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
 
-Giới hạn: mã tối đa 30000 ký tự, một lượt đang chờ. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt kẹt quá 12 phút thành SYSTEM.
+Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt mà workflow đã dừng được gỡ khỏi trạng thái chờ. Lượt không đối chiếu được với GitHub sau 12 phút thành SYSTEM.
 
 Precheck dùng Pyodide, Clang WASM và javac WASM đã tải sẵn trong `vendor/`. Ba máy được khởi động khi mở trang; nút Precheck khóa đến khi khởi động xong. Check và Submit gửi máy chấm, không đợi máy trên trình duyệt. Cùng một mã nguồn chỉ biên dịch một lần, rồi chạy lại với từng stdin. Nếu máy chính không chạy, Python chuyển sang Skulpt và C/C++ chuyển sang JSCPP. Java cần trình duyệt có WebAssembly GC. Font, trình soạn mã và các máy chạy này đều nằm trong repo, không tải từ CDN khi chạy. Nút đăng nhập Google vẫn tải từ `accounts.google.com`. Khung hàm của từng bài nằm trong `scaffold` của `problems.json`.
 

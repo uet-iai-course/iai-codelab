@@ -8,6 +8,8 @@ var HISTORY_LIMIT_ = 15;
 var VERDICTS_ = { AC: 1, WA: 1, TLE: 1, RE: 1, CE: 1, OLE: 1, SYSTEM: 1, QUEUED: 1 };
 var LANGS_ = { c: 1, cpp: 1, python: 1, java: 1 };
 var STALE_MS_ = 12 * 60 * 1000;
+var RUN_GRACE_MS_ = 60 * 1000;
+var RUN_MATCH_MS_ = 45 * 1000;
 var HOUR_MS_ = 60 * 60 * 1000;
 var MAX_PUBLIC_PER_HOUR_ = 10;
 var MAX_SUBMIT_PER_HOUR_ = 5;
@@ -488,39 +490,61 @@ function handleHistory_(user) {
   return data;
 }
 
-function handleStatus_(user, body) {
-  var id = String(body.submissionId || "");
+function submissionById_(id) {
   var all = rows_("Submissions");
   for (var i = 0; i < all.length; i++) {
-    if (String(all[i].id) !== id) continue;
-    if (String(all[i].email).toLowerCase() !== user.email) {
-      return { ok: false, error: "forbidden", message: "Không xem được lượt nộp của người khác." };
-    }
-    var report = [];
-    try {
-      report = all[i].publicReport ? JSON.parse(all[i].publicReport) : [];
-    } catch (ignore) {
-      report = [];
-    }
-    return {
-      ok: true,
-      submissionId: id,
-      problemId: String(all[i].problemId),
-      language: String(all[i].language),
-      mode: String(all[i].mode),
-      verdict: String(all[i].verdict || ""),
-      message: String(all[i].message || ""),
-      compileLog: String(all[i].compileLog || ""),
-      publicReport: report,
-      createdAt: String(all[i].createdAt || ""),
-      finishedAt: all[i].finishedAt ? String(all[i].finishedAt) : "",
-      score: all[i].score === "" || all[i].score == null ? null : Number(all[i].score) || 0,
-      runMs: Number(all[i].runMs) || 0,
-      compileMs: Number(all[i].compileMs) || 0,
-      memoryBytes: Number(all[i].memoryBytes) || 0
-    };
+    if (String(all[i].id) === id) return all[i];
   }
-  return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
+  return null;
+}
+
+function statusPayload_(row) {
+  var report = [];
+  try {
+    report = row.publicReport ? JSON.parse(row.publicReport) : [];
+  } catch (ignore) {
+    report = [];
+  }
+  return {
+    ok: true,
+    submissionId: String(row.id),
+    problemId: String(row.problemId),
+    language: String(row.language),
+    mode: String(row.mode),
+    verdict: String(row.verdict || ""),
+    message: String(row.message || ""),
+    compileLog: String(row.compileLog || ""),
+    publicReport: report,
+    createdAt: String(row.createdAt || ""),
+    finishedAt: row.finishedAt ? String(row.finishedAt) : "",
+    score: row.score === "" || row.score == null ? null : Number(row.score) || 0,
+    runMs: Number(row.runMs) || 0,
+    compileMs: Number(row.compileMs) || 0,
+    memoryBytes: Number(row.memoryBytes) || 0
+  };
+}
+
+function handleStatus_(user, body) {
+  var id = String(body.submissionId || "");
+  var row = submissionById_(id);
+  if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
+  if (String(row.email).toLowerCase() !== user.email) {
+    return { ok: false, error: "forbidden", message: "Không xem được lượt nộp của người khác." };
+  }
+  if (String(row.verdict) === "QUEUED" && Date.now() - parseTime_(row.createdAt) >= 20000) {
+    var message = clearMessage_(row, workflowRuns_());
+    if (message) {
+      withLock_(function () {
+        var fresh = submissionById_(id);
+        if (fresh && String(fresh.verdict) === "QUEUED") {
+          var again = clearMessage_(fresh, workflowRuns_());
+          if (again) clearQueued_(fresh, again);
+        }
+        if (fresh) row = fresh;
+      });
+    }
+  }
+  return statusPayload_(row);
 }
 
 function handleSubmit_(user, body) {
@@ -547,6 +571,11 @@ function handleSubmit_(user, body) {
     touchUser_(user);
     expireStale_();
     var all = rows_("Submissions");
+    var mine = [];
+    for (var q = 0; q < all.length; q++) {
+      if (String(all[q].email).toLowerCase() === user.email) mine.push(all[q]);
+    }
+    releaseQueued_(mine);
     var now = Date.now();
     var recentPublic = 0;
     var recentSubmit = 0;
@@ -596,6 +625,112 @@ function handleSubmit_(user, body) {
     forgetUser_(user.email);
     return { ok: true, submissionId: id, verdict: "QUEUED", message: "Đã gửi máy chấm." };
   });
+}
+
+function githubFetch_(path) {
+  var owner = prop_("GH_OWNER");
+  var repo = prop_("GH_REPO");
+  var token = prop_("GH_TOKEN");
+  if (!owner || !repo || !token) return null;
+  try {
+    var response = UrlFetchApp.fetch("https://api.github.com/repos/" + owner + "/" + repo + path, {
+      method: "get",
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "vnu-codelab"
+      },
+      muteHttpExceptions: true
+    });
+    if (response.getResponseCode() !== 200) return null;
+    return JSON.parse(response.getContentText() || "{}");
+  } catch (err) {
+    return null;
+  }
+}
+
+function workflowRuns_() {
+  var cached = readCache_("gh-runs-v1");
+  if (cached && cached.fetched) return cached.runs;
+  var runs = null;
+  var body = githubFetch_("/actions/workflows/judge.yml/runs?per_page=100");
+  if (body && Object.prototype.toString.call(body.workflow_runs) === "[object Array]") {
+    runs = [];
+    var list = body.workflow_runs;
+    for (var i = 0; i < list.length; i++) {
+      var run = list[i] || {};
+      runs.push({
+        name: String(run.name || ""),
+        title: String(run.display_title || ""),
+        status: String(run.status || ""),
+        conclusion: String(run.conclusion || ""),
+        createdAt: String(run.created_at || "")
+      });
+    }
+  }
+  writeCache_("gh-runs-v1", { fetched: true, runs: runs });
+  return runs;
+}
+
+function runAlive_(run) {
+  var status = String(run.status || "");
+  return status === "queued" || status === "in_progress" || status === "waiting" || status === "requested" || status === "pending";
+}
+
+function runMessage_(run) {
+  var conclusion = String(run.conclusion || "");
+  if (conclusion === "cancelled") return "Workflow bị hủy. Hãy chạy lại.";
+  if (conclusion === "timed_out") return "Workflow hết giờ. Hãy chạy lại.";
+  if (conclusion === "success") return "Workflow đã xong nhưng không ghi được kết quả. Hãy chạy lại.";
+  return "Workflow dừng giữa chừng. Hãy chạy lại.";
+}
+
+function clearMessage_(row, runs) {
+  if (!runs) return "";
+  var id = String(row.id || "");
+  var created = parseTime_(row.createdAt);
+  var matched = null;
+  for (var i = 0; i < runs.length; i++) {
+    var label = runs[i].name + "\n" + runs[i].title;
+    if (id && label.indexOf(id) !== -1) {
+      matched = runs[i];
+      break;
+    }
+  }
+  if (matched) return runAlive_(matched) ? "" : runMessage_(matched);
+  if (Date.now() - created < RUN_GRACE_MS_) return "";
+  for (var k = 0; k < runs.length; k++) {
+    var stamp = parseTime_(runs[k].createdAt);
+    if (!stamp || Math.abs(stamp - created) > RUN_MATCH_MS_) continue;
+    if (runAlive_(runs[k])) return "";
+  }
+  return "Không thấy workflow còn chạy. Hãy chạy lại.";
+}
+
+function clearQueued_(row, message) {
+  markSubmission_(row.id, "SYSTEM", message, "", "");
+  row.verdict = "SYSTEM";
+  row.message = message;
+  row.publicReport = "";
+  row.compileLog = "";
+  row.score = "";
+  row.finishedAt = nowIso_();
+  forgetUser_(row.email);
+}
+
+function releaseQueued_(rows) {
+  var runs = null;
+  var loaded = false;
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i].verdict) !== "QUEUED") continue;
+    if (!loaded) {
+      runs = workflowRuns_();
+      loaded = true;
+    }
+    var message = clearMessage_(rows[i], runs);
+    if (message) clearQueued_(rows[i], message);
+  }
 }
 
 function sourceB64_(source) {
