@@ -27,7 +27,7 @@ Các nguồn sau không được chép vào ngân hàng:
 - library-checker-problems: giấy phép Apache 2.0, nhưng test được sinh bằng bộ công cụ của họ, không có file input/output tĩnh để chấm.
 - danielcregg/coderunner-skill: công cụ sinh câu hỏi Moodle XML, không phải kho bài.
 
-Điểm mỗi bài tối đa 100. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng lấy 100 người: tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng.
+Điểm mỗi bài tối đa 100. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng trên web đọc sheet **Tổng hợp** đã xuất bản, tối đa 10 người: tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Cách tạo sheet và dán link nằm ở [Sheet Tổng hợp](#sheet-tổng-hợp).
 
 ## GitHub Pages
 
@@ -84,14 +84,54 @@ Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đ
 
 1. Tạo OAuth client theo mục [Google OAuth](#google-oauth) bên dưới.
 2. Điền `GOOGLE_CLIENT_ID` vào `config.js`.
-3. Trong Apps Script, dán các file trong `gas/`. Sao `gas/CauHinh.example.gs` thành `CauHinh.gs`, điền token, chạy `configure()` một lần rồi xóa token khỏi file. `gas/CauHinh.gs` không được commit.
+3. Trong Apps Script, dán các file trong `gas/`, gồm `Setup.gs`. Sao `gas/CauHinh.example.gs` thành `CauHinh.gs`, điền token, chạy `configure()` một lần rồi xóa token khỏi file. `gas/CauHinh.gs` không được commit. Chạy `setupSheets` và xuất bản trang Tổng hợp theo [Sheet Tổng hợp](#sheet-tổng-hợp).
 4. Deploy web app: chạy dưới quyền chủ script, quyền truy cập Anyone, kể cả ẩn danh. Dán URL `/exec` vào `GAS_URL` trong `config.js`.
-5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài, luôn là lần Submit cuối). Hồ sơ, lịch sử và bảng xếp hạng được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này.
+5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài, luôn là lần Submit cuối). Hồ sơ và lịch sử được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này. Trang Tổng hợp cho bảng xếp hạng làm theo [Sheet Tổng hợp](#sheet-tổng-hợp).
 6. Dựng repo test ẩn và workflow máy chấm theo [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
 
 Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt mà workflow đã dừng được gỡ khỏi trạng thái chờ. Lượt không đối chiếu được với GitHub sau 12 phút thành SYSTEM.
 
 Precheck dùng Pyodide, Clang WASM và javac WASM đã tải sẵn trong `vendor/`. Ba máy được khởi động khi mở trang; nút Precheck khóa đến khi khởi động xong. Check và Submit gửi máy chấm, không đợi máy trên trình duyệt. Cùng một mã nguồn chỉ biên dịch một lần, rồi chạy lại với từng stdin. Nếu máy chính không chạy, Python chuyển sang Skulpt và C/C++ chuyển sang JSCPP. Java cần trình duyệt có WebAssembly GC. Font, trình soạn mã và các máy chạy này đều nằm trong repo, không tải từ CDN khi chạy. Nút đăng nhập Google vẫn tải từ `accounts.google.com`. Khung hàm của từng bài nằm trong `scaffold` của `problems.json`.
+
+## Sheet Tổng hợp
+
+Trang Bảng xếp hạng không hỏi Apps Script. Nó đọc một Google Sheet đã xuất bản ra web, nên lần mở sau không chờ script. Sheet đó tên **Tổng hợp**, gồm hai bảng làm bằng công thức của chính Google Sheets:
+
+- **Top 10**: hạng, tên, email, điểm, số bài AC, số lần nộp, thời điểm AC gần nhất. Cách xếp giống mô tả ở mục [Bài tập](#bài-tập).
+- **10 lần Submit gần nhất**: người nộp, email, mã bài, điểm, thời điểm. Không có mã nguồn.
+
+Trang web bỏ cột email. Link xuất bản thì vẫn hiện email, vì đó là nội dung của sheet. Ai có link đều xem được.
+
+### Gắn Setup.gs
+
+Spreadsheet phải đã tồn tại và đã có các trang Users, Submissions, Solves. Mở trang web, đăng nhập và nộp một lần, hoặc điền `SHEET_ID` rồi chạy web app một lần, để Apps Script tạo “IAI CodeLab Data”.
+
+1. Mở project Apps Script đang deploy (cùng project với `Code.gs`).
+2. Thêm một file, đặt tên `Setup.gs`. Dán toàn bộ nội dung `gas/Setup.gs` trong repo này vào file đó. Lưu.
+3. Trên thanh chọn hàm, chọn `setupSheets`, rồi bấm **Run**. Lần đầu Google hỏi quyền đọc và sửa spreadsheet; chấp nhận bằng đúng tài khoản chủ script.
+4. `setupSheets` tìm bảng theo `SHEET_ID`. Nếu property trống, nó tìm file Drive tên “IAI CodeLab Data” hoặc “IAI Codelab Data”. Không thấy thì dừng và báo lỗi.
+5. Hàm tạo hoặc viết lại trang **Tổng hợp**. Mỗi ô là công thức (`QUERY`, `INDEX`, `VLOOKUP`), nên nộp bài mới thì sheet tự đổi, không cần chạy lại hàm. Script thử dấu phẩy và dấu chấm phẩy để khớp locale của spreadsheet (bảng tiếng Việt thường dùng chấm phẩy). Ô hiện `#ERROR!` thì dán lại file `Setup.gs` mới nhất và chạy `setupSheets` thêm một lần.
+6. Chạy lại `setupSheets` chỉ xóa nội dung trang Tổng hợp rồi gắn công thức mới. Trang Users, Submissions và Solves giữ nguyên, kể cả cột mã nguồn. Hai trang cũ tên “Submit gần đây” và “Top 10”, nếu còn, bị xóa.
+
+Mở spreadsheet, chọn trang Tổng hợp. Phía trên là tiêu đề Top 10 và các dòng hạng. Phía dưới, sau vài dòng trống, là tiêu đề “10 lần Submit gần nhất”.
+
+### Xuất bản lên web
+
+1. Trong Google Sheets, chọn **Tệp → Chia sẻ → Xuất bản lên web** (bản tiếng Anh: **File → Share → Publish to web**).
+2. Ô thứ nhất chọn đúng trang **Tổng hợp**, không chọn “Toàn bộ tài liệu”. Ô thứ hai chọn **Trang web**.
+3. Bấm **Xuất bản**, rồi xác nhận. Bật mục tự động xuất bản lại khi có thay đổi, nếu hộp thoại có mục đó, để điểm mới hiện mà không cần xuất bản lại bằng tay.
+4. Copy link. Link có dạng:
+
+```text
+https://docs.google.com/spreadsheets/d/e/2PACX-.../pubhtml?gid=...&single=true
+```
+
+`gid` là mã trang Tổng hợp. Giữ nguyên trang này thì `gid` không đổi. Xóa trang rồi tạo lại thì `gid` đổi, và phải dán link mới.
+
+5. Dán link vào `SUMMARY_URL` trong `config.js`. Giữ nguyên đuôi `/pubhtml?gid=...&single=true`. Trang web tự đổi thành bản CSV (`/pub?...&output=csv`) khi tải.
+6. Trong `index.html`, tăng số ở `config.js?v=` (ví dụ `warm23` thành `warm24`) để trình duyệt lấy file cấu hình mới. Rồi **Ctrl+F5**.
+
+Sau khi đăng nhập, mục Bảng xếp hạng hiện Top 10 (bục 3 người đầu và bảng đủ cột trừ email) và bảng 10 lần Submit gần nhất. Mã bài trong bảng đó là liên kết tới đề. Sheet chưa có dòng nào thì trang ghi chưa có bài Submit. Link xuất bản hỏng hoặc chưa điền `SUMMARY_URL` thì trang hiện lỗi, và không gọi Apps Script để lấy bảng thay thế.
 
 ## Google OAuth
 

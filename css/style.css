@@ -262,6 +262,7 @@ th { background: #F5F5F5; font-weight: 700; }
   padding: 14px 16px;
 }
 .place { margin: 0 0 4px; color: var(--ic-brand); font-weight: 700; font-size: 20px; }
+.section-title { margin: 28px 0 10px; font-size: 20px; }
 .pill, .tag, .diff {
   display: inline-block;
   font-size: 12px;

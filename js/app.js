@@ -1498,6 +1498,123 @@ function renderResult(result) {
   panel.replaceChildren(el("div", { class: `cr-result ${tone}` }, children));
 }
 
+function summaryCsvUrl(url) {
+  const value = String(url || "").trim();
+  if (!value) return "";
+  const csv = value.replace("/pubhtml", "/pub");
+  if (/[?&]output=csv(?:&|$)/.test(csv)) return csv;
+  return csv + (csv.indexOf("?") >= 0 ? "&" : "?") + "output=csv";
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  const source = String(text || "");
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (source[i + 1] === '"') {
+          cell += '"';
+          i += 1;
+        } else quoted = false;
+      } else cell += ch;
+      continue;
+    }
+    if (ch === '"') {
+      quoted = true;
+      continue;
+    }
+    if (ch === ",") {
+      row.push(cell);
+      cell = "";
+      continue;
+    }
+    if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && source[i + 1] === "\n") i += 1;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      continue;
+    }
+    cell += ch;
+  }
+  if (cell.length || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function summaryTables(text) {
+  const rank = [];
+  const recent = [];
+  let mode = "";
+  parseCsv(text).forEach((row) => {
+    const head = String(row[0] || "").trim();
+    if (head === "Top 10") {
+      mode = "rank-title";
+      return;
+    }
+    if (head === "Hạng") {
+      mode = "rank";
+      return;
+    }
+    if (head.indexOf("Submit") >= 0 && head.indexOf("gần") >= 0) {
+      mode = "recent-title";
+      return;
+    }
+    if (head === "Người nộp") {
+      mode = "recent";
+      return;
+    }
+    if (mode === "rank" && (row[1] || row[2] || row[3])) {
+      rank.push({
+        place: Number(row[0]) || rank.length + 1,
+        name: String(row[1] || row[2] || ""),
+        points: Number(row[3]) || 0,
+        solved: Number(row[4]) || 0,
+        attempts: Number(row[5]) || 0,
+        lastAt: String(row[6] || "")
+      });
+    }
+    if (mode === "recent" && (row[0] || row[2])) {
+      recent.push({
+        name: String(row[0] || row[1] || ""),
+        problemId: String(row[2] || ""),
+        score: String(row[3] || "").trim() === "" ? null : Number(row[3]) || 0,
+        at: String(row[4] || "")
+      });
+    }
+  });
+  return { rank, recent };
+}
+
+function formatWhen(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return text;
+  return date.toLocaleString("vi-VN");
+}
+
+function problemLink(id) {
+  const code = String(id || "").trim();
+  if (!/^[A-Z][A-Z0-9-]{1,30}$/.test(code)) return el("span", { text: code });
+  return el("a", { class: "title-link", href: "#/problem/" + code, text: code });
+}
+
+async function loadSummary() {
+  const url = summaryCsvUrl(cfg.SUMMARY_URL);
+  if (!url) throw new Error("Chưa cấu hình SUMMARY_URL trong config.js.");
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Không tải được bảng tổng hợp.");
+  return summaryTables(await response.text());
+}
+
 async function renderRank() {
   const view = document.getElementById("view");
   if (!requireLogin()) {
@@ -1506,8 +1623,9 @@ async function renderRank() {
   }
   view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Đang tải bảng xếp hạng…" })]));
   try {
-    const data = await api({ action: "leaderboard", idToken: state.token });
-    const rows = data.rows || [];
+    const data = await loadSummary();
+    const rows = data.rank;
+    const recent = data.recent;
     const podium = rows.slice(0, 3);
     view.replaceChildren(el("div", { class: "page" }, [
       crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bảng xếp hạng" }]),
@@ -1517,22 +1635,34 @@ async function renderRank() {
           el("p", { class: "lede", text: "Điểm là tổng điểm lần Submit cuối của mỗi bài, kể cả bài chưa AC. Cột bài AC đếm số bài có lần Submit cuối đúng hoàn toàn. Xếp theo điểm, rồi số bài AC, số lần nộp ít hơn, và thời điểm AC sớm hơn." })
         ])
       ]),
-      el("div", { class: "podium" }, podium.map((row, index) => el("article", {}, [
-        el("p", { class: "place", text: String(index + 1) }),
-        el("h3", { text: readableName(row.name) }),
-        el("p", { text: `${row.points} điểm · ${row.solved} bài · ${row.attempts} lần nộp` })
-      ]))),
-      rows.length ? el("div", { class: "rank-table" }, [el("table", {}, [
-        el("thead", {}, [el("tr", {}, ["Hạng", "Sinh viên", "Điểm", "Bài AC", "Lần nộp", "AC gần nhất"].map((label) => el("th", { text: label })))]),
-        el("tbody", {}, rows.map((row, index) => el("tr", {}, [
-          el("td", { text: String(index + 1) }),
+      ...(rows.length ? [
+        el("div", { class: "podium" }, podium.map((row) => el("article", {}, [
+          el("p", { class: "place", text: String(row.place) }),
+          el("h3", { text: readableName(row.name) }),
+          el("p", { text: `${row.points} điểm · ${row.solved} bài · ${row.attempts} lần nộp` })
+        ]))),
+        el("div", { class: "rank-table" }, [el("table", {}, [
+          el("thead", {}, [el("tr", {}, ["Hạng", "Sinh viên", "Điểm", "Bài AC", "Lần nộp", "AC gần nhất"].map((label) => el("th", { text: label })))]),
+          el("tbody", {}, rows.map((row) => el("tr", {}, [
+            el("td", { text: String(row.place) }),
+            el("td", { text: readableName(row.name) }),
+            el("td", { text: String(row.points) }),
+            el("td", { text: String(row.solved) }),
+            el("td", { text: String(row.attempts) }),
+            el("td", { text: formatWhen(row.lastAt) })
+          ])))
+        ])])
+      ] : [el("div", { class: "card empty", text: "Chưa có bài Submit nào." })]),
+      el("h2", { class: "section-title", text: "10 lần Submit gần nhất" }),
+      recent.length ? el("div", { class: "rank-table" }, [el("table", {}, [
+        el("thead", {}, [el("tr", {}, ["Người nộp", "Bài", "Điểm", "Thời điểm nộp"].map((label) => el("th", { text: label })))]),
+        el("tbody", {}, recent.map((row) => el("tr", {}, [
           el("td", { text: readableName(row.name) }),
-          el("td", { text: String(row.points) }),
-          el("td", { text: String(row.solved) }),
-          el("td", { text: String(row.attempts) }),
-          el("td", { text: row.lastAt ? new Date(row.lastAt).toLocaleString("vi-VN") : "" })
+          el("td", {}, [problemLink(row.problemId)]),
+          el("td", { text: row.score == null ? "" : String(row.score) }),
+          el("td", { text: formatWhen(row.at) })
         ])))
-      ])]) : el("div", { class: "card empty", text: "Chưa có bài Submit nào." })
+      ])]) : el("div", { class: "card empty", text: "Chưa có lần Submit nào." })
     ]));
   } catch (error) {
     view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Bảng xếp hạng" }), el("p", { text: error.message })]));
