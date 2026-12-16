@@ -7,8 +7,8 @@
     "example": true
   },
   {
-    "test": "100 30",
-    "stdin": "100 30",
+    "test": "100 -30",
+    "stdin": "100 -30",
     "testcode": "",
     "output": "1 70",
     "example": true

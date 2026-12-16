@@ -1475,14 +1475,14 @@
       "timeLimitMs": 2000,
       "memoryMb": 256,
       "compare": "tokens",
-      "statementHtml": "<p>Write a class <code>BankAccount</code> that keeps a balance in whole units of money. It has:</p><ul><li>a constructor <code>BankAccount(int initialBalance)</code>, where <code>initialBalance</code> &ge; 0;</li><li><code>int getBalance()</code>, which returns the current balance;</li><li><code>void deposit(int amount)</code>, which adds <code>amount</code> to the balance, but does nothing if <code>amount</code> is zero or negative;</li><li><code>boolean withdraw(int amount)</code>, which takes <code>amount</code> out of the balance and returns <code>true</code>. If <code>amount</code> is zero, negative or more than the balance, it leaves the balance as it is and returns <code>false</code>.</li></ul><p>Keep the balance in a <code>private</code> field, so the only way to change it is through these methods. Each account has its own balance.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>",
+      "statementHtml": "<p>Write a class <code>BankAccount</code> that keeps a balance in whole units of money. It has:</p><ul><li>a constructor <code>BankAccount(int initialBalance)</code>, where <code>initialBalance</code> &ge; 0;</li><li><code>int getBalance()</code>, which returns the current balance;</li><li><code>void deposit(int amount)</code>, which adds <code>amount</code> to the balance, but does nothing if <code>amount</code> is zero or negative;</li><li><code>boolean withdraw(int amount)</code>, which takes <code>amount</code> out of the balance and returns <code>true</code>. If <code>amount</code> is zero, negative or more than the balance, it leaves the balance as it is and returns <code>false</code>.</li></ul><p>Keep the balance in a <code>private</code> field, so the only way to change it is through these methods. Each account has its own balance.</p><p>The first integer is the opening balance. Each later integer is a deposit when it is positive, or a withdrawal of its absolute value when it is negative. Print <code>true</code> or <code>false</code> for every withdrawal, each on its own line, then print the final balance.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>",
       "examples": [
         {
           "test": "100 50",
           "result": "150"
         },
         {
-          "test": "100 30",
+          "test": "100 -30",
           "result": "true\n70"
         }
       ],
@@ -2215,7 +2215,7 @@
       "examples": [
         {
           "test": "ab\n3",
-          "result": "[ababab]"
+          "result": "ababab"
         }
       ],
       "attribution": "Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0.",
@@ -2895,14 +2895,14 @@
       "timeLimitMs": 2000,
       "memoryMb": 256,
       "compare": "tokens",
-      "statementHtml": "<p>Write a class <code>Account</code> for a simple bank account that holds a whole number of money units. It has:</p><ul><li>a constructor <code>Account(int initial = 0)</code> that opens the account with balance <code>initial</code> (0 or more);</li><li><code>void deposit(int amount)</code>, which adds <code>amount</code> to the balance and does nothing if <code>amount</code> is 0 or negative;</li><li><code>bool withdraw(int amount)</code>, which subtracts <code>amount</code> and returns <code>true</code> only if <code>amount</code> is positive and not more than the balance; otherwise it changes nothing and returns <code>false</code>;</li><li><code>int balance() const</code>, which returns the current balance.</li></ul><p>Keep the balance in a <code>private</code> member, so the only way to change it is through <code>deposit</code> and <code>withdraw</code>. Balances stay below 10<sup>9</sup>. The tests print <code>bool</code> results as 1 or 0.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>",
+      "statementHtml": "<p>Write a class <code>Account</code> for a simple bank account that holds a whole number of money units. It has:</p><ul><li>a constructor <code>Account(int initial = 0)</code> that opens the account with balance <code>initial</code> (0 or more);</li><li><code>void deposit(int amount)</code>, which adds <code>amount</code> to the balance and does nothing if <code>amount</code> is 0 or negative;</li><li><code>bool withdraw(int amount)</code>, which subtracts <code>amount</code> and returns <code>true</code> only if <code>amount</code> is positive and not more than the balance; otherwise it changes nothing and returns <code>false</code>;</li><li><code>int balance() const</code>, which returns the current balance.</li></ul><p>Keep the balance in a <code>private</code> member, so the only way to change it is through <code>deposit</code> and <code>withdraw</code>. Balances stay below 10<sup>9</sup>. The tests print <code>bool</code> results as 1 or 0.</p><p>The first integer is the opening balance. Each later integer is a deposit when it is positive, or a withdrawal of its absolute value when it is negative. Print <code>1</code> or <code>0</code> for every withdrawal and then the final balance, on one line, separated by spaces.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>",
       "examples": [
         {
           "test": "100 50",
           "result": "150"
         },
         {
-          "test": "100 30",
+          "test": "100 -30",
           "result": "1 70"
         }
       ],

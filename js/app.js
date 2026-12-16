@@ -26,6 +26,9 @@ const state = {
   language: localStorage.getItem("vnu_lang") || "python",
   editor: null,
   busy: false,
+  grading: false,
+  gradingTitle: "",
+  livePanel: null,
   compilersReady: false,
   viewGen: 0
 };
@@ -216,10 +219,61 @@ function markNav() {
   document.body.classList.toggle("is-problem", state.route.name === "problem");
 }
 
+function signedIn() {
+  return !!(state.token && tokenAlive(state.token));
+}
+
+function paintLoginGate() {
+  const app = document.querySelector(".ic-app");
+  const open = !signedIn();
+  document.body.classList.toggle("is-gated", open);
+  if (app) {
+    app.inert = open;
+    if (open) app.setAttribute("aria-hidden", "true");
+    else app.removeAttribute("aria-hidden");
+  }
+  let gate = document.getElementById("loginGate");
+  if (!open) {
+    if (gate) gate.remove();
+    return;
+  }
+  if (!gate) {
+    const domain = cfg.ALLOWED_DOMAIN || "vnu.edu.vn";
+    gate = el("div", { id: "loginGate", class: "login-gate" }, [
+      el("div", { class: "login-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "loginTitle" }, [
+        el("h2", { id: "loginTitle", text: "Đăng nhập" }),
+        el("p", { text: "Hãy đăng nhập bằng tài khoản @" + domain + " để dùng IAI CodeLab." }),
+        el("div", { class: "login-slot" })
+      ])
+    ]);
+    document.body.append(gate);
+  }
+  const slot = gate.querySelector(".login-slot");
+  if (!slot || slot.dataset.ready === "1") return;
+  slot.replaceChildren();
+  if (!cfg.GOOGLE_CLIENT_ID) {
+    slot.append(el("p", { class: "login-note", text: "Chưa có Client ID trong config.js." }));
+    return;
+  }
+  if (!(window.google && google.accounts && google.accounts.id)) {
+    slot.append(el("p", { class: "login-note", text: "Đang tải nút đăng nhập Google…" }));
+    return;
+  }
+  google.accounts.id.renderButton(slot, {
+    theme: "outline",
+    size: "large",
+    shape: "pill",
+    text: "signin_with",
+    locale: "vi",
+    width: 280
+  });
+  slot.dataset.ready = "1";
+}
+
 function renderAccount() {
   const box = document.getElementById("accountBox");
   box.replaceChildren();
-  if (state.profile) {
+  if (state.profile && signedIn()) {
     const shownName = readableName(state.profile.name || state.profile.email || "?");
     const initial = shownName.trim().charAt(0).toUpperCase();
     const face = state.profile.picture
@@ -227,26 +281,12 @@ function renderAccount() {
       : el("span", { class: "avatar-fallback", text: initial });
     box.append(
       el("div", { class: "who" }, [face, el("span", { text: shownName })]),
-      el("button", { class: "btn btn-danger", type: "button", text: "Thoát", onclick: () => logout(true) })
+      el("button", { id: "logoutBtn", class: "btn btn-danger", type: "button", text: "Thoát", onclick: () => logout(true) })
     );
-    return;
+  } else {
+    box.append(el("span", { class: "id", text: "Chưa đăng nhập" }));
   }
-  const slot = el("div", { id: "googleSlot" });
-  box.append(slot);
-  if (!cfg.GOOGLE_CLIENT_ID) {
-    box.append(el("span", { class: "id", text: "Chưa có Client ID" }));
-    return;
-  }
-  if (window.google && google.accounts && google.accounts.id) {
-    google.accounts.id.renderButton(slot, {
-      theme: "outline",
-      size: "medium",
-      shape: "pill",
-      text: "signin_with",
-      locale: "vi",
-      width: 220
-    });
-  }
+  paintLoginGate();
 }
 
 function logout(manual) {
@@ -305,6 +345,10 @@ async function refreshMe() {
     state.profile = { email: data.email, name: readableName(data.name), picture: data.picture || "" };
     state.solved = new Map((data.solved || []).map((item) => [item.problemId, item]));
     renderAccount();
+    if (state.busy || (state.route && state.route.name === "problem")) {
+      if (state.problem) paintProgress(state.problem.id);
+      return;
+    }
     render();
   } catch (error) {
     toast(error.message);
@@ -830,10 +874,15 @@ function snapshotRun() {
 
 function snapshotFresh(ticket) {
   return !!(ticket
-    && ticket.generation === state.viewGen
     && state.problem
     && state.problem.id === ticket.problemId
     && state.language === ticket.language);
+}
+
+function dropWait(ticket) {
+  const live = state.livePanel;
+  if (!live || live.kind !== "wait") return;
+  if (live.problemId === ticket.problemId && live.language === ticket.language) state.livePanel = null;
 }
 
 async function submitCode(mode) {
@@ -853,10 +902,12 @@ async function submitCode(mode) {
   if (source.length > SOURCE_LIMIT) { toast("Mã nguồn vượt quá 30000 ký tự."); return; }
   clearLastResult(ticket.problemId, ticket.language);
   saveDraft();
-  setBusy(true);
-  const panel = document.getElementById("resultPanel");
   const title = mode === "submit" ? "Submit" : "Check";
-  if (panel) panel.replaceChildren(waitingResult(title));
+  state.gradingTitle = title;
+  state.grading = true;
+  state.livePanel = { kind: "wait", problemId: ticket.problemId, language: ticket.language, title };
+  setBusy(true);
+  showWaiting(title);
   try {
     const queued = await api({
       action: "submit",
@@ -868,21 +919,26 @@ async function submitCode(mode) {
     });
     if (mode === "precheck") markTried(ticket.problemId);
     const result = await poll(queued.submissionId);
-    if (!snapshotFresh(ticket)) return;
+    if (!snapshotFresh(ticket)) { dropWait(ticket); return; }
     result.mode = mode;
     if (!result.statsText) result.statsText = statsFromResult(result);
     saveLastResult(ticket.problemId, ticket.language, result);
+    state.livePanel = null;
     showSavedResult();
     if (mode === "submit") refreshMe();
   } catch (error) {
-    if (!snapshotFresh(ticket)) return;
-    const current = document.getElementById("resultPanel");
-    if (!current) return;
-    current.replaceChildren(el("div", { class: "cr-result fail" }, [
-      el("h3", { text: "Không chấm được" }),
-      el("p", { text: error.message })
-    ]));
+    if (!snapshotFresh(ticket)) { dropWait(ticket); return; }
+    state.livePanel = {
+      kind: "error",
+      problemId: ticket.problemId,
+      language: ticket.language,
+      title: "Không chấm được",
+      message: error.message
+    };
+    showSavedResult();
   } finally {
+    state.gradingTitle = "";
+    state.grading = false;
     setBusy(false);
   }
 }
@@ -992,6 +1048,7 @@ async function precheckLocal() {
     return;
   }
   setBusy(true);
+  state.livePanel = null;
   const panel = document.getElementById("resultPanel");
   if (panel) panel.replaceChildren(el("div", { class: "cr-result busy" }, [
     el("h3", { text: "Precheck" }),
@@ -1067,15 +1124,18 @@ async function precheckLocal() {
       statsText: formatStats(compileMs, runMs, runTimes, memoryBytes)
     };
     saveLastResult(ticket.problemId, ticket.language, result);
+    state.livePanel = null;
     showSavedResult();
   } catch (error) {
     if (!snapshotFresh(ticket)) return;
-    const current = document.getElementById("resultPanel");
-    if (!current) return;
-    current.replaceChildren(el("div", { class: "cr-result fail" }, [
-      el("h3", { text: "Không chạy được" }),
-      el("p", { text: error.message })
-    ]));
+    state.livePanel = {
+      kind: "error",
+      problemId: ticket.problemId,
+      language: ticket.language,
+      title: "Không chạy được",
+      message: error.message
+    };
+    showSavedResult();
   } finally {
     setBusy(false);
   }
@@ -1236,11 +1296,35 @@ function readLastResult(problemId, language) {
   }
 }
 
+function showWaiting(title) {
+  const panel = document.getElementById("resultPanel");
+  if (panel) panel.replaceChildren(waitingResult(title));
+}
+
 function showSavedResult() {
   const panel = document.getElementById("resultPanel");
   if (!panel || !state.problem) return;
+  const live = state.livePanel;
+  if (live && live.problemId === state.problem.id && live.language === state.language) {
+    if (live.kind === "wait") {
+      panel.replaceChildren(waitingResult(live.title || state.gradingTitle || "Submit"));
+      return;
+    }
+    if (live.kind === "error") {
+      panel.replaceChildren(el("div", { class: "cr-result fail" }, [
+        el("h3", { text: live.title || "Không chấm được" }),
+        el("p", { text: live.message || "" })
+      ]));
+      return;
+    }
+  }
   const saved = readLastResult(state.problem.id, state.language);
   if (!saved) {
+    if (state.busy && state.gradingTitle) {
+      panel.replaceChildren(waitingResult(state.gradingTitle));
+      return;
+    }
+    if (state.busy) return;
     panel.replaceChildren();
     return;
   }
@@ -1269,31 +1353,43 @@ function setBusy(busy) {
 let gradingAsk = null;
 
 function askWhileGrading() {
-  if (!state.busy) return Promise.resolve(true);
+  if (!state.grading) return Promise.resolve(true);
   if (gradingAsk) return gradingAsk;
   gradingAsk = new Promise((resolve) => {
     const stay = el("button", { class: "btn", type: "button", text: "Ở lại" });
     const go = el("button", { class: "btn btn-danger", type: "button", text: "Tiếp tục" });
-    const card = el("div", { class: "leave-card", role: "dialog", "aria-modal": "true" }, [
-      el("p", { text: "Đang chấm bài. Bạn có muốn thực hiện hành động này?" }),
+    const card = el("div", { class: "leave-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "leaveTitle" }, [
+      el("h2", { id: "leaveTitle", text: "Đang chấm" }),
+      el("p", { text: "Bài đang được chấm. Bạn có muốn tiếp tục thực hiện hành động này?" }),
       el("div", { class: "leave-actions" }, [stay, go])
     ]);
     const host = el("div", { id: "leaveAsk", class: "leave-ask" }, [card]);
     const close = (answer) => {
+      document.removeEventListener("keydown", onKey, true);
       host.remove();
       gradingAsk = null;
       resolve(answer);
     };
+    const onKey = (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      close(false);
+    };
     stay.addEventListener("click", () => close(false));
     go.addEventListener("click", () => close(true));
+    document.addEventListener("keydown", onKey, true);
     document.body.append(host);
-    go.focus();
+    stay.focus();
   });
   return gradingAsk;
 }
 
 function releaseGrading() {
+  state.grading = false;
+  state.gradingTitle = "";
   state.busy = false;
+  if (state.livePanel && state.livePanel.kind === "wait") state.livePanel = null;
   syncRunButtons();
 }
 
@@ -1532,6 +1628,14 @@ function renderGuide() {
 }
 
 async function render() {
+  const next = readRoute();
+  const samePlace = state.route
+    && next.name === state.route.name
+    && (next.id || "") === (state.route.id || "");
+  if (state.busy && samePlace) {
+    if (state.problem) paintProgress(state.problem.id);
+    return;
+  }
   state.viewGen += 1;
   saveDraft();
   state.editor = null;
@@ -1581,7 +1685,7 @@ async function boot() {
       render();
       return;
     }
-    if (!state.busy) {
+    if (!state.grading) {
       lastHash = location.hash;
       render();
       return;
@@ -1589,6 +1693,7 @@ async function boot() {
     const next = location.hash;
     hashLock = true;
     location.hash = lastHash;
+    if (gradingAsk) return;
     askWhileGrading().then((ok) => {
       if (!ok) return;
       releaseGrading();
@@ -1597,12 +1702,14 @@ async function boot() {
     });
   });
   document.addEventListener("click", (event) => {
-    if (!state.busy || event.target.closest("#leaveAsk")) return;
+    if (!state.grading || event.target.closest("#leaveAsk") || event.target.closest("#loginGate")) return;
     const link = event.target.closest("a[href]");
-    const control = event.target.closest("button, select");
-    if (!link && !control) return;
+    const leaving = event.target.closest("#logoutBtn, .ic-course-nav a, [data-route]");
+    if (!link && !leaving) return;
     event.preventDefault();
     event.stopPropagation();
+    if (gradingAsk) return;
+    const control = event.target.closest("#logoutBtn");
     askWhileGrading().then((ok) => {
       if (!ok) return;
       releaseGrading();
@@ -1612,11 +1719,24 @@ async function boot() {
         else location.assign(link.href);
         return;
       }
-      control.click();
+      if (control) control.click();
+    });
+  }, true);
+  window.addEventListener("keydown", (event) => {
+    if (!state.grading) return;
+    const reload = event.key === "F5" || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "r");
+    if (!reload) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (gradingAsk) return;
+    askWhileGrading().then((ok) => {
+      if (!ok) return;
+      releaseGrading();
+      location.reload();
     });
   }, true);
   window.addEventListener("beforeunload", (event) => {
-    if (!state.busy) return;
+    if (!state.grading) return;
     event.preventDefault();
     event.returnValue = "";
   });

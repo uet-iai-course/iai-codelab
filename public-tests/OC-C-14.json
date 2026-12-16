@@ -3,28 +3,28 @@
     "test": "ab\n3",
     "stdin": "ab\n3",
     "testcode": "",
-    "output": "[ababab]",
+    "output": "ababab\n",
     "example": true
   },
   {
     "test": "xyz\n1",
     "stdin": "xyz\n1",
     "testcode": "",
-    "output": "[xyz]",
+    "output": "xyz\n",
     "example": false
   },
   {
     "test": "ab\n0",
     "stdin": "ab\n0",
     "testcode": "",
-    "output": "[]",
+    "output": "\n",
     "example": false
   },
   {
     "test": "na\n2",
     "stdin": "na\n2",
     "testcode": "",
-    "output": "na nana",
+    "output": "nana\n",
     "example": false
   }
 ]

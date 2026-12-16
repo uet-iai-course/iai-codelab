@@ -233,6 +233,8 @@ h2 { font-size: 18px; margin: 0; font-weight: 700; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn-primary { background: var(--ic-brand-dark); border-color: var(--ic-brand-dark); color: #fff; }
 .btn-primary:hover { background: #0260A0; }
+.btn-danger { background: #fff; border-color: #e3b3b0; color: #b3261e; }
+.btn-danger:hover { background: #fde8e8; }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; color: var(--ic-muted); font-size: 14px; }
 .pager-actions { display: flex; gap: 8px; }
 
@@ -379,17 +381,19 @@ code, kbd, pre, .qtext code, .qtext pre { font-family: var(--gh-mono); font-size
 .badge.correct { background: #2e7d32; }
 .badge.partial { background: #b58105; }
 .badge.incorrect { background: #c62828; }
-.leave-ask {
+.leave-ask, .login-gate {
   position: fixed;
   inset: 0;
-  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(45, 59, 69, 0.45);
 }
-.leave-card {
+.leave-ask { z-index: 60; background: rgba(45, 59, 69, 0.45); }
+.login-gate { z-index: 40; background: rgba(32, 42, 50, 0.62); }
+body.is-gated { overflow: hidden; }
+body.is-gated .skip { display: none; }
+.leave-card, .login-card {
   width: min(440px, 100%);
   background: #fff;
   border: 1px solid var(--ic-line);
@@ -397,8 +401,11 @@ code, kbd, pre, .qtext code, .qtext pre { font-family: var(--gh-mono); font-size
   padding: 18px 18px 14px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
 }
-.leave-card p { margin: 0 0 14px; }
+.leave-card h2, .login-card h2 { margin: 0 0 8px; font-size: 20px; }
+.leave-card p, .login-card p { margin: 0 0 14px; }
 .leave-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.login-slot { display: flex; justify-content: center; min-height: 44px; }
+.login-note { margin: 0; color: var(--ic-muted); text-align: center; }
 .tick { text-align: center; width: 28px; font-weight: 700; }
 .tick.yes { color: #1b7a32; }
 .tick.no { color: #b3261e; }
@@ -417,7 +424,7 @@ code, kbd, pre, .qtext code, .qtext pre { font-family: var(--gh-mono); font-size
 .legal p, .legal li { max-width: 74ch; }
 .legal ul { margin: 0 0 12px; padding-left: 1.25em; }
 .legal li + li { margin-top: 4px; }
-#toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 8; }
+#toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 70; }
 .toast {
   background: var(--ic-text);
   color: #fff;
