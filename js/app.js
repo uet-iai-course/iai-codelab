@@ -851,6 +851,7 @@ async function submitCode(mode) {
   const source = ticket.source;
   if (!source.trim()) { toast("Hãy viết mã trước."); return; }
   if (source.length > SOURCE_LIMIT) { toast("Mã nguồn vượt quá 30000 ký tự."); return; }
+  clearLastResult(ticket.problemId, ticket.language);
   saveDraft();
   setBusy(true);
   const panel = document.getElementById("resultPanel");
@@ -1175,6 +1176,16 @@ const RESULT_KEY = "lastResult:v1";
 function clipStore(value, limit) {
   const text = String(value || "");
   return text.length > limit ? text.slice(0, limit) : text;
+}
+
+function clearLastResult(problemId, language) {
+  if (!problemId || !language) return;
+  const key = problemId + ":" + language;
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem(RESULT_KEY) || "{}"); } catch (error) { all = {}; }
+  if (!all || typeof all !== "object" || !all[key]) return;
+  delete all[key];
+  try { localStorage.setItem(RESULT_KEY, JSON.stringify(all)); } catch (error) { /* bộ nhớ trình duyệt đầy */ }
 }
 
 function saveLastResult(problemId, language, result) {

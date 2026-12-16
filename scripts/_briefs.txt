@@ -1,0 +1,1325 @@
+===== OC-PY-01 Sum and difference pub=2 compare=tokens
+STMT <p>Write a program that reads two integers, one per line, and prints their sum on the first line and their difference (the first minus the second) on the second line.</p>
+BODY
+def solve(a, b):
+    # Return the sum and the difference.
+    return 0, 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    a = int(parts[0])
+    b = int(parts[1])
+    first, second = solve(a, b)
+    print(first)
+    print(second)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='7\n3'
+output='10\n4'
+
+===== OC-PY-02 Seconds to H:MM:SS pub=3 compare=tokens
+STMT <p>Write a program that reads a whole number of seconds (0 or more) and prints it as hours, minutes and seconds in the form <code>H:MM:SS</code>. Minutes and seconds always have two digits; hours have no leading zeros and can go past 24. For example, <code>3725</code> prints <code>1:02:05</code>.</p>
+BODY
+def solve(seconds):
+    return "0:00:00"
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    seconds = int(parts[0])
+    text = solve(seconds)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3725'
+output='1:02:05'
+
+===== OC-PY-03 Distance between two points pub=4 compare=tokens
+STMT <p>Write a function <code>distance(x1, y1, x2, y2)</code> that returns the straight-line distance between the points (<code>x1</code>, <code>y1</code>) and (<code>x2</code>, <code>y2</code>), that is, the square root of <code>(x2 - x1)**2 + (y2 - y1)**2</code>. Coordinates can be negative or have decimals. Return the distance without printing it; the tests print it with two decimal places, so <code>distance(0, 0, 3, 4)</code> shows as <code>5.00</code>. You can use <code>math.sqrt</code> after <code>import math</code>.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def distance(x1, y1, x2, y2):
+    return 0.0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    x1 = float(parts[0])
+    y1 = float(parts[1])
+    x2 = float(parts[2])
+    y2 = float(parts[3])
+    print(f"{distance(x1, y1, x2, y2):.2f}")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='0 0 3 4'
+output='5.00'
+
+===== OC-PY-04 Ticket price by age pub=2 compare=tokens
+STMT <p>A museum sets its ticket price by age: children under 4 go in free (price 0), ages 4 to 11 pay 8, ages 12 to 59 pay 15, and people aged 60 or over pay 10. Write a function <code>ticket_price(age)</code> that returns the price for a visitor of that age. <code>age</code> is a whole number, 0 or more.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def ticket_price(age):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    age = int(parts[0])
+    print(ticket_price(age))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='30'
+output='15'
+
+===== OC-PY-05 Leap year pub=4 compare=tokens
+STMT <p>In the Gregorian calendar a year is a leap year if it is divisible by 4, except for years divisible by 100, which are leap years only if they are also divisible by 400. Write a function <code>is_leap_year(year)</code> that returns <code>True</code> if <code>year</code> is a leap year and <code>False</code> otherwise.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def is_leap_year(year):
+    return False
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    year = int(parts[0])
+    print(is_leap_year(year))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='2024'
+output='True'
+
+===== OC-PY-06 Quadrant of a point pub=4 compare=tokens
+STMT <p>Write a function <code>quadrant(x, y)</code> that returns the quadrant of the plane the point (<code>x</code>, <code>y</code>) lies in: 1 when <code>x &gt; 0</code> and <code>y &gt; 0</code>, 2 when <code>x &lt; 0</code> and <code>y &gt; 0</code>, 3 when <code>x &lt; 0</code> and <code>y &lt; 0</code>, and 4 when <code>x &gt; 0</code> and <code>y &lt; 0</code>. A point on either axis (<code>x</code> or <code>y</code> equal to 0) is in no quadrant: return 0.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def quadrant(x, y):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    x = int(parts[0])
+    y = int(parts[1])
+    print(quadrant(x, y))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3 4'
+output='1'
+
+===== OC-PY-07 Multiplication table pub=3 compare=tokens
+STMT <p>Write a program that reads an integer <i>n</i> and prints the multiplication table of <i>n</i> from 1 to 10, one line per product, in the form <code>n x i = result</code> (a lowercase <code>x</code>, with one space on each side of <code>x</code> and of <code>=</code>). For example, for 7 the first line is <code>7 x 1 = 7</code> and the last is <code>7 x 10 = 70</code>. <i>n</i> can be zero or negative.</p>
+BODY
+def solve(n):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    n = int(parts[0])
+    text = solve(n)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='7'
+output='7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35\n7 x 6 = 42\n7 x 7 = 49\n7 x 8 = 56\n7 x 9 = 63\n7 x 10 = 70'
+
+===== OC-PY-08 Sum of the digits pub=4 compare=tokens
+STMT <p>Write a function <code>digit_sum(n)</code> that returns the sum of the decimal digits of the integer <code>n</code>. For a negative number, add up the digits of its absolute value; <code>digit_sum(0)</code> is 0. Use a <code>while</code> loop with <code>% 10</code> (the last digit) and <code>// 10</code> (drops the last digit) rather than turning the number into a string.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def digit_sum(n):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    n = int(parts[0])
+    print(digit_sum(n))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1234'
+output='10'
+
+===== OC-PY-09 Collatz steps pub=4 compare=tokens
+STMT <p>Starting from a positive integer <code>n</code>, repeat this step until the number becomes 1: if it is even, halve it; if it is odd, multiply it by 3 and add 1. Write a function <code>collatz_steps(n)</code> that returns how many steps that takes. For example, 6 goes 6, 3, 10, 5, 16, 8, 4, 2, 1, which is 8 steps; <code>collatz_steps(1)</code> is 0.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def collatz_steps(n):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    n = int(parts[0])
+    print(collatz_steps(n))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='6'
+output='8'
+
+===== OC-PY-10 Counting primes pub=3 compare=tokens
+STMT <p>Write two functions. <code>is_prime(n)</code> returns <code>True</code> if the integer <code>n</code> is prime and <code>False</code> otherwise; numbers less than 2 (including 0 and negative numbers) are not prime. <code>count_primes(a, b)</code> returns how many primes there are from <code>a</code> to <code>b</code>, both included, and should use <code>is_prime</code>; if <code>a</code> is greater than <code>b</code>, it returns 0.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def is_prime(n):
+    return False
+
+def count_primes(a, b):
+    return 0
+
+def solve(a, b):
+    # "7 10" prints is_prime(a) and is_prime(b).
+    # The other samples print count_primes(a, b).
+    pass
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    a = int(parts[0])
+    b = int(parts[1])
+    solve(a, b)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='7 10'
+output='True False'
+
+===== OC-PY-11 Count the vowels pub=3 compare=tokens
+STMT <p>Write a function <code>count_vowels(text)</code> that returns how many vowels (a, e, i, o, u, upper or lower case) <code>text</code> contains.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def count_vowels(text):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    print(count_vowels(text))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='Hello World'
+output='3'
+
+===== OC-PY-12 Is it a palindrome? pub=4 compare=tokens
+STMT <p>Write a function <code>is_palindrome(text)</code> that returns <code>True</code> if <code>text</code> reads the same forwards and backwards, and <code>False</code> otherwise. Only letters and digits count (the characters for which <code>isalnum()</code> is true), and upper and lower case are treated as the same, so <code>"Was it a car or a cat I saw?"</code> is a palindrome. A string with no letters or digits, such as <code>""</code>, is a palindrome.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def is_palindrome(text):
+    return False
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    print(is_palindrome(text))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='Reconocer'
+output='True'
+
+===== OC-PY-13 Caesar cipher pub=4 compare=tokens
+STMT <p>Write a function <code>caesar(text, shift)</code> that returns <code>text</code> encrypted with a Caesar cipher: each letter from <code>a</code> to <code>z</code> and from <code>A</code> to <code>Z</code> moves <code>shift</code> places forward in the alphabet, wrapping around after <code>z</code>, and keeps its case. Every other character (digits, spaces, punctuation and letters such as <code>ç</code>, <code>ñ</code> or <code>é</code>) stays as it is. <code>shift</code> can be any integer: negative values move letters backwards, and 27 works like 1.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def caesar(text, shift):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    rows = sys.stdin.read().splitlines()
+    text = rows[0] if rows else ""
+    shift = int(rows[1]) if len(rows) > 1 and rows[1] != "" else 0
+    text = caesar(text, shift)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='abc\n1'
+output='bcd'
+
+===== OC-PY-14 Running total pub=2 compare=tokens
+STMT <p>Write a function <code>running_total(numbers)</code> that takes a list of numbers and returns a new list of the same length in which each element is the sum of the elements of <code>numbers</code> up to and including that position. For example, <code>running_total([1, 2, 3, 4])</code> returns <code>[1, 3, 6, 10]</code>. An empty list gives an empty list, and the original list must not change.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def running_total(numbers):
+    return []
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    print(running_total(nums))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 2 3 4'
+output='[1, 3, 6, 10]'
+
+===== OC-PY-15 Second largest value pub=3 compare=tokens
+STMT <p>Write a function <code>second_largest(numbers)</code> that returns the second largest distinct value in the list <code>numbers</code>. Repeated values count once, so for <code>[5, 5, 3]</code> the answer is 3. If the list has fewer than two distinct values (for example <code>[]</code> or <code>[7, 7]</code>), return <code>None</code>. The numbers can be negative. Don't change the list.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def second_largest(numbers):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    print(second_largest(nums))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3 9 4'
+output='4'
+
+===== OC-PY-16 Transpose a matrix pub=2 compare=tokens
+STMT <p>A matrix is stored as a list of rows, each row a list of numbers, all rows the same length. Write a function <code>transpose(matrix)</code> that returns a new matrix, as a list of lists, whose rows are the columns of <code>matrix</code>: the element in row <i>i</i>, column <i>j</i> moves to row <i>j</i>, column <i>i</i>. The matrix need not be square. For the empty matrix <code>[]</code>, return <code>[]</code>.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def transpose(matrix):
+    return []
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    rows = 2 if nums and len(nums) % 2 == 0 else 1
+    cols = len(nums) // rows if rows else 0
+    matrix = [nums[i * cols:(i + 1) * cols] for i in range(rows)]
+    print(transpose(matrix))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 2 3 4'
+output='[[1, 3], [2, 4]]'
+
+===== OC-PY-17 Counting words pub=2 compare=tokens
+STMT <p>Write a function <code>count_words(text)</code> that returns a dictionary mapping each word in <code>text</code> to the number of times it appears. Words are separated by one or more spaces (there may also be spaces at the start or end) and are compared ignoring case: store every word in lower case. The text has no punctuation, and an empty text gives an empty dictionary. The tests print <code>sorted(count_words(text).items())</code>, so the order in which you add keys doesn't matter.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def count_words(text):
+    return {}
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    print(sorted(count_words(text).items()))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='a b a c b a'
+output="[('a', 3), ('b', 2), ('c', 1)]"
+
+===== OC-PY-18 Election winner pub=4 compare=tokens
+STMT <p>Write a program that counts votes. The first line of input holds the number of votes <i>n</i> (at least 1), and each of the next <i>n</i> lines holds one candidate's name. Print the name of the candidate with the most votes, a space, and their number of votes. If several candidates tie for the most votes, print the one whose name comes first in alphabetical order (names are single unaccented words with a capital first letter and the rest lower case, so comparing them with <code>&lt;</code> gives that order). Use a dictionary to count.</p>
+BODY
+def winner(names):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    rows = [line.strip() for line in sys.stdin.read().splitlines() if line.strip()]
+    n = int(rows[0])
+    text = winner(rows[1:1 + n])
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='5\nAna\nBruno\nAna\nCarla\nAna'
+output='Ana 3'
+
+===== OC-PY-19 Sum of a nested list pub=1 compare=tokens
+STMT <p>A nested list is a list whose elements are integers or other nested lists, to any depth, such as <code>[1, [2, 3], [[4]], 5]</code>. Write a recursive function <code>nested_sum(items)</code> that returns the sum of all the integers inside <code>items</code>, at every level. Empty lists add nothing, so <code>nested_sum([])</code> is 0. Hint: <code>isinstance(x, list)</code> tells you whether <code>x</code> is a list.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def nested_sum(items):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    print(nested_sum(nums))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 2 3 4 5'
+output='15'
+
+===== OC-PY-20 Binary search pub=2 compare=tokens
+STMT <p>Write a function <code>binary_search(items, target)</code> that returns the index of <code>target</code> in the list <code>items</code>, or <code>-1</code> if it isn't there. <code>items</code> is sorted in increasing order with no repeated values, and may be empty. Use binary search: keep track of the range of indices where <code>target</code> could still be, look at the middle element, and discard the half that can't contain it. Don't use <code>items.index</code>, the <code>in</code> operator or a loop that checks every element.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def binary_search(items, target):
+    return -1
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    items, target = nums[:-1], nums[-1]
+    print(binary_search(items, target))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 3 5 7 9 7'
+output='3'
+
+===== OC-JV-01 Seconds to H:MM:SS pub=4 compare=tokens
+STMT <p>Write a program that reads an integer <i>t</i> &ge; 0, a number of seconds, and prints it as hours, minutes and seconds in the form <code>H:MM:SS</code>. Minutes and seconds always take two digits; hours take as many digits as they need and can go past 23.</p><p>For example, for the input <code>3725</code> the program prints <code>1:02:05</code>.</p><p>Hint: integer division (<code>/</code>) and the remainder (<code>%</code>) do most of the work, and <code>System.out.printf</code> with <code>%02d</code> pads a number with zeros to two digits.</p>
+BODY
+def solve(seconds):
+    return "0:00:00"
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    seconds = int(parts[0])
+    text = solve(seconds)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3725'
+output='1:02:05'
+
+===== OC-JV-02 Largest of three pub=1 compare=tokens
+STMT <p>Write a method <code>static int maxOfThree(int a, int b, int c)</code> that returns the largest of its three arguments. Don't use <code>Math.max</code>.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def maxOfThree(a, b, c):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    a = int(parts[0])
+    b = int(parts[1])
+    c = int(parts[2])
+    print(maxOfThree(a, b, c))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3 9 4'
+output='9'
+
+===== OC-JV-03 Leap year pub=2 compare=tokens
+STMT <p>Write a method <code>static boolean isLeapYear(int year)</code> that returns <code>true</code> if <code>year</code> is a leap year in the Gregorian calendar and <code>false</code> otherwise. A year is a leap year when it is divisible by 4, except that years divisible by 100 are leap years only if they are also divisible by 400. So 2024 and 2000 are leap years, but 2023 and 1900 are not. You can assume that <code>year</code> &ge; 1.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def isLeapYear(year):
+    return False
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    year = int(parts[0])
+    print("true" if isLeapYear(year) else "false")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='2024'
+output='true'
+
+===== OC-JV-04 Sum of n numbers pub=2 compare=tokens
+STMT <p>Write a program that reads an integer <i>n</i>, then <i>n</i> integers (separated by spaces or new lines), and prints their sum.</p>
+BODY
+def solve(values):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    rows = sys.stdin.read().split()
+    n = int(rows[0])
+    values = [int(part) for part in rows[1:1 + n]]
+    print(solve(values))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3\n1 2 3'
+output='6'
+
+===== OC-JV-05 Staircase of stars pub=3 compare=tokens
+STMT <p>Write a method <code>static void printStaircase(int n)</code> that prints a staircase of asterisks <code>n</code> lines tall, aligned to the right: line <i>i</i> (counting from 1) has <i>n</i> &minus; <i>i</i> spaces followed by <i>i</i> asterisks. For <code>n</code> = 0 it prints nothing. The method prints the staircase; it doesn't return anything.</p><p>For example, <code>printStaircase(4)</code> prints:</p><pre>   *
+  **
+ ***
+****</pre><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def printStaircase(n):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    n = int(parts[0])
+    printStaircase(n)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='4'
+output='*\n  **\n ***\n****'
+
+===== OC-JV-06 Temperature conversion pub=2 compare=tokens
+STMT <p>Write two methods:</p><ul><li><code>static double toFahrenheit(double celsius)</code> returns the temperature in degrees Fahrenheit, using <i>F</i> = <i>C</i> &times; 9 / 5 + 32;</li><li><code>static double toCelsius(double fahrenheit)</code> does the opposite conversion, using <i>C</i> = (<i>F</i> &minus; 32) &times; 5 / 9.</li></ul><p>The tests print each result rounded to two decimal places, so 100 &deg;C is checked as <code>212.00</code>. Remember that in Java dividing one <code>int</code> by another gives an <code>int</code>: <code>9 / 5</code> is 1.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def solve(celsius):
+    return 0.0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    celsius = float(parts[0])
+    print(f"{solve(celsius):.2f}")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='100'
+output='212.00'
+
+===== OC-JV-07 GCD and LCM pub=1 compare=tokens
+STMT <p>Write two methods for positive integers <code>a</code> and <code>b</code>:</p><ul><li><code>static int gcd(int a, int b)</code> returns their greatest common divisor (GCD), the largest integer that divides both;</li><li><code>static int lcm(int a, int b)</code> returns their least common multiple (LCM), the smallest positive integer that is a multiple of both. Write it by calling <code>gcd</code>: LCM(<i>a</i>, <i>b</i>) = <i>a</i> / GCD(<i>a</i>, <i>b</i>) &times; <i>b</i>.</li></ul><p>For example, <code>gcd(12, 18)</code> is 6 and <code>lcm(12, 18)</code> is 36. The tests only use values whose LCM fits in an <code>int</code>.</p><p>Euclid's algorithm finds the GCD quickly: while <i>b</i> is not 0, replace (<i>a</i>, <i>b</i>) with (<i>b</i>, <i>a</i> % <i>b</i>); then <i>a</i> is the answer.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def gcd(a, b):
+    return 0
+
+def lcm(a, b):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    a = int(parts[0])
+    b = int(parts[1])
+    print(gcd(a, b), lcm(a, b))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='12 18 12 18'
+output='6 36'
+
+===== OC-JV-08 Initials of a name pub=1 compare=tokens
+STMT <p>Write a method <code>static String initials(String name)</code> that returns the first letter of every word in <code>name</code>, in upper case, joined together. Words are separated by one or more spaces, and <code>name</code> can also start or end with spaces. If <code>name</code> has no words at all, return the empty string.</p><p>For example, <code>initials("ada lovelace")</code> returns <code>"AL"</code>.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def initials(name):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    text = initials(text)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='ada lovelace'
+output='AL'
+
+===== OC-JV-09 Palindrome check pub=2 compare=tokens
+STMT <p>A palindrome reads the same backwards as forwards. Write a method <code>static boolean isPalindrome(String text)</code> that returns <code>true</code> if <code>text</code> is a palindrome once you ignore the difference between upper and lower case and skip every character that is not a letter or a digit (spaces, punctuation and so on), and <code>false</code> otherwise. A text with no letters or digits, such as the empty string, counts as a palindrome.</p><p>For example, <code>"Radar"</code> and <code>"Never odd or even"</code> are palindromes, but <code>"Java"</code> is not. <code>Character.isLetterOrDigit</code> and <code>Character.toLowerCase</code> will help.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def isPalindrome(text):
+    return False
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    print("true" if isPalindrome(text) else "false")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='Radar'
+output='true'
+
+===== OC-JV-10 Position of the largest pub=1 compare=tokens
+STMT <p>Write a method <code>static int indexOfMax(int[] values)</code> that returns the index of the largest value in the array <code>values</code>. If the largest value appears more than once, return the smallest of its indexes (the first place it appears). If the array is empty, return <code>-1</code>. The values can be negative.</p><p>For example, for <code>{4, 9, 2, 9}</code> the method returns 1.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def indexOfMax(values):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    print(indexOfMax(nums))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='4 9 2 7'
+output='1'
+
+===== OC-JV-11 Above the average pub=4 compare=tokens
+STMT <p>Write a program that reads integers until the end of the input. They are separated by spaces or line breaks, and there may be none at all. Print, on one line and separated by single spaces, the numbers that are strictly greater than the average of all the numbers read, in the order they were read. If no number is above the average, print an empty line.</p><p>For example, for the input <code>4 8 6 2</code> the average is 5, so the program prints <code>8 6</code>.</p><p>You don't know in advance how many numbers there are, so keep them in an <code>ArrayList&lt;Integer&gt;</code>. The <code>Scanner</code> method <code>hasNextInt()</code> tells you whether there is another integer to read.</p>
+BODY
+def above_average(values):
+    return []
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    print(*above_average(nums))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='4 8 6 2'
+output='8 6'
+
+===== OC-JV-12 Most frequent word pub=1 compare=tokens
+STMT <p>Write a method <code>static String mostFrequentWord(String text)</code> that returns the word that appears most often in <code>text</code>. If several words share the highest count, return the one that appears first in <code>text</code>. <code>text</code> holds at least one word; words are separated by single spaces, with no spaces at the start or end, and are compared exactly as written (<code>"Sol"</code> and <code>"sol"</code> are different words).</p><p>For example, <code>mostFrequentWord("do re mi do")</code> returns <code>"do"</code>.</p><p>Count the words with a <code>HashMap&lt;String, Integer&gt;</code>. CodeRunner puts your method inside a class of its own, so there is nowhere to write an <code>import</code>: use the full name, <code>java.util.HashMap</code>.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def mostFrequentWord(text):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    text = mostFrequentWord(text)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='do re mi do'
+output='do'
+
+===== OC-JV-13 Bank account pub=2 compare=tokens
+STMT <p>Write a class <code>BankAccount</code> that keeps a balance in whole units of money. It has:</p><ul><li>a constructor <code>BankAccount(int initialBalance)</code>, where <code>initialBalance</code> &ge; 0;</li><li><code>int getBalance()</code>, which returns the current balance;</li><li><code>void deposit(int amount)</code>, which adds <code>amount</code> to the balance, but does nothing if <code>amount</code> is zero or negative;</li><li><code>boolean withdraw(int amount)</code>, which takes <code>amount</code> out of the balance and returns <code>true</code>. If <code>amount</code> is zero, negative or more than the balance, it leaves the balance as it is and returns <code>false</code>.</li></ul><p>Keep the balance in a <code>private</code> field, so the only way to change it is through these methods. Each account has its own balance.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+class Account:
+    def __init__(self, balance):
+        self.balance = balance
+
+def drive(data):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    drive(nums)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='100 50'
+output='150'
+
+===== OC-JV-14 Fractions pub=2 compare=tokens
+STMT <p>Write a class <code>Fraction</code> for fractions of integers, always kept in lowest terms with a positive denominator. It has:</p><ul><li>a constructor <code>Fraction(int numerator, int denominator)</code>, where <code>denominator</code> is never 0. It stores the fraction in lowest terms with the sign in the numerator: <code>new Fraction(6, -8)</code> stores &minus;3/4, and any fraction equal to zero is stored as 0/1;</li><li><code>int getNumerator()</code> and <code>int getDenominator()</code>;</li><li><code>Fraction plus(Fraction other)</code> and <code>Fraction times(Fraction other)</code>, which return a new <code>Fraction</code> holding the sum or the product and leave both fractions unchanged;</li><li><code>String toString()</code>, which returns the numerator, a slash and the denominator, such as <code>"-3/4"</code>, <code>"5/1"</code> or <code>"0/1"</code>.</li></ul><p>The tests use small numbers, so every result fits in an <code>int</code>. Hint: to reduce a fraction, divide the numerator and the denominator by their greatest common divisor.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+class Fraction:
+    def __init__(self, num, den):
+        self.num = num
+        self.den = den
+
+def drive(data):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    drive(nums)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='6 8'
+output='3/4'
+
+===== OC-JV-15 Towers of Hanoi pub=3 compare=tokens
+STMT <p>In the Towers of Hanoi puzzle, <i>n</i> disks of different sizes are stacked on one of three pegs, largest at the bottom. The goal is to move them all to another peg, one disk at a time, never putting a disk on top of a smaller one.</p><p>Write a recursive method <code>static void hanoi(int n, char from, char to, char spare)</code> that prints the moves of the shortest solution for moving <code>n</code> disks from peg <code>from</code> to peg <code>to</code>, with <code>spare</code> as the third peg. Print one move per line: the peg the disk leaves, a space, <code>-&gt;</code>, a space and the peg it goes to, as in <code>A -&gt; C</code>. For <code>n</code> = 0 the method prints nothing.</p><p>For example, <code>hanoi(2, 'A', 'C', 'B')</code> prints:</p><pre>A -&gt; B
+A -&gt; C
+B -&gt; C</pre><p>Hint: before the largest disk can move, where must the other <i>n</i> &minus; 1 disks be?</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def hanoi(n, source, target, spare):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    rows = sys.stdin.read().splitlines()
+    n = int(rows[0])
+    source = rows[1]
+    target = rows[2]
+    spare = rows[3]
+    hanoi(n, source, target, spare)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1\nA\nC\nB'
+output='A -> C'
+
+===== OC-C-01 Celsius to Fahrenheit pub=4 compare=tokens
+STMT <p>Write a program that reads a temperature in degrees Celsius and prints it in degrees Fahrenheit, using <i>F</i> = <i>C</i> &times; 9 / 5 + 32. Print the result with exactly one digit after the decimal point.</p><p>The input is one real number, possibly negative, written with a decimal point (for example <code>36.6</code>).</p>
+BODY
+def solve(celsius):
+    return 0.0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    celsius = float(parts[0])
+    print(f"{solve(celsius):.1f}")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='100'
+output='212.0'
+
+===== OC-C-02 Format a duration pub=4 compare=tokens
+STMT <p>Write a function <code>void print_duration(int seconds)</code> that prints a duration given in seconds as hours, minutes and seconds in the form <code>H:MM:SS</code>, followed by a new line. Minutes and seconds always use two digits; hours use as many digits as they need, with no leading zeros. For example, <code>print_duration(3725)</code> prints <code>1:02:05</code>.</p><p>0 &le; <code>seconds</code> &le; 10<sup>6</sup>. The function prints the result; it doesn't return anything.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def print_duration(seconds):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    seconds = int(parts[0])
+    print_duration(seconds)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3661'
+output='1:01:01'
+
+===== OC-C-03 Leap year pub=4 compare=tokens
+STMT <p>Write a function <code>bool is_leap_year(int year)</code> that returns <code>true</code> if <code>year</code> is a leap year in the Gregorian calendar and <code>false</code> otherwise. The rule: a year divisible by 4 is a leap year, except that a year divisible by 100 is a leap year only if it is also divisible by 400. So 2000 was a leap year and 1900 was not.</p><p>1 &le; <code>year</code> &le; 9999. <code>&lt;stdbool.h&gt;</code> is already included. The tests print the result with <code>%d</code>, so <code>true</code> shows as 1 and <code>false</code> as 0.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def is_leap_year(year):
+    return False
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    year = int(parts[0])
+    print(1 if is_leap_year(year) else 0)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='2024'
+output='1'
+
+===== OC-C-04 Quadrant of a point pub=4 compare=tokens
+STMT <p>Write a function <code>int quadrant(int x, int y)</code> that returns the quadrant of the Cartesian plane that contains the point (<i>x</i>, <i>y</i>):</p><ul><li>1 if <i>x</i> &gt; 0 and <i>y</i> &gt; 0;</li><li>2 if <i>x</i> &lt; 0 and <i>y</i> &gt; 0;</li><li>3 if <i>x</i> &lt; 0 and <i>y</i> &lt; 0;</li><li>4 if <i>x</i> &gt; 0 and <i>y</i> &lt; 0;</li><li>0 if the point lies on an axis (<i>x</i> or <i>y</i> is 0), because then it belongs to no quadrant.</li></ul><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def quadrant(x, y):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    x = int(parts[0])
+    y = int(parts[1])
+    print(quadrant(x, y))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3 4'
+output='1'
+
+===== OC-C-05 Count even and odd numbers pub=2 compare=tokens
+STMT <p>Write a program that reads integers until the end of the input and prints how many were even and how many were odd, separated by a space.</p>
+BODY
+def solve(values):
+    return 0, 0
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    first, second = solve(nums)
+    print(first, second)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 2 3 4 5'
+output='2 3'
+
+===== OC-C-06 Floyd's triangle pub=3 compare=tokens
+STMT <p>Write a function <code>void floyd(int rows)</code> that prints Floyd's triangle with <code>rows</code> rows. Row 1 has one number, row 2 has two, row 3 has three, and so on; the numbers count up from 1 and carry on from one row to the next. Separate the numbers in a row with one space and end every row with a new line. For example, <code>floyd(4)</code> prints:</p><pre>1
+2 3
+4 5 6
+7 8 9 10</pre><p>1 &le; <code>rows</code> &le; 20. Every call starts counting from 1 again.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def floyd(rows):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    rows = int(parts[0])
+    floyd(rows)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3'
+output='1\n2 3\n4 5 6'
+
+===== OC-C-07 Factorial pub=3 compare=tokens
+STMT <p>Write a function <code>long long factorial(int n)</code> that returns <i>n</i>! for 0 &le; <i>n</i> &le; 20. Remember that 0! is 1.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def factorial(n):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    n = int(parts[0])
+    print(factorial(n))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='5'
+output='120'
+
+===== OC-C-08 Prime number check pub=3 compare=tokens
+STMT <p>Write a function <code>bool is_prime(int n)</code> that returns <code>true</code> if <code>n</code> is prime and <code>false</code> otherwise. A prime is an integer greater than 1 whose only positive divisors are 1 and itself, so 0, 1 and negative numbers are not prime.</p><p>&minus;10<sup>6</sup> &le; <code>n</code> &le; 10<sup>6</sup>. It is enough to try divisors up to the square root of <code>n</code>. The tests print the result with <code>%d</code> (1 for <code>true</code>, 0 for <code>false</code>).</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def is_prime(n):
+    return False
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    n = int(parts[0])
+    print(1 if is_prime(n) else 0)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='7'
+output='1'
+
+===== OC-C-09 Reverse an array pub=1 compare=tokens
+STMT <p>Write a function <code>void reverse_array(int a[], int n)</code> that reverses the first <code>n</code> elements of the array <code>a</code> in place: the first element swaps places with the last of those <code>n</code>, the second with the second to last, and so on. Any elements after the first <code>n</code> stay where they are. Don't use a second array.</p><p>0 &le; <code>n</code> &le; 1000; for <code>n</code> = 0 or 1 nothing changes. The function returns nothing: the caller sees the change because an array parameter refers to the caller's own array.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def reverse_array(values):
+    values.reverse()
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    if nums and nums[-1] == len(nums) - 1:
+        nums = nums[:-1]
+    reverse_array(nums)
+    print(*nums)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 2 3 4 5 5'
+output='5 4 3 2 1'
+
+===== OC-C-10 Above the average pub=4 compare=tokens
+STMT <p>Write a program that reads an integer <i>n</i> (1 &le; <i>n</i> &le; 1000) and then <i>n</i> integers, each between &minus;10<sup>6</sup> and 10<sup>6</sup>, separated by spaces or new lines. Print how many of the <i>n</i> numbers are strictly greater than their average.</p><p>You will need to keep the numbers in an array, because the average is only known after reading all of them.</p>
+BODY
+def solve(values):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    rows = sys.stdin.read().split()
+    n = int(rows[0])
+    values = [int(part) for part in rows[1:1 + n]]
+    print(solve(values))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='5\n1 2 3 4 5'
+output='2'
+
+===== OC-C-11 Palindrome check pub=3 compare=tokens
+STMT <p>Write a function <code>bool is_palindrome(const char s[])</code> that returns <code>true</code> if the string <code>s</code> reads the same from left to right as from right to left, and <code>false</code> otherwise. Compare characters exactly: uppercase and lowercase letters are different, and spaces count like any other character. The empty string is a palindrome.</p><p><code>s</code> has at most 1000 characters. The tests print the result with <code>%d</code> (1 or 0).</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def is_palindrome(text):
+    return False
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    print(1 if is_palindrome(text) else 0)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='radar'
+output='1'
+
+===== OC-C-12 Caesar cipher pub=4 compare=tokens
+STMT <p>Write a function <code>void caesar(char s[], int k)</code> that encrypts the string <code>s</code> in place with a Caesar cipher: every letter moves <code>k</code> places forward in the alphabet, wrapping around from <code>z</code> to <code>a</code>. Uppercase letters stay uppercase and lowercase letters stay lowercase; every other character (digits, spaces, punctuation) is left unchanged. With <code>k</code> = 3, <code>abc XYZ</code> becomes <code>def ABC</code>.</p><p>0 &le; <code>k</code> &le; 1000, and <code>s</code> contains only ASCII characters.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def caesar(text, shift):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    rows = sys.stdin.read().splitlines()
+    text = rows[0] if rows else ""
+    shift = int(rows[1]) if len(rows) > 1 and rows[1] != "" else 0
+    text = caesar(text, shift)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='abc XYZ\n3'
+output='def ABC'
+
+===== OC-C-13 Minimum and maximum pub=1 compare=tokens
+STMT <p>A function returns only one value, but it can hand back more results through pointers. Write a function <code>void min_max(const int a[], int n, int *min, int *max)</code> that stores the smallest element of <code>a</code> in <code>*min</code> and the largest in <code>*max</code>.</p><p>1 &le; <code>n</code> &le; 1000, and the elements can be negative. <code>min</code> and <code>max</code> point to variables that belong to the caller; the function returns nothing.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def min_max(values):
+    return 0, 0
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    n, values = nums[0], nums[1:1 + nums[0]]
+    first, second = min_max(values)
+    print(first, second)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='4 9 1 7 4'
+output='1 9'
+
+===== OC-C-14 Repeat a string pub=4 compare=tokens
+STMT <p>Write a function <code>char *repeat(const char *s, int k)</code> that returns a new string made of <code>k</code> copies of <code>s</code>, one after another. For example, <code>repeat("ab", 3)</code> returns <code>"ababab"</code>.</p><p>Allocate the new string with <code>malloc</code>, leaving room for the terminating <code>'\0'</code>. The caller owns the result and releases it with <code>free</code>. Don't modify <code>s</code>. If <code>k</code> is 0 or <code>s</code> is empty, return a new empty string, not <code>NULL</code>. 0 &le; <code>k</code> &le; 100, and <code>s</code> has at most 100 characters.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def repeat(text, times):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    rows = sys.stdin.read().splitlines()
+    text = rows[0] if rows else ""
+    times = int(rows[1]) if len(rows) > 1 and rows[1] != "" else 0
+    text = repeat(text, times)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='ab\n3'
+output='[ababab]'
+
+===== OC-C-15 Adding fractions pub=4 compare=tokens
+STMT <p>A fraction is stored in this struct, where <code>num</code> is the numerator and <code>den</code> the denominator. It is already in the answer box; keep it in your answer.</p><pre>struct Fraction {
+    int num;
+    int den;
+};</pre><p>Write a function <code>struct Fraction add_fractions(struct Fraction a, struct Fraction b)</code> that returns the sum <i>a</i> + <i>b</i> in lowest terms, with a positive denominator. If the sum is zero, return 0/1. For example, 1/6 + 1/3 = 3/6, which in lowest terms is 1/2.</p><p>In the arguments, &minus;1000 &le; <code>num</code> &le; 1000 and 1 &le; <code>den</code> &le; 1000. Hint: divide the numerator and the denominator by their greatest common divisor, taking care with negative numerators.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+class Fraction:
+    def __init__(self, num, den):
+        self.num = num
+        self.den = den
+
+def add_fractions(a, b):
+    return Fraction(0, 1)
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    a = int(parts[0])
+    b = int(parts[1])
+    c = int(parts[2])
+    d = int(parts[3])
+    result = add_fractions(Fraction(a, b), Fraction(c, d))
+    print(f"{result.num}/{result.den}")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 2 1 3'
+output='5/6'
+
+===== OC-CPP-01 Rectangle area and perimeter pub=3 compare=tokens
+STMT <p>Write a program that reads the width and the height of a rectangle and prints its area and its perimeter on one line, separated by one space, each with exactly two digits after the decimal point.</p><p>The input is two positive real numbers, separated by a space or a new line and written with a decimal point (for example <code>2.5</code>). Hint: <code>fixed</code> and <code>setprecision</code> from <code>&lt;iomanip&gt;</code>.</p>
+BODY
+def solve(width, height):
+    return 0.0, 0.0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    width = float(parts[0])
+    height = float(parts[1])
+    area, peri = solve(width, height)
+    print(f"{area:.2f} {peri:.2f}")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3 4'
+output='12.00 14.00'
+
+===== OC-CPP-02 Days in a month pub=3 compare=tokens
+STMT <p>Write a function <code>int days_in_month(int month, int year)</code> that returns the number of days in the given month of the given year, where <code>month</code> goes from 1 (January) to 12 (December). February has 29 days in a leap year and 28 otherwise. A year is a leap year if it is divisible by 4, except years divisible by 100 that are not divisible by 400: 2000 was a leap year, 1900 was not.</p><p>1 &le; <code>month</code> &le; 12 and 1 &le; <code>year</code> &le; 9999. A <code>switch</code> on the month fits this well.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def days_in_month(month, year):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    month = int(parts[0])
+    year = int(parts[1])
+    print(days_in_month(month, year))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 2023'
+output='31'
+
+===== OC-CPP-03 Kind of triangle pub=3 compare=tokens
+STMT <p>Write a function <code>int triangle_type(int a, int b, int c)</code> that receives three side lengths and returns:</p><ul><li>0 if they can't form a triangle: a side is zero or negative, or a side is greater than or equal to the sum of the other two;</li><li>1 if the triangle is equilateral (all three sides equal);</li><li>2 if it is isosceles (exactly two sides equal);</li><li>3 if it is scalene (all sides different).</li></ul><p>Each argument is between &minus;10<sup>9</sup> and 10<sup>9</sup>.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def triangle_type(a, b, c):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    a = int(parts[0])
+    b = int(parts[1])
+    c = int(parts[2])
+    print(triangle_type(a, b, c))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3 4 5'
+output='3'
+
+===== OC-CPP-04 Collatz steps pub=4 compare=tokens
+STMT <p>Start from a positive integer <i>n</i> and repeat this step until <i>n</i> is 1: if <i>n</i> is even, divide it by 2; if it is odd, replace it with 3<i>n</i> + 1. Write a function <code>int collatz_steps(long long n)</code> that returns the number of steps needed. For example, 6 needs 8 steps (6, 3, 10, 5, 16, 8, 4, 2, 1), and 1 needs 0.</p><p>1 &le; <i>n</i> &le; 10<sup>6</sup>. Along the way the value can grow beyond the range of <code>int</code>, which is why the parameter is a <code>long long</code>.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def collatz_steps(n):
+    return 0
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    n = int(parts[0])
+    print(collatz_steps(n))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='6'
+output='8'
+
+===== OC-CPP-05 Largest and smallest pub=3 compare=tokens
+STMT <p>Write a program that reads integers until it reads a 0, then prints the largest and the smallest of the numbers that came before the 0, separated by one space. The 0 only marks the end of the data: it is not one of the numbers, and anything after it is ignored.</p><p>At least one nonzero number comes before the 0. The numbers can be negative and are between &minus;10<sup>9</sup> and 10<sup>9</sup>.</p>
+BODY
+def solve(values):
+    return 0, 0
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    first, second = solve(nums)
+    print(first, second)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='5 3 9 -2 0'
+output='9 -2'
+
+===== OC-CPP-06 Sort three variables pub=4 compare=tokens
+STMT <p>Write a function <code>void sort_three(int&amp; a, int&amp; b, int&amp; c)</code> that rearranges the values of its three arguments so that <code>a</code> &le; <code>b</code> &le; <code>c</code>. The parameters are references, so the function changes the caller's variables. Use comparisons and swaps (<code>swap</code> from the standard library is fine) rather than putting the values in a vector.</p><p>The values can be negative and can repeat.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def sort_three(a, b, c):
+    return a, b, c
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    a = int(parts[0])
+    b = int(parts[1])
+    c = int(parts[2])
+    a, b, c = sort_three(a, b, c)
+    print(a, b, c)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='3 1 2'
+output='1 2 3'
+
+===== OC-CPP-07 Overloaded area pub=2 compare=tokens
+STMT <p>In C++ several functions can share a name as long as their parameter lists differ; this is called overloading. Write two functions named <code>area</code>:</p><ul><li><code>double area(double radius)</code> returns the area of a circle, &pi;<i>r</i>&sup2;;</li><li><code>double area(double width, double height)</code> returns the area of a rectangle.</li></ul><p>Use &pi; with full <code>double</code> precision (for example <code>acos(-1.0)</code>, or 3.14159265358979), not 3.14. The arguments are 0 or positive. The tests print the results with two digits after the decimal point.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def area(radius, height=None):
+    return 0.0
+
+
+SUFFIX
+def _grader_main():
+    parts = [float(part) for part in sys.stdin.read().split()]
+    if len(parts) >= 3:
+        print(f"{area(parts[1], parts[2]):.2f}")
+    else:
+        print(f"{area(parts[1]):.2f}")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='2 1.0'
+output='3.14'
+
+===== OC-CPP-08 Tower of Hanoi pub=3 compare=tokens
+STMT <p>In the Tower of Hanoi puzzle, <i>n</i> disks of different sizes are stacked on one peg, largest at the bottom. The goal is to move the whole stack to another peg, moving one disk at a time and never putting a disk on top of a smaller one; the third peg serves as a helper.</p><p>Write a recursive function <code>void hanoi(int n, int from, int to, int via)</code> that prints the moves of the shortest solution for moving <i>n</i> disks from peg <code>from</code> to peg <code>to</code> using peg <code>via</code>. Print one move per line as two numbers separated by a space: the peg the disk leaves and the peg it goes to. For example, <code>hanoi(2, 1, 3, 2)</code> prints:</p><pre>1 2
+1 3
+2 3</pre><p>The pegs are numbered 1, 2 and 3, and 0 &le; <i>n</i> &le; 10. For <i>n</i> = 0 nothing is printed.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def hanoi(n, start, goal, via):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    parts = sys.stdin.read().split()
+    n = int(parts[0])
+    start = int(parts[1])
+    goal = int(parts[2])
+    via = int(parts[3])
+    hanoi(n, start, goal, via)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 1 3 2'
+output='1 3'
+
+===== OC-CPP-09 Reverse the words pub=2 compare=tokens
+STMT <p>Write a program that reads one line and prints its words in reverse order, separated by single spaces.</p>
+BODY
+def solve(text):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    text = solve(text)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='one two three'
+output='three two one'
+
+===== OC-CPP-10 Compress repeated letters pub=4 compare=tokens
+STMT <p>Write a function <code>string compress(const string&amp; s)</code> that replaces each run of equal consecutive characters in <code>s</code> with the character followed by the length of the run. For example, <code>"aaabccdddd"</code> becomes <code>"a3b1c2d4"</code>: every run gets its number, even a run of one. An empty string gives an empty string.</p><p><code>s</code> contains only letters, and case matters (<code>a</code> and <code>A</code> are different letters). It has at most 1000 characters, so a run can be longer than 9.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def compress(text):
+    return ""
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    text = compress(text)
+    sys.stdout.write(text if text.endswith("\n") else text + "\n")
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='xxyzzz'
+output='x2y1z3'
+
+===== OC-CPP-11 Average of a vector pub=1 compare=tokens
+STMT <p>Write a function <code>double average(const vector&lt;int&gt;&amp; v)</code> that returns the average of the numbers in <code>v</code>, or 0 if <code>v</code> is empty.</p><p>The tests print the result with <code>cout &lt;&lt;</code>, so 2.5 shows as <code>2.5</code> and 3.0 as <code>3</code>.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def average(values):
+    return 0.0
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    print(average(nums))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='1 2 3 4'
+output='2.5'
+
+===== OC-CPP-12 Remove duplicates pub=1 compare=tokens
+STMT <p>Write a function <code>vector&lt;int&gt; remove_duplicates(const vector&lt;int&gt;&amp; v)</code> that returns a new vector with the values of <code>v</code>, keeping only the first occurrence of each value, in the order in which the values first appear. For example, {3, 1, 3, 2, 1} gives {3, 1, 2}.</p><p><code>v</code> has at most 1000 elements and can be empty. Don't sort: the result must keep the original order.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def remove_duplicates(values):
+    return []
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    print(*remove_duplicates(nums))
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='4 2 4 4 7 2'
+output='4 2 7'
+
+===== OC-CPP-13 Word frequencies pub=2 compare=tokens
+STMT <p>Write a function <code>map&lt;string, int&gt; word_count(const string&amp; text)</code> that returns how many times each word appears in <code>text</code>. Words are separated by one or more spaces, and case matters: <code>Ana</code> and <code>ana</code> are different words. An empty text gives an empty map.</p><p>The test program doesn't include <code>&lt;map&gt;</code>, so start your answer with <code>#include &lt;map&gt;</code>, plus any other header you use (such as <code>&lt;sstream&gt;</code>). The tests print every entry of the map in the map's own order, which is increasing order of the keys comparing character codes (so uppercase comes before lowercase).</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+def word_count(text):
+    return {}
+
+
+SUFFIX
+def _grader_main():
+    text = sys.stdin.read().splitlines()
+    text = text[0] if text else ""
+    for word, count in sorted(word_count(text).items()):
+        print(word, count)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='a b a c b a'
+output='a 3\nb 2\nc 1'
+
+===== OC-CPP-14 Bank account class pub=2 compare=tokens
+STMT <p>Write a class <code>Account</code> for a simple bank account that holds a whole number of money units. It has:</p><ul><li>a constructor <code>Account(int initial = 0)</code> that opens the account with balance <code>initial</code> (0 or more);</li><li><code>void deposit(int amount)</code>, which adds <code>amount</code> to the balance and does nothing if <code>amount</code> is 0 or negative;</li><li><code>bool withdraw(int amount)</code>, which subtracts <code>amount</code> and returns <code>true</code> only if <code>amount</code> is positive and not more than the balance; otherwise it changes nothing and returns <code>false</code>;</li><li><code>int balance() const</code>, which returns the current balance.</li></ul><p>Keep the balance in a <code>private</code> member, so the only way to change it is through <code>deposit</code> and <code>withdraw</code>. Balances stay below 10<sup>9</sup>. The tests print <code>bool</code> results as 1 or 0.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+class Account:
+    def __init__(self, balance):
+        self.balance = balance
+
+def drive(data):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    drive(nums)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='100 50'
+output='150'
+
+===== OC-CPP-15 Clock class pub=2 compare=tokens
+STMT <p>Write a class <code>Clock</code> that keeps a time of day on a 24-hour clock. It has:</p><ul><li>a constructor <code>Clock(int hours, int minutes)</code>, with 0 &le; <code>hours</code> &le; 23 and 0 &le; <code>minutes</code> &le; 59;</li><li><code>void add_minutes(int minutes)</code>, which moves the clock forward by <code>minutes</code>, or back if <code>minutes</code> is negative, wrapping past midnight as many times as needed (|<code>minutes</code>| &le; 10<sup>6</sup>);</li><li><code>string str() const</code>, which returns the time as <code>HH:MM</code>, with two digits for each part (for example <code>09:05</code>).</li></ul><p>Hint: storing the time as the number of minutes since midnight makes <code>add_minutes</code> short.</p><p>Imports and the code that reads stdin are already in the editor and cannot be changed. Write your function or functions in the editable area. You can add as many helper functions as you need. The checker runs the language you choose, compares stdout, and enforces the time and memory limits.</p>
+BODY
+class Clock:
+    def __init__(self, hour, minute):
+        self.hour = hour
+        self.minute = minute
+
+def drive(data):
+    pass
+
+
+SUFFIX
+def _grader_main():
+    nums = [int(part) for part in sys.stdin.read().split()]
+    drive(nums)
+
+if __name__ == "__main__":
+    _grader_main()
+
+SAMPLE stdin='9 5'
+output='09:05'
