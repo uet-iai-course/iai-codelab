@@ -13,7 +13,7 @@ const state = {
   catalog: [],
   solved: new Map(),
   profile: null,
-  token: sessionStorage.getItem("vnu_token") || "",
+  token: localStorage.getItem("vnu_token") || sessionStorage.getItem("vnu_token") || "",
   route: { name: "problems" },
   query: "",
   difficulty: "all",
@@ -89,9 +89,90 @@ function tokenAlive(token) {
   }
 }
 
-async function api(body) {
+let refreshTimer = 0;
+let refreshPromise = null;
+let pendingRenew = null;
+
+function tokenExp(token) {
+  try { return parseJwt(token).exp * 1000; }
+  catch (error) { return 0; }
+}
+
+function rememberedLogin() {
+  return localStorage.getItem("vnu_seen") === "1" && localStorage.getItem("vnu_manual_out") !== "1";
+}
+
+function storeToken(token) {
+  state.token = token || "";
+  if (state.token) {
+    localStorage.setItem("vnu_token", state.token);
+    localStorage.setItem("vnu_seen", "1");
+    localStorage.removeItem("vnu_manual_out");
+    sessionStorage.removeItem("vnu_token");
+    scheduleTokenRefresh();
+    return;
+  }
+  localStorage.removeItem("vnu_token");
+  sessionStorage.removeItem("vnu_token");
+  clearTimeout(refreshTimer);
+}
+
+function scheduleTokenRefresh() {
+  clearTimeout(refreshTimer);
+  const exp = tokenExp(state.token);
+  if (!exp) return;
+  const delay = Math.max(10000, exp - Date.now() - 5 * 60 * 1000);
+  refreshTimer = setTimeout(() => { renewToken(); }, delay);
+}
+
+function renewToken() {
+  if (!rememberedLogin()) return Promise.resolve(false);
+  if (!window.google || !google.accounts || !google.accounts.id) return Promise.resolve(false);
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      pendingRenew = null;
+      refreshPromise = null;
+      resolve(Boolean(ok && state.token && tokenAlive(state.token)));
+    };
+    const timer = setTimeout(() => finish(false), 12000);
+    pendingRenew = () => finish(true);
+    try {
+      google.accounts.id.prompt((notification) => {
+        try {
+          const reason = (notification.getDismissedReason && notification.getDismissedReason())
+            || (notification.getSkippedReason && notification.getSkippedReason())
+            || "";
+          if (reason === "credential_returned" || reason === "auto_cancel") return;
+          const ended = (notification.isNotDisplayed && notification.isNotDisplayed())
+            || (notification.isSkippedMoment && notification.isSkippedMoment())
+            || (notification.isDismissedMoment && notification.isDismissedMoment());
+          if (ended) setTimeout(() => finish(false), 500);
+        } catch (error) {
+          finish(false);
+        }
+      });
+    } catch (error) {
+      finish(false);
+    }
+  });
+  return refreshPromise;
+}
+
+async function ensureToken() {
+  if (state.token && tokenAlive(state.token)) return true;
+  await renewToken();
+  return Boolean(state.token && tokenAlive(state.token));
+}
+
+async function api(body, retried) {
   if (!cfg.GAS_URL) throw new Error("Chưa cấu hình GAS_URL trong config.js.");
-  if (!state.token || !tokenAlive(state.token)) {
+  if (!(await ensureToken())) {
+    logout(false);
     throw new Error("Hãy đăng nhập bằng tài khoản @" + (cfg.ALLOWED_DOMAIN || "vnu.edu.vn") + ".");
   }
   const payload = Object.assign({}, body || {}, { idToken: state.token });
@@ -106,6 +187,10 @@ async function api(body) {
   try { data = JSON.parse(text); }
   catch (error) { throw new Error("Máy chủ không trả JSON."); }
   if (!data.ok) {
+    if (data.error === "auth" && !retried) {
+      const renewed = await renewToken();
+      if (renewed && tokenAlive(state.token)) return api(body, true);
+    }
     if (data.error === "auth" || data.error === "domain") logout(false);
     throw new Error(data.message || "Lỗi máy chủ");
   }
@@ -165,10 +250,13 @@ function renderAccount() {
 }
 
 function logout(manual) {
-  state.token = "";
+  if (manual) {
+    localStorage.setItem("vnu_manual_out", "1");
+    if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
+  }
+  storeToken("");
   state.profile = null;
   state.solved = new Map();
-  sessionStorage.removeItem("vnu_token");
   renderAccount();
   if (manual) toast("Đã thoát.");
   render();
@@ -184,10 +272,12 @@ function acceptCredential(response) {
     toast("Chỉ tài khoản @" + domain + " mới được vào hệ thống.");
     return;
   }
-  state.token = response.credential;
-  sessionStorage.setItem("vnu_token", state.token);
+  const renewing = Boolean(pendingRenew);
+  storeToken(response.credential);
   state.profile = { email, name: readableName(payload.name || email), picture: payload.picture || "" };
+  if (pendingRenew) pendingRenew();
   renderAccount();
+  if (renewing && (state.busy || state.editor)) return;
   refreshMe();
 }
 
@@ -196,11 +286,14 @@ function setupAuth() {
   google.accounts.id.initialize({
     client_id: cfg.GOOGLE_CLIENT_ID,
     callback: acceptCredential,
-    auto_select: false,
+    auto_select: true,
     hd: cfg.ALLOWED_DOMAIN || "vnu.edu.vn",
-    cancel_on_tap_outside: true
+    cancel_on_tap_outside: true,
+    itp_support: true
   });
   renderAccount();
+  if (!state.token || !tokenAlive(state.token) || tokenExp(state.token) - Date.now() < 5 * 60 * 1000) renewToken();
+  else scheduleTokenRefresh();
 }
 
 window.startVnuAuth = setupAuth;
@@ -1411,7 +1504,7 @@ function renderGuide() {
     ]),
     el("section", { class: "card" }, [
       el("h2", { text: "Tài khoản" }),
-      el("p", { text: "Đăng nhập Google. Apps Script kiểm tra lại token và chỉ nhận email đúng miền đã cấu hình, mặc định @vnu.edu.vn." }),
+      el("p", { text: "Đăng nhập Google. Apps Script kiểm tra lại token và chỉ nhận email đúng miền đã cấu hình, mặc định @vnu.edu.vn. Phiên được giữ trên trình duyệt này và được làm mới trước khi hết hạn. Nút Thoát mới xóa phiên." }),
       el("h2", { text: "Giới hạn" }),
       el("ul", {}, [
         el("li", { text: "Tối đa 30000 ký tự mã nguồn mỗi lượt." }),
@@ -1443,16 +1536,20 @@ async function render() {
 async function boot() {
   showBanner();
   renderAccount();
+  if (!localStorage.getItem("vnu_token") && sessionStorage.getItem("vnu_token")) {
+    localStorage.setItem("vnu_token", sessionStorage.getItem("vnu_token"));
+    state.token = localStorage.getItem("vnu_token");
+  }
+  if (state.token) localStorage.setItem("vnu_seen", "1");
   if (state.token && !tokenAlive(state.token)) {
-    state.token = "";
-    sessionStorage.removeItem("vnu_token");
+    storeToken("");
   } else if (state.token) {
     try {
       const payload = parseJwt(state.token);
       state.profile = { email: payload.email, name: readableName(payload.name || payload.email), picture: payload.picture || "" };
       renderAccount();
     } catch (error) {
-      state.token = "";
+      storeToken("");
     }
   }
   try {
@@ -1515,6 +1612,30 @@ async function boot() {
   if (!location.hash) location.hash = "#/problems";
   else render();
   startCompilers();
+  window.addEventListener("storage", (event) => {
+    if (event.key !== "vnu_token") return;
+    if (event.newValue && tokenAlive(event.newValue)) {
+      state.token = event.newValue;
+      scheduleTokenRefresh();
+      try {
+        const payload = parseJwt(event.newValue);
+        state.profile = {
+          email: payload.email,
+          name: readableName(payload.name || payload.email),
+          picture: payload.picture || ""
+        };
+      } catch (error) {
+        return;
+      }
+      renderAccount();
+      return;
+    }
+    if (!event.newValue && state.token) logout(false);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (!state.token || !tokenAlive(state.token) || tokenExp(state.token) - Date.now() < 5 * 60 * 1000) renewToken();
+  });
   if (state.token && tokenAlive(state.token) && cfg.GAS_URL) refreshMe();
 }
 
