@@ -482,7 +482,7 @@ function renderProblems() {
   else countBits.push("chưa đăng nhập");
   if (counts.tried) countBits.push(`${counts.tried} đã chạy thử`);
   const view = document.getElementById("view");
-  const list = el("div", { class: "ic-panel" }, [
+  const list = el("div", { id: "problemList", class: "ic-panel" }, [
     el("div", { class: "ig-header" }, [
       el("h2", { text: "Tất cả bài" }),
       el("span", { class: "ig-count", text: countBits.join(" · ") })
@@ -508,13 +508,24 @@ function renderProblems() {
       ]);
     }) : [el("div", { class: "empty", text: "Không có bài khớp bộ lọc." })])
   ]);
+  const pager = problemPager(state.page, pages, rows.length);
+  const search = document.getElementById("problemSearch");
+  if (search && document.activeElement === search) {
+    const currentList = document.getElementById("problemList");
+    const currentPager = document.getElementById("problemPager");
+    if (currentList && currentPager) {
+      currentList.replaceWith(list);
+      currentPager.replaceWith(pager);
+      return;
+    }
+  }
   view.replaceChildren(el("div", { class: "page" }, [
     crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bài tập" }]),
     el("h1", { class: "page-title", text: "Bài tập" }),
     el("p", { class: "lede", text: "Precheck chạy test công khai trên trình duyệt, không giới hạn. Check gửi test công khai lên máy chấm. Submit chạy thêm test ẩn. Số lần mỗi giờ đặt trong Apps Script, mặc định 10 lần Check và 5 lần Submit." }),
     el("div", { class: "ic-panel toolbar" }, [
       el("div", { class: "filters" }, [
-        labeled("Tìm", el("input", { type: "search", value: state.query, placeholder: "Tên bài, mã, thẻ", oninput: (event) => { state.query = event.target.value; state.page = 1; renderProblems(); } })),
+        labeled("Tìm", el("input", { id: "problemSearch", type: "search", value: state.query, placeholder: "Tên bài, mã, thẻ", oninput: (event) => { state.query = event.target.value; state.page = 1; renderProblems(); } })),
         labeled("Độ khó", selectValue(state.difficulty, [["all", "Tất cả"], ["easy", "Dễ"], ["medium", "Trung bình"], ["hard", "Khó"], ["expert", "Rất khó"]], (value) => { state.difficulty = value; state.page = 1; renderProblems(); })),
         labeled("Thẻ", selectValue(state.tag, [["all", "Tất cả"], ...tags.map((tag) => [tag, tag])], (value) => { state.tag = value; state.page = 1; renderProblems(); })),
         labeled("Sắp xếp", selectValue(state.sort, [["id", "Mã bài"], ["difficulty", "Độ khó"], ["points", "Điểm"], ["title", "Tên"]], (value) => { state.sort = value; renderProblems(); })),
@@ -530,14 +541,18 @@ function renderProblems() {
       ])
     ]),
     list,
-    el("div", { class: "pager" }, [
-      el("span", { text: `Trang ${state.page} / ${pages} · ${rows.length} bài` }),
-      el("div", { class: "pager-actions" }, [
-        el("button", { class: "btn", type: "button", text: "Trước", disabled: state.page === 1, onclick: () => { state.page -= 1; renderProblems(); } }),
-        el("button", { class: "btn", type: "button", text: "Sau", disabled: state.page === pages, onclick: () => { state.page += 1; renderProblems(); } })
-      ])
-    ])
+    pager
   ]));
+}
+
+function problemPager(page, pages, count) {
+  return el("div", { id: "problemPager", class: "pager" }, [
+    el("span", { text: `Trang ${page} / ${pages} · ${count} bài` }),
+    el("div", { class: "pager-actions" }, [
+      el("button", { class: "btn", type: "button", text: "Trước", disabled: page === 1, onclick: () => { state.page -= 1; renderProblems(); } }),
+      el("button", { class: "btn", type: "button", text: "Sau", disabled: page === pages, onclick: () => { state.page += 1; renderProblems(); } })
+    ])
+  ]);
 }
 
 function labeled(caption, control) {
