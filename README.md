@@ -86,7 +86,7 @@ Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đ
 2. Điền `GOOGLE_CLIENT_ID` vào `config.js`.
 3. Trong Apps Script, dán các file trong `gas/`, gồm `Setup.gs`. Sao `gas/CauHinh.example.gs` thành `CauHinh.gs`, điền token, chạy `configure()` một lần rồi xóa token khỏi file. `gas/CauHinh.gs` không được commit. Chạy `setupSheets` và xuất bản trang Tổng hợp theo [Sheet Tổng hợp](#sheet-tổng-hợp).
 4. Deploy web app: chạy dưới quyền chủ script, quyền truy cập Anyone, kể cả ẩn danh. Dán URL `/exec` vào `GAS_URL` trong `config.js`.
-5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài, luôn là lần Submit cuối). Hồ sơ và lịch sử được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này. Trang Tổng hợp cho bảng xếp hạng làm theo [Sheet Tổng hợp](#sheet-tổng-hợp).
+5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài, luôn là lần Submit cuối; cột `code` giữ mã nguồn của lần đó). Hồ sơ và lịch sử được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này. Trang Tổng hợp cho bảng xếp hạng làm theo [Sheet Tổng hợp](#sheet-tổng-hợp).
 6. Dựng repo test ẩn và workflow máy chấm theo [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
 
 Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt mà workflow đã dừng được gỡ khỏi trạng thái chờ. Lượt không đối chiếu được với GitHub sau 12 phút thành SYSTEM.
@@ -97,7 +97,7 @@ Precheck dùng Pyodide, Clang WASM và javac WASM đã tải sẵn trong `vendor
 
 Trang Bảng xếp hạng không hỏi Apps Script. Nó đọc một Google Sheet đã xuất bản ra web, nên lần mở sau không chờ script. Sheet đó tên **Tổng hợp**, gồm hai bảng làm bằng công thức của chính Google Sheets:
 
-- **Top 10**: hạng, tên, email, điểm, số bài AC, số lần nộp, thời điểm AC gần nhất. Cách xếp giống mô tả ở mục [Bài tập](#bài-tập).
+- **Top 10**: hạng, tên, email, điểm, số bài AC, số lần nộp, thời điểm AC gần nhất. Cách xếp giống mô tả ở mục [Bài tập](#bài-tập). Công thức chỉ đọc `Solves!A:J`, nên cột `code` không ra trang public.
 - **10 lần Submit gần nhất**: người nộp, email, mã bài, điểm, thời điểm. Không có mã nguồn.
 
 Trang web bỏ cột email. Link xuất bản thì vẫn hiện email, vì đó là nội dung của sheet. Ai có link đều xem được.

@@ -1,7 +1,7 @@
 var HEADERS_ = {
   Users: ["email", "name", "picture", "createdAt", "lastLogin"],
   Submissions: ["id", "email", "problemId", "language", "mode", "verdict", "message", "createdAt", "finishedAt", "publicReport", "compileLog", "source", "score", "runMs", "compileMs", "memoryBytes", "passedCases", "totalCases", "caseScope"],
-  Solves: ["email", "problemId", "points", "attempts", "solvedAt", "score", "bestVerdict", "runMs", "memoryBytes", "updatedAt"]
+  Solves: ["email", "problemId", "points", "attempts", "solvedAt", "score", "bestVerdict", "runMs", "memoryBytes", "updatedAt", "code"]
 };
 var HISTORY_LIMIT_ = 15;
 
@@ -230,11 +230,20 @@ function headerMap_(sheet) {
   return index;
 }
 
+function sheetText_(value) {
+  var text = String(value == null ? "" : value);
+  if (text.length > 50000) text = text.slice(0, 50000);
+  var first = text.charAt(0);
+  if (first === "=" || first === "+" || first === "-" || first === "@") return "'" + text;
+  return text;
+}
+
 function setCells_(sheet, rowNumber, updates) {
   var index = headerMap_(sheet);
   for (var key in updates) {
     if (!index[key]) continue;
-    sheet.getRange(rowNumber, index[key]).setValue(updates[key]);
+    var value = key === "code" ? sheetText_(updates[key]) : updates[key];
+    sheet.getRange(rowNumber, index[key]).setValue(value);
   }
 }
 
@@ -245,9 +254,10 @@ function appendByHeader_(name, values) {
   var row = [];
   for (var i = 0; i < headers.length; i++) {
     var label = String(headers[i] || "");
-    row.push(label && values[label] != null ? values[label] : "");
+    var value = label && values[label] != null ? values[label] : "";
+    row.push(label === "code" ? sheetText_(value) : value);
   }
-  sheet.appendRow(row);
+  sheet.getRange(sheet.getLastRow() + 1, 1, 1, row.length).setValues([row]);
 }
 
 function trimHistory_(email) {
@@ -959,7 +969,8 @@ function handleCallback_(body) {
         score: score,
         verdict: verdict,
         runMs: stats.runMs,
-        memoryBytes: stats.memoryBytes
+        memoryBytes: stats.memoryBytes,
+        source: String(row.source || "")
       });
     }
     trimHistory_(String(row.email || "").toLowerCase());
@@ -1017,6 +1028,7 @@ function recordAttempt_(email, problemId, accepted, stats) {
     memoryBytes: Number(stats.memoryBytes) || 0,
     updatedAt: now
   };
+  if (stats.source) fields.code = String(stats.source);
   for (var i = 0; i < all.length; i++) {
     if (String(all[i].email).toLowerCase() !== email) continue;
     if (String(all[i].problemId) !== problemId) continue;
@@ -1083,6 +1095,8 @@ function ensureSolves_() {
       memoryBytes: Number(source.memoryBytes) || 0,
       updatedAt: String(source.finishedAt || source.createdAt || nowIso_())
     };
+    var code = String(source.source || "");
+    if (code) fields.code = code;
     var found = grouped[name] || [];
     if (!found.length) {
       fields.email = item.email;
@@ -1092,7 +1106,7 @@ function ensureSolves_() {
       continue;
     }
     var current = found[0];
-    var same = Number(current.score) === score && String(current.solvedAt || "") === fields.solvedAt && String(current.bestVerdict || "") === fields.bestVerdict && Number(current.points) === fields.points;
+    var same = Number(current.score) === score && String(current.solvedAt || "") === fields.solvedAt && String(current.bestVerdict || "") === fields.bestVerdict && Number(current.points) === fields.points && (!fields.code || String(current.code || "") === fields.code);
     if (!same) {
       setCells_(sheet, current._row, fields);
       wrote = true;
