@@ -374,7 +374,7 @@ function renderProblems() {
   view.replaceChildren(el("div", { class: "page" }, [
     crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bài tập" }]),
     el("h1", { class: "page-title", text: "Bài tập" }),
-    el("p", { class: "lede", text: "Precheck chạy test công khai trên trình duyệt, không giới hạn. Check gửi test công khai lên máy chấm, tối đa 10 lần mỗi giờ. Submit chạy thêm test ẩn, tối đa 5 lần mỗi giờ." }),
+    el("p", { class: "lede", text: "Precheck chạy test công khai trên trình duyệt, không giới hạn. Check gửi test công khai lên máy chấm. Submit chạy thêm test ẩn. Số lần mỗi giờ đặt trong Apps Script, mặc định 10 lần Check và 5 lần Submit." }),
     el("div", { class: "ic-panel toolbar" }, [
       el("div", { class: "filters" }, [
         labeled("Tìm", el("input", { type: "search", value: state.query, placeholder: "Tên bài, mã, thẻ", oninput: (event) => { state.query = event.target.value; state.page = 1; renderProblems(); } })),
@@ -1153,12 +1153,43 @@ function syncRunButtons() {
     const button = document.getElementById(id);
     if (!button) return;
     button.disabled = !!state.busy;
-    button.title = id === "submitBtn" ? "Test ẩn, tối đa 5 lần mỗi giờ" : "Test công khai trên máy chấm, tối đa 10 lần mỗi giờ";
+    button.title = id === "submitBtn" ? "Test ẩn. Số lần mỗi giờ đặt trong Apps Script." : "Test công khai trên máy chấm. Số lần mỗi giờ đặt trong Apps Script.";
   });
 }
 
 function setBusy(busy) {
   state.busy = busy;
+  syncRunButtons();
+}
+
+let gradingAsk = null;
+
+function askWhileGrading() {
+  if (!state.busy) return Promise.resolve(true);
+  if (gradingAsk) return gradingAsk;
+  gradingAsk = new Promise((resolve) => {
+    const stay = el("button", { class: "btn", type: "button", text: "Ở lại" });
+    const go = el("button", { class: "btn btn-danger", type: "button", text: "Tiếp tục" });
+    const card = el("div", { class: "leave-card", role: "dialog", "aria-modal": "true" }, [
+      el("p", { text: "Đang chấm bài. Bạn có muốn thực hiện hành động này?" }),
+      el("div", { class: "leave-actions" }, [stay, go])
+    ]);
+    const host = el("div", { id: "leaveAsk", class: "leave-ask" }, [card]);
+    const close = (answer) => {
+      host.remove();
+      gradingAsk = null;
+      resolve(answer);
+    };
+    stay.addEventListener("click", () => close(false));
+    go.addEventListener("click", () => close(true));
+    document.body.append(host);
+    go.focus();
+  });
+  return gradingAsk;
+}
+
+function releaseGrading() {
+  state.busy = false;
   syncRunButtons();
 }
 
@@ -1209,11 +1240,33 @@ function resultCells(row, local) {
   ];
 }
 
+function resultCounts(result) {
+  const rows = result.publicReport || [];
+  const visible = rows.filter((row) => !row.hidden);
+  const visiblePassed = visible.filter(rowOk).length;
+  const passed = result.passedCases == null ? visiblePassed : Number(result.passedCases);
+  const total = result.totalCases == null || !Number(result.totalCases)
+    ? visible.length + rows.filter((row) => row.hidden).length
+    : Number(result.totalCases);
+  return {
+    passed: Number.isFinite(passed) ? passed : 0,
+    total: Number.isFinite(total) ? total : 0
+  };
+}
+
+function resultTone(result) {
+  const counts = resultCounts(result);
+  if (result.verdict === "AC" || (counts.total > 0 && counts.passed >= counts.total)) return "pass";
+  if (counts.passed > 0 && counts.total > 0 && counts.passed < counts.total) return "partial";
+  return "fail";
+}
+
 function renderResult(result) {
   const panel = document.getElementById("resultPanel");
   if (!panel) return;
   const rows = result.publicReport || [];
-  const passed = result.verdict === "AC";
+  const tone = resultTone(result);
+  const passed = tone === "pass";
   const local = result.mode === "local";
   const full = questionMark();
   const summary = caseSummary(result);
@@ -1232,12 +1285,17 @@ function renderResult(result) {
       el("tbody", {}, rows.map((row) => el("tr", {}, resultCells(row, local))))
     ]));
   }
-  children.push(el("p", { class: "mark-line", text: passed ? "Passed all tests! ✓" : (result.message || "Your code must pass all tests to earn any marks. Try again.") }));
-  children.push(el("div", {}, [el("span", { class: passed ? "badge correct" : "badge incorrect", text: passed ? "Correct" : "Incorrect" })]));
+  const headline = passed
+    ? "Passed all tests! ✓"
+    : (tone === "partial" ? "Partially correct" : (result.message || "Your code must pass all tests to earn any marks. Try again."));
+  const badgeClass = passed ? "correct" : (tone === "partial" ? "partial" : "incorrect");
+  const badgeText = passed ? "Correct" : (tone === "partial" ? "Partially correct" : "Incorrect");
+  children.push(el("p", { class: "mark-line", text: headline }));
+  children.push(el("div", {}, [el("span", { class: `badge ${badgeClass}`, text: badgeText })]));
   children.push(el("p", { class: "mark-line", text: passed
     ? `Marks for this submission: ${full.toFixed(2)}/${full.toFixed(2)}.`
     : `Marks for this submission: 0.00/${full.toFixed(2)}.` }));
-  panel.replaceChildren(el("div", { class: `cr-result ${passed ? "pass" : "fail"}` }, children));
+  panel.replaceChildren(el("div", { class: `cr-result ${tone}` }, children));
 }
 
 async function renderRank() {
@@ -1337,10 +1395,10 @@ function renderGuide() {
     el("h1", { class: "page-title", text: "Cách chấm" }),
     el("section", { class: "card" }, [
       el("h2", { text: "Precheck, Check và Submit" }),
-      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó, tối đa 10 lần mỗi giờ. Submit chạy test công khai rồi test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang hỏi kết quả mỗi giây cho đến khi máy chấm gọi Apps Script ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất." }),
+      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó. Submit chạy test công khai rồi test ẩn. Số lần mỗi giờ do Apps Script cấu hình, mặc định 10 lần Check và 5 lần Submit. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang hỏi kết quả mỗi giây cho đến khi máy chấm gọi Apps Script ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất. Đang chấm mà chuyển trang hoặc bấm việc khác thì trang hỏi trước khi làm việc đó." }),
       el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết và kết quả lần chạy cuối của từng bài, từng ngôn ngữ nằm trong trình duyệt. Mở lại bài thì hiện kết quả đó, không hỏi Apps Script." }),
       el("p", { text: "Python, C/C++ và Java được khởi động một lần khi mở trang. Precheck khóa đến khi khởi động xong. Check và Submit không cần máy biên dịch trên trình duyệt. Chuyển mục trong khóa không tải lại trang. Kết quả precheck ghi thời gian biên dịch, thời gian chạy và bộ nhớ chương trình." }),
-      el("p", { text: "Đúng hết thì bảng có Expected, Got, Comment và Mark, rồi Passed all tests và Correct. Sai thì bảng có Test và Got, dòng Incorrect. Lần Submit sau ghi đè điểm của bài bằng kết quả lần cuối. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
+      el("p", { text: "Đúng hết thì khung kết quả màu xanh. Đúng một phần thì màu vàng. Sai hoặc lỗi thì màu đỏ. Lần Submit sau ghi đè điểm của bài bằng kết quả lần cuối. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
       el("h2", { text: "Ngôn ngữ" }),
       el("ul", {}, [
         el("li", { text: "Mỗi bài nhận C, C++, Python hoặc Java. Chọn ngôn ngữ cạnh Answer. Máy chấm chạy đúng ngôn ngữ đó, đưa stdin vào và so stdout." }),
@@ -1359,8 +1417,8 @@ function renderGuide() {
         el("li", { text: "Tối đa 30000 ký tự mã nguồn mỗi lượt." }),
         el("li", { text: "Một lượt đang chấm tại một thời điểm." }),
         el("li", { text: "Precheck chạy test công khai trên trình duyệt, không giới hạn số lần." }),
-        el("li", { text: "Check tối đa 10 lần mỗi giờ và chỉ chạy test công khai trên máy chấm." }),
-        el("li", { text: "Submit tối đa 5 lần mỗi giờ và chạy thêm test ẩn." }),
+        el("li", { text: "Check chỉ chạy test công khai trên máy chấm. Số lần mỗi giờ đặt bằng MAX_CHECK_PER_HOUR, mặc định 10." }),
+        el("li", { text: "Submit chạy thêm test ẩn. Số lần mỗi giờ đặt bằng MAX_SUBMIT_PER_HOUR, mặc định 5." }),
         el("li", { text: "Ctrl+Enter là Submit. Ctrl+Shift+Enter là Precheck." })
       ]),
       el("h2", { text: "Vì sao test ẩn khó hơn ví dụ" }),
@@ -1406,7 +1464,54 @@ async function boot() {
     state.catalog = [];
     toast("Chưa tải được problems.json.");
   }
-  window.addEventListener("hashchange", render);
+  let lastHash = location.hash || "#/problems";
+  let hashLock = false;
+  window.addEventListener("hashchange", () => {
+    if (hashLock) {
+      hashLock = false;
+      lastHash = location.hash;
+      render();
+      return;
+    }
+    if (!state.busy) {
+      lastHash = location.hash;
+      render();
+      return;
+    }
+    const next = location.hash;
+    hashLock = true;
+    location.hash = lastHash;
+    askWhileGrading().then((ok) => {
+      if (!ok) return;
+      releaseGrading();
+      hashLock = true;
+      location.hash = next;
+    });
+  });
+  document.addEventListener("click", (event) => {
+    if (!state.busy || event.target.closest("#leaveAsk")) return;
+    const link = event.target.closest("a[href]");
+    const control = event.target.closest("button, select");
+    if (!link && !control) return;
+    event.preventDefault();
+    event.stopPropagation();
+    askWhileGrading().then((ok) => {
+      if (!ok) return;
+      releaseGrading();
+      if (link) {
+        const href = link.getAttribute("href") || "";
+        if (href.startsWith("#")) location.hash = href;
+        else location.assign(link.href);
+        return;
+      }
+      control.click();
+    });
+  }, true);
+  window.addEventListener("beforeunload", (event) => {
+    if (!state.busy) return;
+    event.preventDefault();
+    event.returnValue = "";
+  });
   if (!location.hash) location.hash = "#/problems";
   else render();
   startCompilers();

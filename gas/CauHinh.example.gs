@@ -10,6 +10,10 @@ function configure() {
     JUDGE_SECRET: "chuoi-bi-mat-dai-ngau-nhien",
     GOOGLE_CLIENT_ID: "xxxxx.apps.googleusercontent.com",
     ALLOWED_DOMAIN: "vnu.edu.vn",
-    PROBLEMS_URL: "https://ten-tai-khoan.github.io/ten-repo/problems.json"
+    PROBLEMS_URL: "https://ten-tai-khoan.github.io/ten-repo/problems.json",
+    JUDGE_BACKEND: "github",
+    JUDGE_SERVERS: "https://cham-1.example.com,https://cham-2.example.com",
+    MAX_CHECK_PER_HOUR: "10",
+    MAX_SUBMIT_PER_HOUR: "5"
   });
 }

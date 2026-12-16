@@ -332,6 +332,7 @@ code, kbd, pre, .qtext code, .qtext pre { font-family: var(--gh-mono); font-size
 .result-slot { margin-top: 14px; }
 .cr-result { padding: 12px 14px 14px; border-radius: 2px; }
 .cr-result.pass { background: var(--pass); border: 1px solid var(--pass-edge); }
+.cr-result.partial { background: #fff4d6; border: 1px solid #e6c35c; }
 .cr-result.fail { background: var(--fail); border: 1px solid var(--fail-edge); }
 .cr-result.precheck {
   background: repeating-linear-gradient(180deg, #e7f6d8 0 14px, #f4fbea 14px 28px);
@@ -376,7 +377,28 @@ code, kbd, pre, .qtext code, .qtext pre { font-family: var(--gh-mono); font-size
   font-weight: 700;
 }
 .badge.correct { background: #2e7d32; }
+.badge.partial { background: #b58105; }
 .badge.incorrect { background: #c62828; }
+.leave-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(45, 59, 69, 0.45);
+}
+.leave-card {
+  width: min(440px, 100%);
+  background: #fff;
+  border: 1px solid var(--ic-line);
+  border-radius: 6px;
+  padding: 18px 18px 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+.leave-card p { margin: 0 0 14px; }
+.leave-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .tick { text-align: center; width: 28px; font-weight: 700; }
 .tick.yes { color: #1b7a32; }
 .tick.no { color: #b3261e; }

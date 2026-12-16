@@ -543,7 +543,7 @@ function handleStatus_(user, body) {
   if (String(row.email).toLowerCase() !== user.email) {
     return { ok: false, error: "forbidden", message: "Không xem được lượt nộp của người khác." };
   }
-  if (String(row.verdict) === "QUEUED" && Date.now() - parseTime_(row.createdAt) >= 20000) {
+  if (judgeBackend_() !== "server" && String(row.verdict) === "QUEUED" && Date.now() - parseTime_(row.createdAt) >= 20000) {
     var message = clearMessage_(row, workflowRuns_());
     if (message) {
       withLock_(function () {
@@ -601,11 +601,13 @@ function handleSubmit_(user, body) {
       if (String(all[i].mode) === "submit") recentSubmit++;
       else if (String(all[i].mode) === "precheck") recentPublic++;
     }
-    if (mode === "submit" && recentSubmit >= MAX_SUBMIT_PER_HOUR_) {
-      return { ok: false, error: "rate", message: "Bạn đã hết 5 lần Submit trong một giờ. Hãy thử lại sau." };
+    var submitLimit = hourLimit_("MAX_SUBMIT_PER_HOUR", MAX_SUBMIT_PER_HOUR_);
+    var checkLimit = hourLimit_("MAX_CHECK_PER_HOUR", MAX_PUBLIC_PER_HOUR_);
+    if (mode === "submit" && recentSubmit >= submitLimit) {
+      return { ok: false, error: "rate", message: "Bạn đã hết " + submitLimit + " lần Submit trong một giờ. Hãy thử lại sau." };
     }
-    if (mode === "precheck" && recentPublic >= MAX_PUBLIC_PER_HOUR_) {
-      return { ok: false, error: "rate", message: "Bạn đã hết 10 lần Check trong một giờ. Hãy thử lại sau." };
+    if (mode === "precheck" && recentPublic >= checkLimit) {
+      return { ok: false, error: "rate", message: "Bạn đã hết " + checkLimit + " lần Check trong một giờ. Hãy thử lại sau." };
     }
     var id = Utilities.getUuid();
     var createdAt = nowIso_();
@@ -616,7 +618,7 @@ function handleSubmit_(user, body) {
       language: language,
       mode: mode,
       verdict: "QUEUED",
-      message: "Đang chờ GitHub Actions.",
+      message: judgeBackend_() === "server" ? "Đang chờ máy chấm." : "Đang chờ GitHub Actions.",
       createdAt: createdAt,
       source: source
     });
@@ -732,6 +734,7 @@ function clearQueued_(row, message) {
 }
 
 function releaseQueued_(rows) {
+  if (judgeBackend_() === "server") return;
   var runs = null;
   var loaded = false;
   for (var i = 0; i < rows.length; i++) {
@@ -783,7 +786,74 @@ function githubDetail_(response) {
   return message.replace(/\s+/g, " ").trim();
 }
 
+function hourLimit_(key, fallback) {
+  var raw = String(prop_(key) || "").trim();
+  if (!raw) return fallback;
+  var number = Number(raw);
+  if (!number || number < 1 || number > 10000) return fallback;
+  return Math.floor(number);
+}
+
+function judgeBackend_() {
+  var mode = String(prop_("JUDGE_BACKEND") || "github").toLowerCase();
+  if (mode === "server" || mode === "isolate") return "server";
+  return "github";
+}
+
+function judgeServers_() {
+  var parts = String(prop_("JUDGE_SERVERS") || "").split(/[\s,;]+/);
+  var list = [];
+  for (var i = 0; i < parts.length; i++) {
+    var url = String(parts[i] || "").replace(/\/+$/, "");
+    if (url.indexOf("https://") !== 0 && url.indexOf("http://") !== 0) continue;
+    list.push(url);
+  }
+  return list;
+}
+
+function triggerServer_(fields) {
+  var servers = judgeServers_();
+  if (!servers.length) throw new Error("Chưa cấu hình JUDGE_SERVERS.");
+  var secret = prop_("JUDGE_SECRET");
+  if (!secret) throw new Error("Chưa cấu hình JUDGE_SECRET.");
+  var cursor = Number(prop_("JUDGE_CURSOR") || "0") || 0;
+  if (cursor < 0) cursor = 0;
+  var lastError = "Không gọi được máy chấm.";
+  for (var n = 0; n < servers.length; n++) {
+    var url = servers[(cursor + n) % servers.length];
+    try {
+      var response = UrlFetchApp.fetch(url + "/grade", {
+        method: "post",
+        contentType: "application/json",
+        headers: { Authorization: "Bearer " + secret },
+        payload: JSON.stringify({
+          secret: secret,
+          submission_id: fields.submission_id,
+          problem_id: fields.problem_id,
+          language: fields.language,
+          mode: fields.mode,
+          source_b64: fields.source_b64 || ""
+        }),
+        muteHttpExceptions: true
+      });
+      var code = response.getResponseCode();
+      if (code === 200 || code === 202) {
+        PropertiesService.getScriptProperties().setProperty("JUDGE_CURSOR", String((cursor + n + 1) % servers.length));
+        return;
+      }
+      lastError = "Máy chấm " + url + " trả về mã " + code + ".";
+    } catch (err) {
+      lastError = cleanError_(err);
+    }
+  }
+  throw new Error(lastError);
+}
+
 function trigger_(fields) {
+  if (judgeBackend_() === "server") {
+    triggerServer_(fields);
+    return;
+  }
   var owner = prop_("GH_OWNER");
   var repo = prop_("GH_REPO");
   var token = prop_("GH_TOKEN");
