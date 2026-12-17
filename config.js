@@ -1,6 +1,6 @@
 window.VNU_CONFIG = {
   GAS_URLS: [
-    "https://script.google.com/macros/s/AKfycbyzfyHyp2u795BaZclWyPDHkvL1uD2y9H0r7Gt-A3QgDvkHmls1jbwdPkggUZqnlhNjqg/exec",
+    "https://script.google.com/macros/s/AKfycbxEpwnwmcoQK_VTyQUQGbnsFBjoog8KJ1Rf89y7E6XIZtZJUDkftIBFIIuqidWfV-Ht3A/exec",
     "https://script.google.com/macros/s/AKfycbyn8_gUpBTDm-cj0j2Khmm2eu4sqdVoRQpNZJWlqmlwQy3bzXSvqeDinetKqCw0LKL0/exec"
   ],
   GOOGLE_CLIENT_ID: "192441555458-hkpg0kql28alkq937q0hmvbgriu6shbc.apps.googleusercontent.com",
