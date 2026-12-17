@@ -172,27 +172,69 @@ async function ensureToken() {
   return Boolean(state.token && tokenAlive(state.token));
 }
 
-async function api(body, retried) {
-  if (!cfg.GAS_URL) throw new Error("Chưa cấu hình GAS_URL trong config.js.");
+function gasUrls() {
+  const list = [];
+  const push = (url) => {
+    const value = String(url || "").trim().replace(/\/+$/, "");
+    if (!value || list.indexOf(value) !== -1) return;
+    list.push(value);
+  };
+  const extra = cfg.GAS_URLS;
+  if (Array.isArray(extra)) extra.forEach(push);
+  else push(extra);
+  return list;
+}
+
+function gasReady() {
+  return gasUrls().length > 0;
+}
+
+function gasIndex(list) {
+  const saved = sessionStorage.getItem("vnu_gas");
+  let index = saved == null ? NaN : Number(saved);
+  if (!Number.isInteger(index) || index < 0 || index >= list.length) {
+    index = Math.floor(Math.random() * list.length);
+    sessionStorage.setItem("vnu_gas", String(index));
+  }
+  return index;
+}
+
+async function api(body, retried, switched) {
+  const list = gasUrls();
+  if (!list.length) throw new Error("Chưa cấu hình GAS_URLS trong config.js.");
   if (!(await ensureToken())) {
     logout(false);
     throw new Error("Hãy đăng nhập bằng tài khoản @" + (cfg.ALLOWED_DOMAIN || "vnu.edu.vn") + ".");
   }
   const payload = Object.assign({}, body || {}, { idToken: state.token });
-  const response = await fetch(cfg.GAS_URL, {
-    method: "POST",
-    redirect: "follow",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload)
-  });
-  const text = await response.text();
+  const index = gasIndex(list);
+  const url = list[index];
   let data;
-  try { data = JSON.parse(text); }
-  catch (error) { throw new Error("Máy chủ không trả JSON."); }
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const text = await response.text();
+    try { data = JSON.parse(text); }
+    catch (error) { throw new Error("Máy chủ không trả JSON."); }
+  } catch (error) {
+    if (!switched && list.length > 1) {
+      sessionStorage.setItem("vnu_gas", String((index + 1) % list.length));
+      return api(body, retried, true);
+    }
+    throw error;
+  }
   if (!data.ok) {
     if (data.error === "auth" && !retried) {
       const renewed = await renewToken();
-      if (renewed && tokenAlive(state.token)) return api(body, true);
+      if (renewed && tokenAlive(state.token)) return api(body, true, switched);
+    }
+    if (data.error === "server" && !switched && list.length > 1) {
+      sessionStorage.setItem("vnu_gas", String((index + 1) % list.length));
+      return api(body, retried, true);
     }
     if (data.error === "auth" || data.error === "domain") logout(false);
     throw new Error(data.message || "Lỗi máy chủ");
@@ -339,7 +381,7 @@ function setupAuth() {
 window.startVnuAuth = setupAuth;
 
 async function refreshMe() {
-  if (!state.token || !tokenAlive(state.token) || !cfg.GAS_URL) return;
+  if (!state.token || !tokenAlive(state.token) || !gasReady()) return;
   try {
     const data = await api({ action: "me", idToken: state.token });
     state.profile = { email: data.email, name: readableName(data.name), picture: data.picture || "" };
@@ -358,10 +400,10 @@ async function refreshMe() {
 function showBanner() {
   const host = document.getElementById("banner");
   host.replaceChildren();
-  if (!cfg.GAS_URL || !cfg.GOOGLE_CLIENT_ID) {
+  if (!gasReady() || !cfg.GOOGLE_CLIENT_ID) {
     host.append(el("div", {
       class: "banner",
-      text: "Chưa cấu hình GAS_URL hoặc GOOGLE_CLIENT_ID trong config.js. Precheck vẫn chạy test công khai trên trình duyệt. Check và Submit cần Apps Script và GitHub Actions."
+      text: "Chưa cấu hình GAS_URLS hoặc GOOGLE_CLIENT_ID trong config.js. Precheck vẫn chạy test công khai trên trình duyệt. Check và Submit cần Apps Script và GitHub Actions."
     }));
   }
 }
@@ -855,8 +897,8 @@ function resetTemplate() {
 }
 
 function requireLogin() {
-  if (!cfg.GAS_URL || !cfg.GOOGLE_CLIENT_ID) {
-    toast("Hãy điền GAS_URL và GOOGLE_CLIENT_ID trước.");
+  if (!gasReady() || !cfg.GOOGLE_CLIENT_ID) {
+    toast("Hãy điền GAS_URLS và GOOGLE_CLIENT_ID trước.");
     return false;
   }
   if (!state.token || !tokenAlive(state.token)) {
@@ -1912,7 +1954,7 @@ async function boot() {
     if (document.visibilityState !== "visible") return;
     if (!state.token || !tokenAlive(state.token) || tokenExp(state.token) - Date.now() < 5 * 60 * 1000) renewToken();
   });
-  if (state.token && tokenAlive(state.token) && cfg.GAS_URL) refreshMe();
+  if (state.token && tokenAlive(state.token) && gasReady()) refreshMe();
 }
 
 boot();

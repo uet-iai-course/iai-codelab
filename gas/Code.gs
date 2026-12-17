@@ -4,6 +4,9 @@ var HEADERS_ = {
   Solves: ["email", "problemId", "points", "attempts", "solvedAt", "score", "bestVerdict", "runMs", "memoryBytes", "updatedAt", "code"]
 };
 var HISTORY_LIMIT_ = 15;
+var HEAVY_ = { source: 1, publicReport: 1, compileLog: 1, code: 1 };
+var BOOK_ = null;
+var SHEETS_READY_ = false;
 
 var VERDICTS_ = { AC: 1, WA: 1, TLE: 1, RE: 1, CE: 1, OLE: 1, SYSTEM: 1, QUEUED: 1 };
 var LANGS_ = { c: 1, cpp: 1, python: 1, java: 1 };
@@ -170,13 +173,19 @@ function safePicture_(url) {
 }
 
 function spreadsheet_() {
+  if (BOOK_) return BOOK_;
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty("SHEET_ID");
-  if (id) return SpreadsheetApp.openById(id);
+  if (id) {
+    BOOK_ = SpreadsheetApp.openById(id);
+    return BOOK_;
+  }
   var created = SpreadsheetApp.create("IAI CodeLab Data");
   props.setProperty("SHEET_ID", created.getId());
   ensureSheets_(created);
-  return created;
+  SHEETS_READY_ = true;
+  BOOK_ = created;
+  return BOOK_;
 }
 
 function ensureHeaders_(sheet, headers) {
@@ -215,7 +224,10 @@ function ensureSheets_(book) {
 
 function sheet_(name) {
   var book = spreadsheet_();
-  ensureSheets_(book);
+  if (!SHEETS_READY_) {
+    ensureSheets_(book);
+    SHEETS_READY_ = true;
+  }
   return book.getSheetByName(name);
 }
 
@@ -239,11 +251,37 @@ function sheetText_(value) {
 }
 
 function setCells_(sheet, rowNumber, updates) {
-  var index = headerMap_(sheet);
-  for (var key in updates) {
-    if (!index[key]) continue;
-    var value = key === "code" ? sheetText_(updates[key]) : updates[key];
-    sheet.getRange(rowNumber, index[key]).setValue(value);
+  var width = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, width).getValues()[0];
+  var cols = [];
+  for (var c = 0; c < headers.length; c++) {
+    var label = String(headers[c] || "");
+    if (!label || !Object.prototype.hasOwnProperty.call(updates, label)) continue;
+    cols.push(c);
+  }
+  if (!cols.length) return;
+  var groups = [];
+  var start = cols[0];
+  var prev = cols[0];
+  for (var i = 1; i < cols.length; i++) {
+    if (cols[i] === prev + 1) {
+      prev = cols[i];
+      continue;
+    }
+    groups.push([start, prev]);
+    start = prev = cols[i];
+  }
+  groups.push([start, prev]);
+  for (var g = 0; g < groups.length; g++) {
+    var from = groups[g][0];
+    var to = groups[g][1];
+    var values = [];
+    for (var col = from; col <= to; col++) {
+      var name = String(headers[col] || "");
+      var value = updates[name];
+      values.push(name === "code" ? sheetText_(value) : value);
+    }
+    sheet.getRange(rowNumber, from + 1, 1, values.length).setValues([values]);
   }
 }
 
@@ -262,7 +300,7 @@ function appendByHeader_(name, values) {
 
 function trimHistory_(email) {
   var sheet = sheet_("Submissions");
-  var all = rows_("Submissions");
+  var all = rows_("Submissions", HEAVY_);
   var mine = [];
   for (var i = 0; i < all.length; i++) {
     if (String(all[i].email).toLowerCase() !== email) continue;
@@ -275,28 +313,104 @@ function trimHistory_(email) {
   for (var d = 0; d < doomed.length; d++) sheet.deleteRow(doomed[d]);
 }
 
-function rows_(name) {
-  var values = sheet_(name).getDataRange().getValues();
-  if (!values.length) return [];
-  var header = values[0];
+function rows_(name, omit) {
+  var sheet = sheet_(name);
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var lastRow = sheet.getLastRow();
+  var header = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  if (lastRow < 2) return [];
+  var cols = [];
+  for (var c = 0; c < header.length; c++) {
+    var label = String(header[c] || "");
+    if (!label || (omit && omit[label])) continue;
+    cols.push(c);
+  }
+  if (!cols.length) return [];
+  var blocks = [];
+  var start = cols[0];
+  var prev = cols[0];
+  for (var i = 1; i < cols.length; i++) {
+    if (cols[i] === prev + 1) {
+      prev = cols[i];
+      continue;
+    }
+    blocks.push([start, prev]);
+    start = prev = cols[i];
+  }
+  blocks.push([start, prev]);
+  var packed = [];
+  for (var b = 0; b < blocks.length; b++) {
+    var from = blocks[b][0];
+    var to = blocks[b][1];
+    packed.push({
+      from: from,
+      values: sheet.getRange(2, from + 1, lastRow - 1, to - from + 1).getValues()
+    });
+  }
   var out = [];
-  for (var r = 1; r < values.length; r++) {
-    var item = { _row: r + 1 };
+  for (var r = 0; r < lastRow - 1; r++) {
+    var item = { _row: r + 2 };
     var empty = true;
-    for (var c = 0; c < header.length; c++) {
-      item[header[c]] = values[r][c];
-      if (values[r][c] !== "" && values[r][c] !== null) empty = false;
+    for (var p = 0; p < packed.length; p++) {
+      var block = packed[p];
+      for (var k = 0; k < block.values[r].length; k++) {
+        var name = String(header[block.from + k] || "");
+        if (!name) continue;
+        var value = block.values[r][k];
+        item[name] = value;
+        if (value !== "" && value !== null) empty = false;
+      }
     }
     if (!empty) out.push(item);
   }
   return out;
 }
 
+function cellAt_(sheet, rowNumber, header) {
+  var index = headerMap_(sheet);
+  var col = index[header];
+  if (!col) return "";
+  return sheet.getRange(rowNumber, col).getValue();
+}
+
+function fillHeavy_(row) {
+  if (!row || row._heavy) return row;
+  var sheet = sheet_("Submissions");
+  var names = ["publicReport", "compileLog", "source"];
+  for (var i = 0; i < names.length; i++) row[names[i]] = cellAt_(sheet, row._row, names[i]);
+  row._heavy = true;
+  return row;
+}
+
 function withLock_(fn) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(25000);
+  try {
+    lock.waitLock(25000);
+  } catch (err) {
+    throw new Error("Hệ thống đang bận vì nhiều người nộp cùng lúc. Hãy thử lại sau vài giây.");
+  }
   try {
     return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function reconcileSolves_() {
+  var cache = CacheService.getScriptCache();
+  if (cache.get("solves-reconcile-v1")) return false;
+  try { pointsMap_(); } catch (ignore) {}
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(5000);
+  } catch (err) {
+    return false;
+  }
+  try {
+    if (cache.get("solves-reconcile-v1")) return false;
+    var wrote = ensureSolves_();
+    cache.put("solves-reconcile-v1", "1", 60);
+    return wrote;
   } finally {
     lock.releaseLock();
   }
@@ -325,7 +439,7 @@ function touchUser_(user) {
 }
 
 function expireStale_() {
-  var all = rows_("Submissions");
+  var all = rows_("Submissions", HEAVY_);
   var now = Date.now();
   var target = sheet_("Submissions");
   for (var i = 0; i < all.length; i++) {
@@ -371,16 +485,15 @@ function submitPercent_(row) {
 }
 
 function handleMe_(user) {
-  var wrote = withLock_(function () { return ensureSolves_(); });
-  if (wrote) forgetUser_(user.email);
   var cacheKey = "me-v3-" + user.email;
   var cached = readCache_(cacheKey);
   if (cached) return cached;
+  if (reconcileSolves_()) forgetUser_(user.email);
   var data = withLock_(function () {
     touchUser_(user);
     expireStale_();
     var last = {};
-    var submissions = rows_("Submissions");
+    var submissions = rows_("Submissions", HEAVY_);
     for (var s = 0; s < submissions.length; s++) {
       if (String(submissions[s].email).toLowerCase() !== user.email) continue;
       if (String(submissions[s].mode) !== "submit") continue;
@@ -395,7 +508,7 @@ function handleMe_(user) {
     }
     var solved = [];
     var seen = {};
-    var all = rows_("Solves");
+    var all = rows_("Solves", HEAVY_);
     for (var i = 0; i < all.length; i++) {
       if (String(all[i].email).toLowerCase() !== user.email) continue;
       var id = String(all[i].problemId);
@@ -422,9 +535,10 @@ function handleMe_(user) {
 }
 
 function handleLeaderboard_() {
-  var wrote = withLock_(function () { return ensureSolves_(); });
-  if (wrote) CacheService.getScriptCache().remove("leaderboard-v1");
   var hit = readCache_("leaderboard-v1");
+  if (hit) return hit;
+  if (reconcileSolves_()) CacheService.getScriptCache().remove("leaderboard-v1");
+  hit = readCache_("leaderboard-v1");
   if (hit) return hit;
   var users = {};
   var userRows = rows_("Users");
@@ -435,7 +549,7 @@ function handleLeaderboard_() {
     };
   }
   var board = {};
-  var solves = rows_("Solves");
+  var solves = rows_("Solves", HEAVY_);
   for (var s = 0; s < solves.length; s++) {
     var email = String(solves[s].email).toLowerCase();
     if (!board[email]) board[email] = { email: email, points: 0, solved: 0, attempts: 0, lastAt: "" };
@@ -478,7 +592,7 @@ function handleLeaderboard_() {
 function handleHistory_(user) {
   var cached = readCache_(userCacheKey_("history", user.email));
   if (cached) return cached;
-  var all = rows_("Submissions");
+  var all = rows_("Submissions", HEAVY_);
   var mine = [];
   for (var i = 0; i < all.length; i++) {
     if (String(all[i].email).toLowerCase() !== user.email) continue;
@@ -487,7 +601,9 @@ function handleHistory_(user) {
   mine.sort(function (a, b) {
     return parseTime_(b.createdAt) - parseTime_(a.createdAt);
   });
-  var items = mine.slice(0, HISTORY_LIMIT_).map(function (row) {
+  mine = mine.slice(0, HISTORY_LIMIT_);
+  for (var h = 0; h < mine.length; h++) fillHeavy_(mine[h]);
+  var items = mine.map(function (row) {
     return {
       id: String(row.id),
       problemId: String(row.problemId),
@@ -510,9 +626,11 @@ function handleHistory_(user) {
 }
 
 function submissionById_(id) {
-  var all = rows_("Submissions");
+  var all = rows_("Submissions", HEAVY_);
   for (var i = 0; i < all.length; i++) {
-    if (String(all[i].id) === id) return all[i];
+    if (String(all[i].id) !== id) continue;
+    if (String(all[i].verdict || "") !== "QUEUED") fillHeavy_(all[i]);
+    return all[i];
   }
   return null;
 }
@@ -589,10 +707,13 @@ function handleSubmit_(user, body) {
   if (source.length > 30000) {
     return { ok: false, error: "bad_request", message: "Mã nguồn vượt quá 30000 ký tự." };
   }
-  return withLock_(function () {
+  if (judgeBackend_() !== "server") {
+    try { workflowRuns_(); } catch (ignore) {}
+  }
+  var queued = withLock_(function () {
     touchUser_(user);
     expireStale_();
-    var all = rows_("Submissions");
+    var all = rows_("Submissions", HEAVY_);
     var mine = [];
     for (var q = 0; q < all.length; q++) {
       if (String(all[q].email).toLowerCase() === user.email) mine.push(all[q]);
@@ -633,22 +754,27 @@ function handleSubmit_(user, body) {
       source: source
     });
     trimHistory_(user.email);
-    try {
-      trigger_({
-        submission_id: String(id),
-        problem_id: String(problemId),
-        language: String(language),
-        mode: String(mode),
-        source_b64: sourceB64_(source)
-      });
-    } catch (err) {
-      markSubmission_(id, "SYSTEM", cleanError_(err), "", "");
-      forgetUser_(user.email);
-      return { ok: false, error: "github", message: cleanError_(err) };
-    }
-    forgetUser_(user.email);
-    return { ok: true, submissionId: id, verdict: "QUEUED", message: "Đã gửi máy chấm." };
+    return { ok: true, id: id };
   });
+  if (!queued.ok) return queued;
+  try {
+    trigger_({
+      submission_id: String(queued.id),
+      problem_id: String(problemId),
+      language: String(language),
+      mode: String(mode),
+      source_b64: sourceB64_(source)
+    });
+  } catch (err) {
+    var message = cleanError_(err);
+    try {
+      withLock_(function () { markSubmission_(queued.id, "SYSTEM", message, "", ""); });
+    } catch (ignore) {}
+    forgetUser_(user.email);
+    return { ok: false, error: "github", message: message };
+  }
+  forgetUser_(user.email);
+  return { ok: true, submissionId: queued.id, verdict: "QUEUED", message: "Đã gửi máy chấm." };
 }
 
 function githubFetch_(path) {
@@ -829,6 +955,7 @@ function triggerServer_(fields) {
   var cursor = Number(prop_("JUDGE_CURSOR") || "0") || 0;
   if (cursor < 0) cursor = 0;
   var lastError = "Không gọi được máy chấm.";
+  var allBusy = true;
   for (var n = 0; n < servers.length; n++) {
     var url = servers[(cursor + n) % servers.length];
     try {
@@ -851,11 +978,14 @@ function triggerServer_(fields) {
         PropertiesService.getScriptProperties().setProperty("JUDGE_CURSOR", String((cursor + n + 1) % servers.length));
         return;
       }
-      lastError = "Máy chấm " + url + " trả về mã " + code + ".";
+      allBusy = allBusy && code === 503;
+      lastError = code === 503 ? "Máy chấm đang bận." : "Máy chấm " + url + " trả về mã " + code + ".";
     } catch (err) {
+      allBusy = false;
       lastError = cleanError_(err);
     }
   }
+  if (allBusy) throw new Error("Mọi máy chấm đang bận. Hãy thử lại sau ít phút.");
   throw new Error(lastError);
 }
 
@@ -909,10 +1039,10 @@ function handleSource_(body) {
   if (!/^[A-Za-z0-9-]{8,80}$/.test(id)) {
     return { ok: false, error: "bad_request", message: "Mã lượt nộp không hợp lệ." };
   }
-  var all = rows_("Submissions");
+  var all = rows_("Submissions", HEAVY_);
   for (var i = 0; i < all.length; i++) {
     if (String(all[i].id) !== id) continue;
-    var source = String(all[i].source || "");
+    var source = String(cellAt_(sheet_("Submissions"), all[i]._row, "source") || "");
     if (!source) return { ok: false, error: "not_found", message: "Lượt nộp không có mã nguồn." };
     return { ok: true, source: source };
   }
@@ -935,18 +1065,16 @@ function handleCallback_(body) {
   if (!VERDICTS_[verdict] || verdict === "QUEUED") {
     return { ok: false, error: "bad_request", message: "Verdict không hợp lệ." };
   }
+  try { pointsMap_(); } catch (ignore) {}
   return withLock_(function () {
     var id = String(body.submissionId || "");
-    var all = rows_("Submissions");
+    var all = rows_("Submissions", HEAVY_);
     var row = null;
     for (var i = 0; i < all.length; i++) {
       if (String(all[i].id) === id) row = all[i];
     }
     if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
-    if (String(row.verdict) !== "QUEUED") {
-      if (ensureSolves_()) forgetUser_(String(row.email || ""));
-      return { ok: true, duplicate: true };
-    }
+    if (String(row.verdict) !== "QUEUED") return { ok: true, duplicate: true };
     var report = JSON.stringify(body.publicReport || []);
     if (report.length > 20000) report = report.slice(0, 20000);
     var log = clipText_(body.compileLog || "", 4000);
@@ -963,14 +1091,14 @@ function handleCallback_(body) {
       totalCases: totalCases,
       caseScope: String(body.caseScope || "")
     };
-    markSubmission_(id, verdict, message, report, log, stats);
+    markSubmission_(id, verdict, message, report, log, stats, row._row, row.createdAt);
     if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
       recordAttempt_(String(row.email).toLowerCase(), String(row.problemId), verdict === "AC", {
         score: score,
         verdict: verdict,
         runMs: stats.runMs,
         memoryBytes: stats.memoryBytes,
-        source: String(row.source || "")
+        source: String(cellAt_(sheet_("Submissions"), row._row, "source") || "")
       });
     }
     trimHistory_(String(row.email || "").toLowerCase());
@@ -987,33 +1115,38 @@ function scoreOf_(verdict, report, passed, total) {
   return submitPercent_({ mode: "submit", verdict: verdict, publicReport: report });
 }
 
-function markSubmission_(id, verdict, message, report, log, stats) {
+function markSubmission_(id, verdict, message, report, log, stats, rowNumber, createdAt) {
   stats = stats || {};
-  var all = rows_("Submissions");
-  for (var i = 0; i < all.length; i++) {
-    if (String(all[i].id) !== id) continue;
-    setCells_(sheet_("Submissions"), all[i]._row, {
-      verdict: verdict,
-      message: message,
-      createdAt: all[i].createdAt,
-      finishedAt: nowIso_(),
-      publicReport: report,
-      compileLog: log,
-      score: stats.score == null ? "" : stats.score,
-      runMs: stats.runMs || 0,
-      compileMs: stats.compileMs || 0,
-      memoryBytes: stats.memoryBytes || 0,
-      passedCases: stats.totalCases ? stats.passedCases || 0 : "",
-      totalCases: stats.totalCases || "",
-      caseScope: stats.caseScope || ""
-    });
-    return;
+  if (!rowNumber) {
+    var all = rows_("Submissions", HEAVY_);
+    for (var i = 0; i < all.length; i++) {
+      if (String(all[i].id) !== id) continue;
+      rowNumber = all[i]._row;
+      createdAt = all[i].createdAt;
+      break;
+    }
   }
+  if (!rowNumber) return;
+  setCells_(sheet_("Submissions"), rowNumber, {
+    verdict: verdict,
+    message: message,
+    createdAt: createdAt || "",
+    finishedAt: nowIso_(),
+    publicReport: report,
+    compileLog: log,
+    score: stats.score == null ? "" : stats.score,
+    runMs: stats.runMs || 0,
+    compileMs: stats.compileMs || 0,
+    memoryBytes: stats.memoryBytes || 0,
+    passedCases: stats.totalCases ? stats.passedCases || 0 : "",
+    totalCases: stats.totalCases || "",
+    caseScope: stats.caseScope || ""
+  });
 }
 
 function recordAttempt_(email, problemId, accepted, stats) {
   stats = stats || {};
-  var all = rows_("Solves");
+  var all = rows_("Solves", HEAVY_);
   var full = pointsOf_(problemId);
   var score = accepted ? 100 : Math.max(0, Math.round(Number(stats.score) || 0));
   var now = nowIso_();
@@ -1056,7 +1189,7 @@ function pointsOf_(problemId) {
 function ensureSolves_() {
   var latest = {};
   var counts = {};
-  var submissions = rows_("Submissions");
+  var submissions = rows_("Submissions", HEAVY_);
   for (var s = 0; s < submissions.length; s++) {
     var row = submissions[s];
     if (String(row.mode) !== "submit") continue;
@@ -1095,9 +1228,12 @@ function ensureSolves_() {
       memoryBytes: Number(source.memoryBytes) || 0,
       updatedAt: String(source.finishedAt || source.createdAt || nowIso_())
     };
-    var code = String(source.source || "");
-    if (code) fields.code = code;
     var found = grouped[name] || [];
+    var code = "";
+    if (!found.length || !String(found[0].code || "")) {
+      code = String(cellAt_(sheet_("Submissions"), source._row, "source") || "");
+    }
+    if (code) fields.code = code;
     if (!found.length) {
       fields.email = item.email;
       fields.problemId = item.problemId;
