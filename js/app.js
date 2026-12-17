@@ -394,9 +394,8 @@ async function refreshMe() {
     const data = await api({ action: "me", idToken: state.token });
     state.profile = { email: data.email, name: readableName(data.name), picture: data.picture || "" };
     state.solved = new Map((data.solved || []).map((item) => [item.problemId, item]));
-    try { await loadStanding(); }
-    catch (ignore) { state.standing = null; }
     renderAccount();
+    loadStanding();
     if (state.busy || (state.route && state.route.name === "problem")) {
       if (state.problem) paintProgress(state.problem.id);
       return;
@@ -1688,14 +1687,47 @@ function standingText(row) {
   return `Hạng ${row.place}/${row.total} · ${row.points} điểm · ${row.solved} AC · ${row.attempts} lần nộp · AC gần nhất ${when}`;
 }
 
-async function loadStanding() {
+function standingLoadingCard() {
+  return el("div", { class: "card standing-card" }, [
+    el("h2", { text: "Hạng của bạn" }),
+    el("p", { text: "Đang tải hạng của bạn…" })
+  ]);
+}
+
+function paintStandingSurfaces(failed) {
+  if (!signedIn()) return;
+  const mini = document.querySelector(".standing-mini");
+  if (mini) mini.textContent = standingText(state.standing);
+  const host = document.getElementById("standingHost");
+  if (!host) return;
+  if (state.standing) host.replaceChildren(standingCard(state.standing));
+  else if (failed) host.replaceChildren(el("div", { class: "card empty", text: "Chưa tải được hạng của bạn." }));
+  else host.replaceChildren(standingLoadingCard());
+}
+
+let standingFlight = null;
+
+function loadStanding() {
   if (!signedIn() || !gasReady()) {
     state.standing = null;
-    return null;
+    return Promise.resolve(null);
   }
-  const data = await api({ action: "standing", idToken: state.token });
-  state.standing = data;
-  return data;
+  if (standingFlight) return standingFlight;
+  standingFlight = (async () => {
+    try {
+      const data = await api({ action: "standing", idToken: state.token });
+      if (!signedIn()) return null;
+      state.standing = data;
+      paintStandingSurfaces(false);
+      return data;
+    } catch (ignore) {
+      paintStandingSurfaces(true);
+      return null;
+    } finally {
+      standingFlight = null;
+    }
+  })();
+  return standingFlight;
 }
 
 function standingCard(row) {
@@ -1728,16 +1760,16 @@ async function renderRank() {
     view.replaceChildren(el("div", { class: "page" }, [crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bảng xếp hạng" }]), el("h1", { text: "Bảng xếp hạng" }), el("p", { text: "Đăng nhập bằng tài khoản được cấp để xem bảng." })]));
     return;
   }
+  const gen = state.viewGen;
   view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Đang tải bảng xếp hạng…" })]));
   try {
-    const summary = loadSummary();
-    const mine = loadStanding().catch(() => null);
-    const data = await summary;
-    const standing = await mine;
-    renderAccount();
+    const data = await loadSummary();
+    if (state.viewGen !== gen) return;
     const rows = data.rank;
     const recent = data.recent;
     const podium = rows.slice(0, 3);
+    const host = el("div", { id: "standingHost" });
+    host.append(state.standing ? standingCard(state.standing) : standingLoadingCard());
     view.replaceChildren(el("div", { class: "page" }, [
       crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bảng xếp hạng" }]),
       el("div", { class: "hero" }, [
@@ -1746,7 +1778,7 @@ async function renderRank() {
           el("p", { class: "lede", text: "Điểm là tổng điểm lần Submit cuối của mỗi bài, kể cả bài chưa AC. Cột bài AC đếm số bài có lần Submit cuối đúng hoàn toàn. Xếp theo điểm, rồi số bài AC, số lần nộp ít hơn, và thời điểm AC sớm hơn." })
         ])
       ]),
-      standingCard(standing),
+      host,
       ...(rows.length ? [
         el("div", { class: "podium" }, podium.map((row) => el("article", {}, [
           el("p", { class: "place", text: String(row.place) }),
@@ -1776,7 +1808,9 @@ async function renderRank() {
         ])))
       ])]) : el("div", { class: "card empty", text: "Chưa có lần Submit nào." })
     ]));
+    loadStanding();
   } catch (error) {
+    if (state.viewGen !== gen) return;
     view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Bảng xếp hạng" }), el("p", { text: error.message })]));
   }
 }
