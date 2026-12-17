@@ -1399,14 +1399,7 @@ def statement_html(built):
     if built["blurb"]:
         io += "<p>" + inline(built["blurb"]) + "</p>"
     body = markdown_html(built["statement"]) if built["statement"] else ""
-    credit = (
-        f'<p>Adapted from the Exercism exercise "{esc(built["slug"])}" '
-        f'(https://github.com/exercism/problem-specifications/tree/main/exercises/{esc(built["slug"])}), MIT License. '
-        "Copyright (c) 2014, 2019, 2021 Exercism.</p>"
-    )
-    if built["source"]:
-        credit += "<p>Exercise source note: " + esc(built["source"]) + ".</p>"
-    return io + body + credit
+    return io + body
 
 
 def order_cases(cases):
