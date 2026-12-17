@@ -30,6 +30,7 @@ const state = {
   gradingTitle: "",
   livePanel: null,
   compilersReady: false,
+  standing: null,
   viewGen: 0
 };
 
@@ -322,7 +323,13 @@ function renderAccount() {
       ? el("img", { class: "avatar", src: state.profile.picture, alt: "" })
       : el("span", { class: "avatar-fallback", text: initial });
     box.append(
-      el("div", { class: "who" }, [face, el("span", { text: shownName })]),
+      el("div", { class: "who" }, [
+        face,
+        el("span", { class: "who-text" }, [
+          el("span", { text: shownName }),
+          el("span", { class: "standing-mini", text: standingText(state.standing) })
+        ])
+      ]),
       el("button", { id: "logoutBtn", class: "btn btn-danger", type: "button", text: "Thoát", onclick: () => logout(true) })
     );
   } else {
@@ -338,6 +345,7 @@ function logout(manual) {
   }
   storeToken("");
   state.profile = null;
+  state.standing = null;
   state.solved = new Map();
   renderAccount();
   if (manual) toast("Đã thoát.");
@@ -386,6 +394,8 @@ async function refreshMe() {
     const data = await api({ action: "me", idToken: state.token });
     state.profile = { email: data.email, name: readableName(data.name), picture: data.picture || "" };
     state.solved = new Map((data.solved || []).map((item) => [item.problemId, item]));
+    try { await loadStanding(); }
+    catch (ignore) { state.standing = null; }
     renderAccount();
     if (state.busy || (state.route && state.route.name === "problem")) {
       if (state.problem) paintProgress(state.problem.id);
@@ -1672,6 +1682,46 @@ async function loadSummary() {
   return summaryTables(await response.text());
 }
 
+function standingText(row) {
+  if (!row || !row.place) return "Chưa có hạng";
+  const when = row.lastAt ? formatWhen(row.lastAt) : "chưa AC";
+  return `Hạng ${row.place}/${row.total} · ${row.points} điểm · ${row.solved} AC · ${row.attempts} lần nộp · AC gần nhất ${when}`;
+}
+
+async function loadStanding() {
+  if (!signedIn() || !gasReady()) {
+    state.standing = null;
+    return null;
+  }
+  const data = await api({ action: "standing", idToken: state.token });
+  state.standing = data;
+  return data;
+}
+
+function standingCard(row) {
+  if (!row) return el("div", { class: "card empty", text: "Chưa tải được hạng của bạn." });
+  if (!row.place) {
+    return el("div", { class: "card standing-card" }, [
+      el("h2", { text: "Hạng của bạn" }),
+      el("p", { text: "Chưa có bài Submit nào." })
+    ]);
+  }
+  const cells = [
+    ["Hạng", `${row.place} / ${row.total}`],
+    ["Điểm", String(row.points)],
+    ["Bài AC", String(row.solved)],
+    ["Lần nộp", String(row.attempts)],
+    ["AC gần nhất", row.lastAt ? formatWhen(row.lastAt) : ""]
+  ];
+  return el("div", { class: "card standing-card" }, [
+    el("h2", { text: "Hạng của bạn" }),
+    el("dl", { class: "standing-grid" }, cells.map(([label, value]) => el("div", {}, [
+      el("dt", { text: label }),
+      el("dd", { text: value })
+    ])))
+  ]);
+}
+
 async function renderRank() {
   const view = document.getElementById("view");
   if (!requireLogin()) {
@@ -1680,7 +1730,11 @@ async function renderRank() {
   }
   view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Đang tải bảng xếp hạng…" })]));
   try {
-    const data = await loadSummary();
+    const summary = loadSummary();
+    const mine = loadStanding().catch(() => null);
+    const data = await summary;
+    const standing = await mine;
+    renderAccount();
     const rows = data.rank;
     const recent = data.recent;
     const podium = rows.slice(0, 3);
@@ -1692,6 +1746,7 @@ async function renderRank() {
           el("p", { class: "lede", text: "Điểm là tổng điểm lần Submit cuối của mỗi bài, kể cả bài chưa AC. Cột bài AC đếm số bài có lần Submit cuối đúng hoàn toàn. Xếp theo điểm, rồi số bài AC, số lần nộp ít hơn, và thời điểm AC sớm hơn." })
         ])
       ]),
+      standingCard(standing),
       ...(rows.length ? [
         el("div", { class: "podium" }, podium.map((row) => el("article", {}, [
           el("p", { class: "place", text: String(row.place) }),

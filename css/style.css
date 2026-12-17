@@ -72,7 +72,9 @@ button, input, select { font: inherit; color: inherit; }
 .engine-badge.bad { background: #fde8e8; color: #b3261e; }
 .ic-course-title { font-size: 20px; font-weight: 700; line-height: 1.2; }
 .account { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.who { display: flex; align-items: center; gap: 8px; color: var(--ic-text); font-size: 14px; }
+.who { display: flex; align-items: center; gap: 8px; color: var(--ic-text); font-size: 14px; min-width: 0; }
+.who-text { display: flex; flex-direction: column; min-width: 0; }
+.standing-mini { color: var(--ic-muted); font-size: 12px; line-height: 1.35; }
 .account img, .avatar-fallback {
   width: 32px;
   height: 32px;
@@ -263,6 +265,12 @@ th { background: #F5F5F5; font-weight: 700; }
 }
 .place { margin: 0 0 4px; color: var(--ic-brand); font-weight: 700; font-size: 20px; }
 .section-title { margin: 28px 0 10px; font-size: 20px; }
+.standing-card { margin: 0 0 16px; }
+.standing-card h2 { margin: 0 0 12px; font-size: 18px; }
+.standing-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.standing-grid div { min-width: 0; }
+.standing-grid dt { color: var(--ic-muted); font-size: 12px; font-weight: 700; }
+.standing-grid dd { margin: 4px 0 0; font-size: 16px; font-weight: 700; }
 .pill, .tag, .diff {
   display: inline-block;
   font-size: 12px;
@@ -455,6 +463,7 @@ body.is-gated .skip { display: none; }
   .ic-course-nav a.active { border-bottom-color: var(--ic-brand); border-left-color: transparent; }
   .ic-main { padding: 14px 12px 24px; }
   .hero, .podium { display: block; }
+  .standing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .podium article { margin-bottom: 10px; }
   .CodeMirror { height: 280px; }
   .ic-coursebar { padding: 8px 12px; align-items: flex-start; }

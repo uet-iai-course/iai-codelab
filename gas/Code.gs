@@ -35,6 +35,7 @@ function doPost(e) {
     var user = verifyUser_(body.idToken);
     if (!user.ok) return json_(user);
     if (action === "me") return json_(handleMe_(user));
+    if (action === "standing") return json_(handleStanding_(user));
     if (action === "leaderboard") return json_(handleLeaderboard_());
     if (action === "history") return json_(handleHistory_(user));
     if (action === "status") return json_(handleStatus_(user, body));
@@ -86,7 +87,8 @@ function forgetUser_(email) {
     userCacheKey_("me", email),
     "me-v3-" + String(email || "").toLowerCase(),
     userCacheKey_("history", email),
-    "leaderboard-v1"
+    "leaderboard-v1",
+    "standings-v1"
   ]);
 }
 
@@ -532,6 +534,66 @@ function handleMe_(user) {
   });
   if (data && data.ok) writeCache_(cacheKey, data);
   return data;
+}
+
+function compareStanding_(a, b) {
+  if (b.points !== a.points) return b.points - a.points;
+  if (b.solved !== a.solved) return b.solved - a.solved;
+  if (a.attempts !== b.attempts) return a.attempts - b.attempts;
+  if (a.lastAt < b.lastAt) return -1;
+  if (a.lastAt > b.lastAt) return 1;
+  if (a.email < b.email) return -1;
+  if (a.email > b.email) return 1;
+  return 0;
+}
+
+function standings_() {
+  var cached = readCache_("standings-v1");
+  if (cached && cached.rows) return cached.rows;
+  var board = {};
+  var solves = rows_("Solves", HEAVY_);
+  for (var s = 0; s < solves.length; s++) {
+    var email = String(solves[s].email || "").toLowerCase();
+    if (!email) continue;
+    if (!board[email]) board[email] = { email: email, points: 0, solved: 0, attempts: 0, lastAt: "" };
+    board[email].attempts += Number(solves[s].attempts) || 0;
+    board[email].points += Math.round(Number(solves[s].points) || 0);
+    if (solves[s].solvedAt) {
+      board[email].solved += 1;
+      var at = String(solves[s].solvedAt);
+      if (!board[email].lastAt || at > board[email].lastAt) board[email].lastAt = at;
+    }
+  }
+  var list = [];
+  for (var key in board) {
+    if (!board[key].attempts && !board[key].points && !board[key].solved) continue;
+    list.push(board[key]);
+  }
+  list.sort(compareStanding_);
+  writeCache_("standings-v1", { rows: list });
+  return list;
+}
+
+function handleStanding_(user) {
+  var list = standings_();
+  var email = String(user.email || "").toLowerCase();
+  var place = 0;
+  var row = null;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].email !== email) continue;
+    place = i + 1;
+    row = list[i];
+    break;
+  }
+  return {
+    ok: true,
+    place: place,
+    total: list.length,
+    points: row ? row.points : 0,
+    solved: row ? row.solved : 0,
+    attempts: row ? row.attempts : 0,
+    lastAt: row ? row.lastAt : ""
+  };
 }
 
 function handleLeaderboard_() {
