@@ -64,7 +64,7 @@ Trên repo private, **Settings → Secrets and variables → Actions**:
 | Secret | Giá trị |
 | --- | --- |
 | `JUDGE_SECRET` | Cùng chuỗi với script property `JUDGE_SECRET` của Apps Script |
-| `GAS_CALLBACK_URL` | URL web app Apps Script, kết thúc bằng `/exec`, một địa chỉ trong `GAS_URLS` |
+| `GAS_CALLBACK_URL` | Chỉ workflow GitHub Actions. URL `/exec` của Apps Script. Máy chấm isolate không dùng secret này |
 | `WEB_REPO` | Repo web công khai, dạng `owner/ten-repo`. Workflow clone `problems.json` và `public-tests/` từ đây |
 
 Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đọc secret trong điều kiện `if`, vì GitHub từ chối cả file khi gọi `workflow_dispatch`. `WEB_REPO` là đầu mối duy nhất của đề và test công khai.
@@ -86,7 +86,7 @@ Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đ
 2. Điền `GOOGLE_CLIENT_ID` vào `config.js`.
 3. Trong Apps Script, dán các file trong `gas/`, gồm `Setup.gs`. Sao `gas/CauHinh.example.gs` thành `CauHinh.gs`, điền token, chạy `configure()` một lần rồi xóa token khỏi file. `gas/CauHinh.gs` không được commit. Chạy `setupSheets` và xuất bản trang Tổng hợp theo [Sheet Tổng hợp](#sheet-tổng-hợp).
 4. Deploy web app: chạy dưới quyền chủ script, quyền truy cập Anyone, kể cả ẩn danh. Dán URL `/exec` vào mảng `GAS_URLS` trong `config.js`. Muốn hai project cùng chia tải thì làm theo [Hai Apps Script](#hai-apps-script).
-5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài, luôn là lần Submit cuối; cột `code` giữ mã nguồn của lần đó). Hồ sơ và lịch sử được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này. Trang Tổng hợp cho bảng xếp hạng làm theo [Sheet Tổng hợp](#sheet-tổng-hợp).
+5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`, `GAS_CALLBACK_URL`. `GAS_CALLBACK_URL` là URL `/exec` của chính web app đó. Apps Script gửi kèm khi gọi API chấm. Máy chấm isolate không cần biến này. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài, luôn là lần Submit cuối; cột `code` giữ mã nguồn của lần đó). Hồ sơ và lịch sử được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này. Trang Tổng hợp cho bảng xếp hạng làm theo [Sheet Tổng hợp](#sheet-tổng-hợp).
 6. Dựng repo test ẩn và workflow máy chấm theo [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
 
 Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt mà workflow đã dừng được gỡ khỏi trạng thái chờ. Lượt không đối chiếu được với GitHub sau 12 phút thành SYSTEM.
@@ -105,7 +105,7 @@ Cách gắn:
 2. Deploy web app riêng: chạy dưới quyền chủ script, Anyone kể cả ẩn danh. Lấy URL `/exec`.
 3. Trong `config.js`, thêm URL đó vào mảng `GAS_URLS`, cạnh URL cũ. Tăng `config.js?v=` trong `index.html`, rồi Ctrl+F5.
 
-Máy chấm chỉ cần một `GAS_CALLBACK_URL`. Callback ghi vào sheet, project còn lại đọc cùng sheet nên vẫn thấy điểm. Hai bên cùng sửa một dòng Solves lúc rất sát nhau thì một lần ghi có thể đè lần kia. Điểm vẫn là lần Submit cuối mà script ghi được.
+Mỗi project tự điền script property `GAS_CALLBACK_URL` bằng URL `/exec` của chính project đó. Lúc gọi API chấm, Apps Script gửi URL này. Máy chấm gọi lại đúng project đã nhận bài. Cả hai vẫn ghi cùng một sheet, nên project kia đọc sheet là thấy điểm. Hai bên cùng sửa một dòng Solves lúc rất sát nhau thì một lần ghi có thể đè lần kia. Điểm vẫn là lần Submit cuối mà script ghi được.
 
 ## Sheet Tổng hợp
 

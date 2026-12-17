@@ -1,7 +1,7 @@
 window.VNU_CONFIG = {
   GAS_URLS: [
-    "https://script.google.com/macros/s/AKfycbx0QP93qQkn_CUYXFCe8KwsmNODWW9b95fqjo-kO5RhgetlLJkGAJVv1IIo6xTPbdpv4Q/exec",
-    "https://script.google.com/macros/s/AKfycbw9UQzVdMZI8JMfX3AdP1BMnMjkDME8FzKro39r-Xdj5bfO2_w92ZHOQ2s9hCufL1sUOA/exec"
+    "https://script.google.com/macros/s/AKfycbyzfyHyp2u795BaZclWyPDHkvL1uD2y9H0r7Gt-A3QgDvkHmls1jbwdPkggUZqnlhNjqg/exec",
+    "https://script.google.com/macros/s/AKfycbw8r6Zmov-Iv4TGDNRw1jm0gK-I0RYdBMWKi7bH1-yRv5J3ZKgwp2mtvmAvwKz59Uy9/exec"
   ],
   GOOGLE_CLIENT_ID: "192441555458-hkpg0kql28alkq937q0hmvbgriu6shbc.apps.googleusercontent.com",
   ALLOWED_DOMAIN: "vnu.edu.vn",

@@ -947,11 +947,19 @@ function judgeServers_() {
   return list;
 }
 
+function callbackUrl_() {
+  var url = String(prop_("GAS_CALLBACK_URL") || "").trim().replace(/\/+$/, "");
+  if (url.indexOf("https://script.google.com/macros/") !== 0 || url.slice(-5) !== "/exec") return "";
+  return url;
+}
+
 function triggerServer_(fields) {
   var servers = judgeServers_();
   if (!servers.length) throw new Error("Chưa cấu hình JUDGE_SERVERS.");
   var secret = prop_("JUDGE_SECRET");
   if (!secret) throw new Error("Chưa cấu hình JUDGE_SECRET.");
+  var callback = callbackUrl_();
+  if (!callback) throw new Error("Chưa cấu hình GAS_CALLBACK_URL.");
   var cursor = Number(prop_("JUDGE_CURSOR") || "0") || 0;
   if (cursor < 0) cursor = 0;
   var lastError = "Không gọi được máy chấm.";
@@ -969,7 +977,8 @@ function triggerServer_(fields) {
           problem_id: fields.problem_id,
           language: fields.language,
           mode: fields.mode,
-          source_b64: fields.source_b64 || ""
+          source_b64: fields.source_b64 || "",
+          callback_url: callback
         }),
         muteHttpExceptions: true
       });

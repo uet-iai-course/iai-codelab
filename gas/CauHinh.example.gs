@@ -13,6 +13,7 @@ function configure() {
     PROBLEMS_URL: "https://ten-tai-khoan.github.io/ten-repo/problems.json",
     JUDGE_BACKEND: "github",
     JUDGE_SERVERS: "https://cham-1.example.com,https://cham-2.example.com",
+    GAS_CALLBACK_URL: "https://script.google.com/macros/s/DEPLOY_ID/exec",
     MAX_CHECK_PER_HOUR: "10",
     MAX_SUBMIT_PER_HOUR: "5"
   });
