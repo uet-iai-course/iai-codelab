@@ -6,7 +6,7 @@ Trang luyện và chấm bài cho Python, Java, C và C++. Giao diện nằm nga
 
 ## Bài tập
 
-Có 65 câu, nhập từ bộ CodeRunner XML của OnlineCompiler.io, giấy phép CC BY 4.0. Ghi công nằm trong `NOTICE.md` và ở cuối mỗi đề.
+Có 129 câu. 65 câu nhập từ bộ CodeRunner XML của OnlineCompiler.io, giấy phép CC BY 4.0. 64 câu mã `EX-` chuyển từ [Exercism problem-specifications](https://github.com/exercism/problem-specifications), giấy phép MIT, chỉ những bài một hàm thuần và có test tĩnh. Ghi công nằm trong `NOTICE.md` và ở cuối mỗi đề.
 
 Đề, điểm, độ khó, loại, giới hạn thời gian, ví dụ in trên đề và khung soạn thảo nằm chung trong `problems.json` ở repo của trang web. Mỗi bài có `scaffold` cho Python, C, C++ và Java, gồm phần import khóa, hàm mẫu và đoạn đọc input khóa. Web đọc file này để hiện bài. Apps Script đọc cùng file, qua `PROBLEMS_URL`, để biết điểm khi chấm.
 
@@ -24,10 +24,13 @@ Các nguồn sau không được chép vào ngân hàng:
 
 - CSES và bộ ntanthedev/CSES-Problems-set: lời đề và test chính thức thuộc bản quyền, dù một repo bên thứ ba ghi MIT.
 - ICPC archive: đề là PDF của kỳ thi, không phải bộ test có cấu trúc được phép phân phối lại.
+- LeetCode, HackerRank, NeetCode và các bộ bám theo chúng, gồm `rpgr18/dsa-cli` và `MTrajK/coding-problems`. Giấy phép MIT của repo lời giải không cấp lại đề gốc.
+- `donnemartin/interactive-coding-challenges`: Apache-2.0 của repo không cấp lại phần đề lấy từ HackerRank, CareerCup hoặc sách.
+- Các bài Exercism ghi nguồn Project Euler, và các bài Exercism là chuỗi thao tác trên cấu trúc (danh sách liên kết, hàng đợi vòng, cây, robot) vì test của họ không phải một hàm trả về một kết quả.
 - library-checker-problems: giấy phép Apache 2.0, nhưng test được sinh bằng bộ công cụ của họ, không có file input/output tĩnh để chấm.
 - danielcregg/coderunner-skill: công cụ sinh câu hỏi Moodle XML, không phải kho bài.
 
-Điểm mỗi bài tối đa 100. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng trên web đọc sheet **Tổng hợp** đã xuất bản, tối đa 10 người: tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Cách tạo sheet và dán link nằm ở [Sheet Tổng hợp](#sheet-tổng-hợp).
+Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần nhận đúng tỷ lệ đó. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng trên web đọc sheet **Tổng hợp** đã xuất bản, tối đa 10 người: tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Cách tạo sheet và dán link nằm ở [Sheet Tổng hợp](#sheet-tổng-hợp).
 
 ## GitHub Pages
 

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty spiral",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "trivial spiral",
+    "stdin": "1\n",
+    "testcode": "",
+    "output": "1\n1 1\n",
+    "example": false
+  },
+  {
+    "test": "spiral of size 2",
+    "stdin": "2\n",
+    "testcode": "",
+    "output": "2\n2 1 2\n2 4 3\n",
+    "example": false
+  }
+]

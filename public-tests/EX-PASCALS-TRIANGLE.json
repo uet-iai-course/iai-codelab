@@ -1,0 +1,23 @@
+[
+  {
+    "test": "zero rows",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "single row",
+    "stdin": "1\n",
+    "testcode": "",
+    "output": "1\n1 1\n",
+    "example": false
+  },
+  {
+    "test": "two rows",
+    "stdin": "2\n",
+    "testcode": "",
+    "output": "2\n1 1\n2 1 1\n",
+    "example": false
+  }
+]

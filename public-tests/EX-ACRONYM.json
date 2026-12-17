@@ -1,0 +1,23 @@
+[
+  {
+    "test": "apostrophes",
+    "stdin": "Halley's Comet\n",
+    "testcode": "",
+    "output": "HC\n",
+    "example": true
+  },
+  {
+    "test": "lowercase words",
+    "stdin": "Ruby on Rails\n",
+    "testcode": "",
+    "output": "ROR\n",
+    "example": false
+  },
+  {
+    "test": "punctuation",
+    "stdin": "First In, First Out\n",
+    "testcode": "",
+    "output": "FIFO\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "detects multiple anagrams with different case",
+    "stdin": "nose\n2\nEons\nONES\n",
+    "testcode": "",
+    "output": "Eons\nONES\n",
+    "example": true
+  },
+  {
+    "test": "handles case of greek letters",
+    "stdin": "ΑΒΓ\n4\nΒΓΑ\nΒΓΔ\nγβα\nαβγ\n",
+    "testcode": "",
+    "output": "ΒΓΑ\nγβα\n",
+    "example": false
+  },
+  {
+    "test": "words other than themselves can be anagrams",
+    "stdin": "LISTEN\n3\nListen\nSilent\nLISTEN\n",
+    "testcode": "",
+    "output": "Silent\n",
+    "example": false
+  }
+]

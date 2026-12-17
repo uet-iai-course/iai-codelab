@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty strands",
+    "stdin": "\n\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "single letter different strands",
+    "stdin": "G\nT\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  },
+  {
+    "test": "single letter identical strands",
+    "stdin": "A\nA\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": false
+  }
+]

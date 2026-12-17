@@ -1,0 +1,23 @@
+[
+  {
+    "test": "find first prime",
+    "stdin": "2\n",
+    "testcode": "",
+    "output": "2\n",
+    "example": true
+  },
+  {
+    "test": "find primes up to 10",
+    "stdin": "10\n",
+    "testcode": "",
+    "output": "2 3 5 7\n",
+    "example": false
+  },
+  {
+    "test": "limit is prime",
+    "stdin": "13\n",
+    "testcode": "",
+    "output": "2 3 5 7 11 13\n",
+    "example": false
+  }
+]

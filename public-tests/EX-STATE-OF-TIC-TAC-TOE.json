@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Finished game where O won via bottom row victory",
+    "stdin": "3\nXOX\n XX\nOOO\n",
+    "testcode": "",
+    "output": "win\n",
+    "example": true
+  },
+  {
+    "test": "Finished game where O won via falling diagonal victory",
+    "stdin": "3\nOXX\nOOX\nX O\n",
+    "testcode": "",
+    "output": "win\n",
+    "example": false
+  },
+  {
+    "test": "Finished game where O won via left column victory",
+    "stdin": "3\nOXX\nOX \nO  \n",
+    "testcode": "",
+    "output": "win\n",
+    "example": false
+  }
+]

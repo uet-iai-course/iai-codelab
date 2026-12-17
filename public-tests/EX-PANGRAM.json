@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty sentence",
+    "stdin": "\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": true
+  },
+  {
+    "test": "perfect lower case",
+    "stdin": "abcdefghijklmnopqrstuvwxyz\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": false
+  },
+  {
+    "test": "missing the letter 'h'",
+    "stdin": "five boxing wizards jump quickly at it\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": false
+  }
+]

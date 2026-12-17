@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty list",
+    "stdin": "2\n0\n10\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "single bit one to decimal",
+    "stdin": "2\n1\n1\n10\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  },
+  {
+    "test": "single zero",
+    "stdin": "10\n1\n0\n2\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": false
+  }
+]

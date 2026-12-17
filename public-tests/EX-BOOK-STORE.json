@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Empty basket",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "Only a single book",
+    "stdin": "1\n1\n",
+    "testcode": "",
+    "output": "800\n",
+    "example": false
+  },
+  {
+    "test": "Two different books",
+    "stdin": "2\n1 2\n",
+    "testcode": "",
+    "output": "1520\n",
+    "example": false
+  }
+]

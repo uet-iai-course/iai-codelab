@@ -1,0 +1,23 @@
+[
+  {
+    "test": "year divisible by 4 and 5 is still a leap year",
+    "stdin": "1960\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": true
+  },
+  {
+    "test": "year divisible by 4, not divisible by 100 in leap year",
+    "stdin": "1996\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": false
+  },
+  {
+    "test": "year divisible by 400 but not by 125 is still a leap year",
+    "stdin": "2400\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": false
+  }
+]

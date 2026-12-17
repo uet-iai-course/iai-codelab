@@ -1,0 +1,23 @@
+[
+  {
+    "test": "single hand always wins",
+    "stdin": "1\n4S 5S 7H 8D JC\n",
+    "testcode": "",
+    "output": "4S 5S 7H 8D JC\n",
+    "example": true
+  },
+  {
+    "test": "a straight beats three of a kind",
+    "stdin": "2\n4S 5H 4C 8D 4H\n3S 4D 2S 6D 5C\n",
+    "testcode": "",
+    "output": "3S 4D 2S 6D 5C\n",
+    "example": false
+  },
+  {
+    "test": "aces can start a straight (A 2 3 4 5)",
+    "stdin": "2\n4S 5H 4C 8D 4H\n4D AH 3S 2D 5C\n",
+    "testcode": "",
+    "output": "4D AH 3S 2D 5C\n",
+    "example": false
+  }
+]

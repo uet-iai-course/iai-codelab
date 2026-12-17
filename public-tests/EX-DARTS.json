@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Exactly on center",
+    "stdin": "0\n0\n",
+    "testcode": "",
+    "output": "10\n",
+    "example": true
+  },
+  {
+    "test": "Just within the outer circle",
+    "stdin": "-7\n7\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  },
+  {
+    "test": "Missed target",
+    "stdin": "-9\n9\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": false
+  }
+]

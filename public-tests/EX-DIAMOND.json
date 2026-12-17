@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Degenerate case with a single 'A' row",
+    "stdin": "A\n",
+    "testcode": "",
+    "output": "1\n|A\n",
+    "example": true
+  },
+  {
+    "test": "Degenerate case with no row containing 3 distinct groups of spaces",
+    "stdin": "B\n",
+    "testcode": "",
+    "output": "3\n| A \n|B B\n| A \n",
+    "example": false
+  },
+  {
+    "test": "Smallest non-degenerate case with odd diamond side length",
+    "stdin": "C\n",
+    "testcode": "",
+    "output": "5\n|  A  \n| B B \n|C   C\n| B B \n|  A  \n",
+    "example": false
+  }
+]

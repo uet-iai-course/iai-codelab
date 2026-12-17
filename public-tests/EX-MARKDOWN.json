@@ -1,0 +1,23 @@
+[
+  {
+    "test": "with h1 header level",
+    "stdin": "1\n# This will be an h1\n",
+    "testcode": "",
+    "output": "<h1>This will be an h1</h1>\n",
+    "example": true
+  },
+  {
+    "test": "with h2 header level",
+    "stdin": "1\n## This will be an h2\n",
+    "testcode": "",
+    "output": "<h2>This will be an h2</h2>\n",
+    "example": false
+  },
+  {
+    "test": "with h3 header level",
+    "stdin": "1\n### This will be an h3\n",
+    "testcode": "",
+    "output": "<h3>This will be an h3</h3>\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty input",
+    "stdin": "\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "lowercase letter",
+    "stdin": "a\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  },
+  {
+    "test": "uppercase letter",
+    "stdin": "A\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  }
+]

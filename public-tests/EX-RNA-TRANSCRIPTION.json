@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Empty RNA sequence",
+    "stdin": "\n",
+    "testcode": "",
+    "output": "1\n|\n",
+    "example": true
+  },
+  {
+    "test": "RNA complement of adenine is uracil",
+    "stdin": "A\n",
+    "testcode": "",
+    "output": "1\n|U\n",
+    "example": false
+  },
+  {
+    "test": "RNA complement of cytosine is guanine",
+    "stdin": "C\n",
+    "testcode": "",
+    "output": "1\n|G\n",
+    "example": false
+  }
+]

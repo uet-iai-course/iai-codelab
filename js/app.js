@@ -1882,7 +1882,7 @@ function renderGuide() {
         el("li", { text: "Java 21, public class Main. Hàm viết trong lớp này. Bài lớp học viên viết thêm lớp trong vùng trắng." })
       ]),
       el("h2", { text: "Điểm và bảng xếp hạng" }),
-      el("p", { text: "Mỗi bài có một dòng trong Solves cho mỗi tài khoản. Mọi lần Submit đều ghi đè dòng đó bằng kết quả lần cuối, kể cả khi điểm dưới 100. Bảng xếp hạng cộng điểm của lần Submit cuối trên mọi bài đã nộp, và đếm số bài có lần cuối đúng hoàn toàn." }),
+      el("p", { text: "Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần nhận đúng tỷ lệ điểm của bài. Mỗi bài có một dòng trong Solves cho mỗi tài khoản. Mọi lần Submit đều ghi đè dòng đó bằng kết quả lần cuối, kể cả khi chưa đúng hết. Bảng xếp hạng cộng điểm của lần Submit cuối trên mọi bài đã nộp, và đếm số bài có lần cuối đúng hoàn toàn." }),
       el("p", { text: "Trong danh sách bài, xám là đã chạy thử test công khai trên máy này. Đỏ là lần Submit cuối dưới 50%. Vàng là từ 50% đến dưới 100%. Xanh là lần Submit cuối đúng hoàn toàn. Màu lấy từ lần Submit cuối của tài khoản đang đăng nhập." })
     ]),
     el("section", { class: "card" }, [
@@ -1944,7 +1944,7 @@ async function boot() {
     }
   }
   try {
-    const problemRes = await fetch("problems.json");
+    const problemRes = await fetch("problems.json?v=ex2");
     if (!problemRes.ok) throw new Error("Thiếu problems.json");
     const data = await problemRes.json();
     state.catalog = data.problems || [];

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "horse",
+    "stdin": "8\n8\n",
+    "testcode": "",
+    "output": "2\n|I know an old lady who swallowed a horse.\n|She's dead, of course!\n",
+    "example": true
+  },
+  {
+    "test": "fly",
+    "stdin": "1\n1\n",
+    "testcode": "",
+    "output": "2\n|I know an old lady who swallowed a fly.\n|I don't know why she swallowed the fly. Perhaps she'll die.\n",
+    "example": false
+  },
+  {
+    "test": "spider",
+    "stdin": "2\n2\n",
+    "testcode": "",
+    "output": "4\n|I know an old lady who swallowed a spider.\n|It wriggled and jiggled and tickled inside her.\n|She swallowed the spider to catch the fly.\n|I don't know why she swallowed the fly. Perhaps she'll die.\n",
+    "example": false
+  }
+]

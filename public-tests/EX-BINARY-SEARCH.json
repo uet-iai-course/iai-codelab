@@ -1,0 +1,23 @@
+[
+  {
+    "test": "finds a value in an array with one element",
+    "stdin": "1\n6\n6\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "finds a value at the beginning of an array",
+    "stdin": "7\n1 3 4 6 8 9 11\n1\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": false
+  },
+  {
+    "test": "finds a value in the middle of an array",
+    "stdin": "7\n1 3 4 6 8 9 11\n6\n",
+    "testcode": "",
+    "output": "3\n",
+    "example": false
+  }
+]

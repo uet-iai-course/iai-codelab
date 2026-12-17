@@ -1,0 +1,23 @@
+[
+  {
+    "test": "no rows",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "no columns",
+    "stdin": "1\n\n",
+    "testcode": "",
+    "output": "1\n|\n",
+    "example": false
+  },
+  {
+    "test": "multiple adjacent flowers",
+    "stdin": "1\n ** \n",
+    "testcode": "",
+    "output": "1\n|1**1\n",
+    "example": false
+  }
+]

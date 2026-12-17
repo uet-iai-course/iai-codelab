@@ -1,0 +1,23 @@
+[
+  {
+    "test": "just a number",
+    "stdin": "What is 5?\n",
+    "testcode": "",
+    "output": "5\n",
+    "example": true
+  },
+  {
+    "test": "just a zero",
+    "stdin": "What is 0?\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": false
+  },
+  {
+    "test": "just a negative number",
+    "stdin": "What is -123?\n",
+    "testcode": "",
+    "output": "-123\n",
+    "example": false
+  }
+]

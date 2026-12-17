@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty string",
+    "stdin": "\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": true
+  },
+  {
+    "test": "paired square brackets",
+    "stdin": "[]\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": false
+  },
+  {
+    "test": "paired with whitespace",
+    "stdin": "{ }\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": false
+  }
+]

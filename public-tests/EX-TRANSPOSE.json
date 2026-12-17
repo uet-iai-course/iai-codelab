@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty string",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "two characters in a column",
+    "stdin": "2\nA\n1\n",
+    "testcode": "",
+    "output": "1\n|A1\n",
+    "example": false
+  },
+  {
+    "test": "two characters in a row",
+    "stdin": "1\nA1\n",
+    "testcode": "",
+    "output": "2\n|A\n|1\n",
+    "example": false
+  }
+]

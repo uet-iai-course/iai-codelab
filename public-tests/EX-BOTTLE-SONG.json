@@ -1,0 +1,23 @@
+[
+  {
+    "test": "verse with 1 bottle",
+    "stdin": "1\n1\n",
+    "testcode": "",
+    "output": "4\n|One green bottle hanging on the wall,\n|One green bottle hanging on the wall,\n|And if one green bottle should accidentally fall,\n|There'll be no green bottles hanging on the wall.\n",
+    "example": true
+  },
+  {
+    "test": "verse with 2 bottles",
+    "stdin": "2\n1\n",
+    "testcode": "",
+    "output": "4\n|Two green bottles hanging on the wall,\n|Two green bottles hanging on the wall,\n|And if one green bottle should accidentally fall,\n|There'll be one green bottle hanging on the wall.\n",
+    "example": false
+  },
+  {
+    "test": "first generic verse",
+    "stdin": "10\n1\n",
+    "testcode": "",
+    "output": "4\n|Ten green bottles hanging on the wall,\n|Ten green bottles hanging on the wall,\n|And if one green bottle should accidentally fall,\n|There'll be nine green bottles hanging on the wall.\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "No ones",
+    "stdin": "5\n4 3 6 5 5\nones\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "Ones",
+    "stdin": "5\n1 1 1 3 5\nones\n",
+    "testcode": "",
+    "output": "3\n",
+    "example": false
+  },
+  {
+    "test": "Ones, out of order",
+    "stdin": "5\n3 1 1 5 1\nones\n",
+    "testcode": "",
+    "output": "3\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "one piece",
+    "stdin": "1\nnail\n",
+    "testcode": "",
+    "output": "And all for the want of a nail.\n",
+    "example": true
+  },
+  {
+    "test": "two pieces",
+    "stdin": "2\nnail\nshoe\n",
+    "testcode": "",
+    "output": "For want of a nail the shoe was lost.\nAnd all for the want of a nail.\n",
+    "example": false
+  },
+  {
+    "test": "three pieces",
+    "stdin": "3\nnail\nshoe\nhorse\n",
+    "testcode": "",
+    "output": "For want of a nail the shoe was lost.\nFor want of a shoe the horse was lost.\nAnd all for the want of a nail.\n",
+    "example": false
+  }
+]

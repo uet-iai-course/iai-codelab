@@ -1,0 +1,23 @@
+[
+  {
+    "test": "last Monday in a month with five Mondays",
+    "stdin": "2013\n4\nlast\nMonday\n",
+    "testcode": "",
+    "output": "2013-04-29\n",
+    "example": true
+  },
+  {
+    "test": "last Monday in a month with four Mondays",
+    "stdin": "2013\n3\nlast\nMonday\n",
+    "testcode": "",
+    "output": "2013-03-25\n",
+    "example": false
+  },
+  {
+    "test": "last Sunday in a month with five Sundays",
+    "stdin": "2013\n3\nlast\nSunday\n",
+    "testcode": "",
+    "output": "2013-03-31\n",
+    "example": false
+  }
+]

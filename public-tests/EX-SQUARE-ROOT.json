@@ -1,0 +1,23 @@
+[
+  {
+    "test": "root of 1",
+    "stdin": "1\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": true
+  },
+  {
+    "test": "root of 4",
+    "stdin": "4\n",
+    "testcode": "",
+    "output": "2\n",
+    "example": false
+  },
+  {
+    "test": "root of 25",
+    "stdin": "25\n",
+    "testcode": "",
+    "output": "5\n",
+    "example": false
+  }
+]

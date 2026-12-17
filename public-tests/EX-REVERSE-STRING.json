@@ -1,0 +1,23 @@
+[
+  {
+    "test": "an empty string",
+    "stdin": "\n",
+    "testcode": "",
+    "output": "1\n|\n",
+    "example": true
+  },
+  {
+    "test": "wide characters",
+    "stdin": "子猫\n",
+    "testcode": "",
+    "output": "1\n|猫子\n",
+    "example": false
+  },
+  {
+    "test": "a capitalized word",
+    "stdin": "Ramen\n",
+    "testcode": "",
+    "output": "1\n|nemaR\n",
+    "example": false
+  }
+]

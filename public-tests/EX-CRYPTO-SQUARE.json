@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty plaintext results in an empty ciphertext",
+    "stdin": "\n",
+    "testcode": "",
+    "output": "1\n|\n",
+    "example": true
+  },
+  {
+    "test": "Lowercase",
+    "stdin": "A\n",
+    "testcode": "",
+    "output": "1\n|a\n",
+    "example": false
+  },
+  {
+    "test": "Remove spaces",
+    "stdin": "  b \n",
+    "testcode": "",
+    "output": "1\n|b\n",
+    "example": false
+  }
+]

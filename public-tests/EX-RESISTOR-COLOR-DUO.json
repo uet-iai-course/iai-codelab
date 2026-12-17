@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Blue and grey",
+    "stdin": "2\nblue\ngrey\n",
+    "testcode": "",
+    "output": "68\n",
+    "example": true
+  },
+  {
+    "test": "White and red",
+    "stdin": "2\nwhite\nred\n",
+    "testcode": "",
+    "output": "92\n",
+    "example": false
+  },
+  {
+    "test": "Black and brown, one-digit",
+    "stdin": "2\nblack\nbrown\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  }
+]

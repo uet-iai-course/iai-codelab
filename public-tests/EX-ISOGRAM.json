@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty string",
+    "stdin": "\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": true
+  },
+  {
+    "test": "word with one duplicated character from the end of the alphabet",
+    "stdin": "zzyzx\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": false
+  },
+  {
+    "test": "isogram with only lower case characters",
+    "stdin": "isogram\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": false
+  }
+]

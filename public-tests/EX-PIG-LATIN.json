@@ -1,0 +1,23 @@
+[
+  {
+    "test": "y as second letter in two letter word",
+    "stdin": "my\n",
+    "testcode": "",
+    "output": "ymay\n",
+    "example": true
+  },
+  {
+    "test": "word beginning with e",
+    "stdin": "ear\n",
+    "testcode": "",
+    "output": "earay\n",
+    "example": false
+  },
+  {
+    "test": "word beginning with p",
+    "stdin": "pig\n",
+    "testcode": "",
+    "output": "igpay\n",
+    "example": false
+  }
+]

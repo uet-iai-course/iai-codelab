@@ -1,0 +1,23 @@
+[
+  {
+    "test": "2M before the second month of this year translates to the first workday of the s",
+    "stdin": "2007-01-02T14:15:00\n2M\n",
+    "testcode": "",
+    "output": "2007-02-01T08:00:00\n",
+    "example": true
+  },
+  {
+    "test": "4M in the eleventh month translates to the first workday of the fourth month of ",
+    "stdin": "2019-11-18T15:15:00\n4M\n",
+    "testcode": "",
+    "output": "2020-04-01T08:00:00\n",
+    "example": false
+  },
+  {
+    "test": "Q1 in the first quarter translates to the last workday of the first quarter of t",
+    "stdin": "2003-01-01T10:45:00\nQ1\n",
+    "testcode": "",
+    "output": "2003-03-31T08:00:00\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Recognizes 0",
+    "stdin": "4\n _ \n| |\n|_|\n   \n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "Recognizes 1",
+    "stdin": "4\n   \n  |\n  |\n   \n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  },
+  {
+    "test": "Recognizes 2",
+    "stdin": "4\n _ \n _|\n|_ \n   \n",
+    "testcode": "",
+    "output": "2\n",
+    "example": false
+  }
+]

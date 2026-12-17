@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Serine RNA sequence 1",
+    "stdin": "UCU\n",
+    "testcode": "",
+    "output": "Serine\n",
+    "example": true
+  },
+  {
+    "test": "Serine RNA sequence 2",
+    "stdin": "UCC\n",
+    "testcode": "",
+    "output": "Serine\n",
+    "example": false
+  },
+  {
+    "test": "Serine RNA sequence 3",
+    "stdin": "UCA\n",
+    "testcode": "",
+    "output": "Serine\n",
+    "example": false
+  }
+]

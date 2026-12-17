@@ -1,0 +1,23 @@
+[
+  {
+    "test": "a simple valid SIN that becomes invalid if reversed",
+    "stdin": "59\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": true
+  },
+  {
+    "test": "a single zero is invalid",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": false
+  },
+  {
+    "test": "single digit strings can not be valid",
+    "stdin": "1\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": false
+  }
+]

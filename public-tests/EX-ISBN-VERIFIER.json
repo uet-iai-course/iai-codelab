@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty ISBN",
+    "stdin": "\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": true
+  },
+  {
+    "test": "too short ISBN",
+    "stdin": "00\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": false
+  },
+  {
+    "test": "ISBN without check digit and dashes",
+    "stdin": "359821507\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": false
+  }
+]

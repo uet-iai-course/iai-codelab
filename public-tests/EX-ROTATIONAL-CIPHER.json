@@ -1,0 +1,23 @@
+[
+  {
+    "test": "rotate a by 0, same output as input",
+    "stdin": "a\n0\n",
+    "testcode": "",
+    "output": "a\n",
+    "example": true
+  },
+  {
+    "test": "rotate a by 1",
+    "stdin": "a\n1\n",
+    "testcode": "",
+    "output": "b\n",
+    "example": false
+  },
+  {
+    "test": "rotate a by 26, same output as input",
+    "stdin": "a\n26\n",
+    "testcode": "",
+    "output": "a\n",
+    "example": false
+  }
+]

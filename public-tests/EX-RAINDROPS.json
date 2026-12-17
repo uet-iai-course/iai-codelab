@@ -1,0 +1,23 @@
+[
+  {
+    "test": "2 to the power 3 does not make a raindrop sound as 3 is the exponent not the bas",
+    "stdin": "8\n",
+    "testcode": "",
+    "output": "8\n",
+    "example": true
+  },
+  {
+    "test": "the sound for 1 is 1",
+    "stdin": "1\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  },
+  {
+    "test": "the sound for 52 is 52",
+    "stdin": "52\n",
+    "testcode": "",
+    "output": "52\n",
+    "example": false
+  }
+]

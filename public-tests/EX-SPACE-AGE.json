@@ -1,0 +1,23 @@
+[
+  {
+    "test": "age on Venus",
+    "stdin": "Venus\n189839836\n",
+    "testcode": "",
+    "output": "9.78\n",
+    "example": true
+  },
+  {
+    "test": "age on Mars",
+    "stdin": "Mars\n2129871239\n",
+    "testcode": "",
+    "output": "35.88\n",
+    "example": false
+  },
+  {
+    "test": "age on Earth",
+    "stdin": "Earth\n1000000000\n",
+    "testcode": "",
+    "output": "31.69\n",
+    "example": false
+  }
+]

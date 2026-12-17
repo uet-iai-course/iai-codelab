@@ -1,0 +1,23 @@
+[
+  {
+    "test": "zero steps for one",
+    "stdin": "1\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "divide if even",
+    "stdin": "16\n",
+    "testcode": "",
+    "output": "4\n",
+    "example": false
+  },
+  {
+    "test": "even and odd steps",
+    "stdin": "12\n",
+    "testcode": "",
+    "output": "9\n",
+    "example": false
+  }
+]

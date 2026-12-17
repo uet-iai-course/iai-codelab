@@ -1,0 +1,23 @@
+[
+  {
+    "test": "verse one - the house that jack built",
+    "stdin": "1\n1\n",
+    "testcode": "",
+    "output": "This is the house that Jack built.\n",
+    "example": true
+  },
+  {
+    "test": "verse two - the malt that lay",
+    "stdin": "2\n2\n",
+    "testcode": "",
+    "output": "This is the malt that lay in the house that Jack built.\n",
+    "example": false
+  },
+  {
+    "test": "verse three - the rat that ate",
+    "stdin": "3\n3\n",
+    "testcode": "",
+    "output": "This is the rat that ate the malt that lay in the house that Jack built.\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "no rows",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "no columns",
+    "stdin": "1\n\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": false
+  },
+  {
+    "test": "no rectangles",
+    "stdin": "1\n \n",
+    "testcode": "",
+    "output": "0\n",
+    "example": false
+  }
+]

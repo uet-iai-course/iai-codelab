@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Smallest perfect number is classified correctly",
+    "stdin": "6\n",
+    "testcode": "",
+    "output": "perfect\n",
+    "example": true
+  },
+  {
+    "test": "Medium perfect number is classified correctly",
+    "stdin": "28\n",
+    "testcode": "",
+    "output": "perfect\n",
+    "example": false
+  },
+  {
+    "test": "Edge case (no factors other than itself) is classified correctly",
+    "stdin": "1\n",
+    "testcode": "",
+    "output": "deficient\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "O can win on a 1x1 board",
+    "stdin": "1\nO\n",
+    "testcode": "",
+    "output": "1\n|O\n",
+    "example": true
+  },
+  {
+    "test": "X can win on a 1x1 board",
+    "stdin": "1\nX\n",
+    "testcode": "",
+    "output": "1\n|X\n",
+    "example": false
+  },
+  {
+    "test": "only edges does not make a winner",
+    "stdin": "4\nO O O X\n X . . X\n  X . . X\n   X O O O\n",
+    "testcode": "",
+    "output": "1\n|\n",
+    "example": false
+  }
+]

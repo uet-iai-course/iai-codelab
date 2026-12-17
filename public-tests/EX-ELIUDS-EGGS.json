@@ -1,0 +1,23 @@
+[
+  {
+    "test": "0 eggs",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "1 egg",
+    "stdin": "16\n",
+    "testcode": "",
+    "output": "1\n",
+    "example": false
+  },
+  {
+    "test": "4 eggs",
+    "stdin": "89\n",
+    "testcode": "",
+    "output": "4\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "first day a partridge in a pear tree",
+    "stdin": "1\n1\n",
+    "testcode": "",
+    "output": "On the first day of Christmas my true love gave to me: a Partridge in a Pear Tree.\n",
+    "example": true
+  },
+  {
+    "test": "second day two turtle doves",
+    "stdin": "2\n2\n",
+    "testcode": "",
+    "output": "On the second day of Christmas my true love gave to me: two Turtle Doves, and a Partridge in a Pear Tree.\n",
+    "example": false
+  },
+  {
+    "test": "third day three french hens",
+    "stdin": "3\n3\n",
+    "testcode": "",
+    "output": "On the third day of Christmas my true love gave to me: three French Hens, two Turtle Doves, and a Partridge in a Pear Tree.\n",
+    "example": false
+  }
+]

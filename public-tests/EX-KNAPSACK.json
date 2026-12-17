@@ -1,0 +1,23 @@
+[
+  {
+    "test": "no items",
+    "stdin": "100\n0\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": true
+  },
+  {
+    "test": "one item, too heavy",
+    "stdin": "10\n1\n2 100 1\n",
+    "testcode": "",
+    "output": "0\n",
+    "example": false
+  },
+  {
+    "test": "example knapsack",
+    "stdin": "10\n4\n2 5 10\n2 4 40\n2 6 30\n2 4 50\n",
+    "testcode": "",
+    "output": "90\n",
+    "example": false
+  }
+]

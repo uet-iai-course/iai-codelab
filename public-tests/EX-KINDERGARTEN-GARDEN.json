@@ -1,0 +1,23 @@
+[
+  {
+    "test": "garden with single student",
+    "stdin": "2\nRC\nGG\nAlice\n",
+    "testcode": "",
+    "output": "radishes\nclover\ngrass\ngrass\n",
+    "example": true
+  },
+  {
+    "test": "different garden with single student",
+    "stdin": "2\nVC\nRC\nAlice\n",
+    "testcode": "",
+    "output": "violets\nclover\nradishes\nclover\n",
+    "example": false
+  },
+  {
+    "test": "garden with two students",
+    "stdin": "2\nVVCG\nVVRC\nBob\n",
+    "testcode": "",
+    "output": "clover\ngrass\nradishes\nclover\n",
+    "example": false
+  }
+]

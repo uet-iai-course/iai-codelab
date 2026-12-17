@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty lists",
+    "stdin": "0\n0\n",
+    "testcode": "",
+    "output": "equal\n",
+    "example": true
+  },
+  {
+    "test": "empty list within non empty list",
+    "stdin": "0\n3\n1 2 3\n",
+    "testcode": "",
+    "output": "sublist\n",
+    "example": false
+  },
+  {
+    "test": "non empty list contains empty list",
+    "stdin": "3\n1 2 3\n0\n",
+    "testcode": "",
+    "output": "superlist\n",
+    "example": false
+  }
+]

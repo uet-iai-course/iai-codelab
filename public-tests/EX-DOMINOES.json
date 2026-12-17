@@ -1,0 +1,23 @@
+[
+  {
+    "test": "empty input = empty output",
+    "stdin": "0\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": true
+  },
+  {
+    "test": "singleton input = singleton output",
+    "stdin": "1\n2 1 1\n",
+    "testcode": "",
+    "output": "true\n",
+    "example": false
+  },
+  {
+    "test": "singleton that can't be chained",
+    "stdin": "1\n2 1 2\n",
+    "testcode": "",
+    "output": "false\n",
+    "example": false
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "Emoji short",
+    "stdin": "💇\n",
+    "testcode": "",
+    "output": "💇\n",
+    "example": true
+  },
+  {
+    "test": "English language short",
+    "stdin": "Hi\n",
+    "testcode": "",
+    "output": "Hi\n",
+    "example": false
+  },
+  {
+    "test": "Bulgarian language short (good)",
+    "stdin": "Добър\n",
+    "testcode": "",
+    "output": "Добър\n",
+    "example": false
+  }
+]
