@@ -30,7 +30,7 @@ Các nguồn sau không được chép vào ngân hàng:
 - library-checker-problems: giấy phép Apache 2.0, nhưng test được sinh bằng bộ công cụ của họ, không có file input/output tĩnh để chấm.
 - danielcregg/coderunner-skill: công cụ sinh câu hỏi Moodle XML, không phải kho bài.
 
-Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần nhận đúng tỷ lệ đó. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng trên web hỏi Worker, tối đa 10 người: tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Email không hiện trên trang.
+Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần nhận đúng tỷ lệ đó. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng và lịch sử nằm cùng một trang. Một lần mở trang đó hỏi Worker một lần: hạng của bạn, tối đa 10 người trên bảng, 10 lần Submit gần nhất, và 15 lượt nộp của bạn. Bảng xếp theo tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Email không hiện trên trang.
 
 ## GitHub Pages
 
@@ -96,7 +96,7 @@ Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck
 
 ## Cloudflare Worker
 
-Mã nằm trong `worker/`. Worker nhận cùng các action mà trang web vẫn gửi: `me`, `standing`, `summary`, `history`, `status`, `submit`. Máy chấm gọi `callback` và `source`. Dữ liệu nằm trong D1: `users`, `submissions`, `solves`. Mỗi tài khoản giữ 15 lượt nộp gần nhất. Cột `code` của `solves` giữ mã Submit cuối của bài đó và không ra bảng xếp hạng.
+Mã nằm trong `worker/`. Worker nhận các action `me`, `board`, `standing`, `summary`, `history`, `status`, `submit`. Trang bảng xếp hạng gọi `board` một lần. `me` trả thêm hạng của tài khoản để thanh trên cùng không hỏi thêm. Máy chấm gọi `callback` và `source`. Dữ liệu nằm trong D1: `users`, `submissions`, `solves`. Mỗi tài khoản giữ 15 lượt nộp gần nhất. Cột `code` của `solves` giữ mã Submit cuối của bài đó và không ra bảng xếp hạng.
 
 Cần tài khoản Cloudflare, Node.js, và Wrangler.
 
@@ -184,7 +184,7 @@ npx wrangler d1 execute iai-codelab --remote --file=../migrate.sql
 npx wrangler d1 execute iai-codelab --remote --command "SELECT COUNT(*) AS users FROM users; SELECT COUNT(*) AS submissions FROM submissions; SELECT COUNT(*) AS solves FROM solves;"
 ```
 
-7. Đăng nhập trang web, mở Lịch sử và Bảng xếp hạng. Điểm và 15 lượt gần nhất phải khớp sheet. Cột mã nguồn không hiện trên bảng xếp hạng.
+7. Đăng nhập trang web, mở Bảng xếp hạng. Hạng của bạn, bảng, 10 lần Submit gần nhất và 15 lượt của bạn phải khớp dữ liệu đã chuyển. Cột mã nguồn không hiện trên bảng xếp hạng.
 
 File CSV và `migrate.sql` chứa email và mã nguồn. Không commit các file đó. `.gitignore` đã bỏ qua chúng.
 

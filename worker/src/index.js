@@ -252,29 +252,10 @@ async function standings(env) {
   return list;
 }
 
-async function handleMe(env, user) {
-  await touchUser(env, user);
-  await expireStale(env);
-  const solves = await db(env).prepare(`
-    SELECT problem_id, points, attempts, solved_at, score
-    FROM solves WHERE email = ?
-  `).bind(user.email).all();
-  const solved = (solves.results || []).map((row) => ({
-    problemId: String(row.problem_id),
-    points: Number(row.points) || 0,
-    attempts: Number(row.attempts) || 0,
-    solvedAt: row.solved_at ? String(row.solved_at) : "",
-    score: row.score == null ? 0 : Number(row.score) || 0
-  }));
-  return { ok: true, email: user.email, name: user.name, picture: user.picture, solved };
-}
-
-async function handleStanding(env, user) {
-  const list = await standings(env);
-  const index = list.findIndex((row) => row.email === user.email);
+function standingOf(list, email) {
+  const index = list.findIndex((row) => row.email === email);
   const row = index >= 0 ? list[index] : null;
   return {
-    ok: true,
     place: index >= 0 ? index + 1 : 0,
     total: list.length,
     points: row ? row.points : 0,
@@ -284,12 +265,11 @@ async function handleStanding(env, user) {
   };
 }
 
-async function handleSummary(env) {
-  const list = await standings(env);
+async function rankRows(env, list) {
   const users = await db(env).prepare("SELECT email, name FROM users").all();
   const names = {};
   for (const row of users.results || []) names[String(row.email).toLowerCase()] = String(row.name || row.email);
-  const rank = list.slice(0, 10).map((row, index) => ({
+  return list.slice(0, 10).map((row, index) => ({
     place: index + 1,
     name: names[row.email] || "Sinh viên",
     points: row.points,
@@ -297,6 +277,9 @@ async function handleSummary(env) {
     attempts: row.attempts,
     lastAt: row.lastAt
   }));
+}
+
+async function recentSubmits(env) {
   const recentRows = await db(env).prepare(`
     SELECT s.email, s.problem_id, s.score, s.finished_at, u.name
     FROM submissions s
@@ -305,23 +288,21 @@ async function handleSummary(env) {
     ORDER BY s.finished_at DESC
     LIMIT 10
   `).all();
-  const recent = (recentRows.results || []).map((row) => ({
+  return (recentRows.results || []).map((row) => ({
     name: String(row.name || "Sinh viên"),
     problemId: String(row.problem_id || ""),
     score: row.score == null ? null : Number(row.score) || 0,
     at: String(row.finished_at || "")
   }));
-  return { ok: true, rank, recent };
 }
 
-async function handleHistory(env, user) {
-  await expireStale(env);
+async function historyItems(env, email) {
   const rows = await db(env).prepare(`
     SELECT id, problem_id, language, mode, verdict, message, created_at, finished_at, source, score, run_ms, compile_ms, memory_bytes
     FROM submissions WHERE email = ?
     ORDER BY created_at DESC LIMIT ?
-  `).bind(user.email, HISTORY_LIMIT).all();
-  const items = (rows.results || []).map((row) => ({
+  `).bind(email, HISTORY_LIMIT).all();
+  return (rows.results || []).map((row) => ({
     id: String(row.id),
     problemId: String(row.problem_id),
     language: String(row.language),
@@ -336,7 +317,56 @@ async function handleHistory(env, user) {
     compileMs: Number(row.compile_ms) || 0,
     memoryBytes: Number(row.memory_bytes) || 0
   }));
-  return { ok: true, items };
+}
+
+async function handleMe(env, user) {
+  await touchUser(env, user);
+  await expireStale(env);
+  const solves = await db(env).prepare(`
+    SELECT problem_id, points, attempts, solved_at, score
+    FROM solves WHERE email = ?
+  `).bind(user.email).all();
+  const solved = (solves.results || []).map((row) => ({
+    problemId: String(row.problem_id),
+    points: Number(row.points) || 0,
+    attempts: Number(row.attempts) || 0,
+    solvedAt: row.solved_at ? String(row.solved_at) : "",
+    score: row.score == null ? 0 : Number(row.score) || 0
+  }));
+  const standing = standingOf(await standings(env), user.email);
+  return { ok: true, email: user.email, name: user.name, picture: user.picture, solved, standing };
+}
+
+async function handleStanding(env, user) {
+  const standing = standingOf(await standings(env), user.email);
+  return { ok: true, ...standing };
+}
+
+async function handleSummary(env) {
+  const list = await standings(env);
+  return { ok: true, rank: await rankRows(env, list), recent: await recentSubmits(env) };
+}
+
+async function handleHistory(env, user) {
+  await expireStale(env);
+  return { ok: true, items: await historyItems(env, user.email) };
+}
+
+async function handleBoard(env, user) {
+  await expireStale(env);
+  const list = await standings(env);
+  const [rank, recent, items] = await Promise.all([
+    rankRows(env, list),
+    recentSubmits(env),
+    historyItems(env, user.email)
+  ]);
+  return {
+    ok: true,
+    standing: standingOf(list, user.email),
+    rank,
+    recent,
+    items
+  };
 }
 
 function statusPayload(row) {
@@ -658,6 +688,7 @@ async function route(request, env) {
   if (action === "standing") return json(await handleStanding(env, user));
   if (action === "summary" || action === "leaderboard") return json(await handleSummary(env));
   if (action === "history") return json(await handleHistory(env, user));
+  if (action === "board") return json(await handleBoard(env, user));
   if (action === "status") return json(await handleStatus(env, user, body));
   if (action === "submit") return json(await handleSubmit(env, request, user, body));
   return json({ ok: false, error: "bad_request", message: "Hành động không hợp lệ." });

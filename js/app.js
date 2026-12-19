@@ -216,7 +216,8 @@ function setRoute(name, id) {
 function readRoute() {
   const parts = (location.hash || "#/problems").replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "problem" && parts[1]) return { name: "problem", id: parts[1] };
-  if (parts[0] === "rank" || parts[0] === "history" || parts[0] === "guide") return { name: parts[0] };
+  if (parts[0] === "history") return { name: "rank" };
+  if (parts[0] === "rank" || parts[0] === "guide") return { name: parts[0] };
   return { name: "problems" };
 }
 
@@ -360,8 +361,8 @@ async function refreshMe() {
     const data = await api({ action: "me", idToken: state.token });
     state.profile = { email: data.email, name: readableName(data.name), picture: data.picture || "" };
     state.solved = new Map((data.solved || []).map((item) => [item.problemId, item]));
+    if (data.standing) state.standing = data.standing;
     renderAccount();
-    loadStanding();
     if (state.busy || (state.route && state.route.name === "problem")) {
       if (state.problem) paintProgress(state.problem.id);
       return;
@@ -1430,7 +1431,7 @@ function waitBySocket(submissionId) {
     const base = workerUrl().replace(/^https:/, "wss:").replace(/^http:/, "ws:");
     const ws = new WebSocket(base + "/wait?submission=" + encodeURIComponent(submissionId));
     let settled = false;
-    const timer = setTimeout(() => finish(new Error("Hết thời gian chờ trên trang này. Mở Lịch sử để xem kết quả.")), 2 * 60 * 1000 + 15000);
+    const timer = setTimeout(() => finish(new Error("Hết thời gian chờ trên trang này. Mở Bảng xếp hạng để xem kết quả.")), 2 * 60 * 1000 + 15000);
     function finish(error, data) {
       if (settled) return;
       settled = true;
@@ -1469,7 +1470,7 @@ async function poll(submissionId) {
     if (data.verdict && data.verdict !== "QUEUED") return data;
     await wait(1000);
   }
-  throw new Error("Hết thời gian chờ trên trang này. Mở Lịch sử sau ít phút để xem kết quả.");
+  throw new Error("Hết thời gian chờ trên trang này. Mở Bảng xếp hạng sau ít phút để xem kết quả.");
 }
 
 function wait(ms) {
@@ -1676,58 +1677,20 @@ function problemLink(id) {
   return el("a", { class: "title-link", href: "#/problem/" + code, text: code });
 }
 
-async function loadSummary() {
-  const data = await api({ action: "summary" });
-  return { rank: data.rank || [], recent: data.recent || [] };
+async function loadBoard() {
+  const data = await api({ action: "board" });
+  return {
+    standing: data.standing || null,
+    rank: data.rank || [],
+    recent: data.recent || [],
+    items: data.items || []
+  };
 }
 
 function standingText(row) {
   if (!row || !row.place) return "Chưa có hạng";
   const when = row.lastAt ? formatWhen(row.lastAt) : "chưa AC";
   return `Hạng ${row.place}/${row.total} · ${row.points} điểm · ${row.solved} AC · ${row.attempts} lần nộp · AC gần nhất ${when}`;
-}
-
-function standingLoadingCard() {
-  return el("div", { class: "card standing-card" }, [
-    el("h2", { text: "Hạng của bạn" }),
-    el("p", { text: "Đang tải hạng của bạn…" })
-  ]);
-}
-
-function paintStandingSurfaces(failed) {
-  if (!signedIn()) return;
-  const mini = document.querySelector(".standing-mini");
-  if (mini) mini.textContent = standingText(state.standing);
-  const host = document.getElementById("standingHost");
-  if (!host) return;
-  if (state.standing) host.replaceChildren(standingCard(state.standing));
-  else if (failed) host.replaceChildren(el("div", { class: "card empty", text: "Chưa tải được hạng của bạn." }));
-  else host.replaceChildren(standingLoadingCard());
-}
-
-let standingFlight = null;
-
-function loadStanding() {
-  if (!signedIn() || !gasReady()) {
-    state.standing = null;
-    return Promise.resolve(null);
-  }
-  if (standingFlight) return standingFlight;
-  standingFlight = (async () => {
-    try {
-      const data = await api({ action: "standing", idToken: state.token });
-      if (!signedIn()) return null;
-      state.standing = data;
-      paintStandingSurfaces(false);
-      return data;
-    } catch (ignore) {
-      paintStandingSurfaces(true);
-      return null;
-    } finally {
-      standingFlight = null;
-    }
-  })();
-  return standingFlight;
 }
 
 function standingCard(row) {
@@ -1754,6 +1717,24 @@ function standingCard(row) {
   ]);
 }
 
+function historyTable(items) {
+  if (!items.length) return el("div", { class: "card empty", text: "Chưa có lượt nào." });
+  return el("div", { class: "table-wrap" }, [el("table", {}, [
+    el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Điểm", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
+    el("tbody", {}, items.map((item) => el("tr", {}, [
+      el("td", { text: item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : "" }),
+      el("td", {}, [el("a", { href: `#/problem/${item.problemId}`, text: item.problemId })]),
+      el("td", { text: item.language }),
+      el("td", { text: item.mode === "submit" ? "Submit" : "Check" }),
+      el("td", { class: item.verdict === "AC" ? "ok" : "bad", text: item.verdict || "" }),
+      el("td", { text: item.score == null || item.verdict === "QUEUED" ? "" : item.score + "%" }),
+      el("td", { text: item.runMs ? formatMs(item.runMs) : "" }),
+      el("td", { text: item.memoryBytes ? formatBytes(item.memoryBytes) : "" }),
+      el("td", {}, [el("button", { class: "btn", type: "button", text: "Mở lại mã", onclick: () => reopen(item) })])
+    ])))
+  ])]);
+}
+
 async function renderRank() {
   const view = document.getElementById("view");
   if (!requireLogin()) {
@@ -1763,13 +1744,14 @@ async function renderRank() {
   const gen = state.viewGen;
   view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Đang tải bảng xếp hạng…" })]));
   try {
-    const data = await loadSummary();
+    const data = await loadBoard();
     if (state.viewGen !== gen) return;
+    state.standing = data.standing;
+    renderAccount();
     const rows = data.rank;
     const recent = data.recent;
+    const items = data.items;
     const podium = rows.slice(0, 3);
-    const host = el("div", { id: "standingHost" });
-    host.append(state.standing ? standingCard(state.standing) : standingLoadingCard());
     view.replaceChildren(el("div", { class: "page" }, [
       crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bảng xếp hạng" }]),
       el("div", { class: "hero" }, [
@@ -1778,7 +1760,7 @@ async function renderRank() {
           el("p", { class: "lede", text: "Điểm là tổng điểm lần Submit cuối của mỗi bài, kể cả bài chưa AC. Cột bài AC đếm số bài có lần Submit cuối đúng hoàn toàn. Xếp theo điểm, rồi số bài AC, số lần nộp ít hơn, và thời điểm AC sớm hơn." })
         ])
       ]),
-      host,
+      standingCard(data.standing),
       ...(rows.length ? [
         el("div", { class: "podium" }, podium.map((row) => el("article", {}, [
           el("p", { class: "place", text: String(row.place) }),
@@ -1806,46 +1788,14 @@ async function renderRank() {
           el("td", { text: row.score == null ? "" : String(row.score) }),
           el("td", { text: formatWhen(row.at) })
         ])))
-      ])]) : el("div", { class: "card empty", text: "Chưa có lần Submit nào." })
+      ])]) : el("div", { class: "card empty", text: "Chưa có lần Submit nào." }),
+      el("h2", { class: "section-title", text: "Lịch sử nộp của bạn" }),
+      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất." }),
+      historyTable(items)
     ]));
-    loadStanding();
   } catch (error) {
     if (state.viewGen !== gen) return;
     view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Bảng xếp hạng" }), el("p", { text: error.message })]));
-  }
-}
-
-async function renderHistory() {
-  const view = document.getElementById("view");
-  if (!requireLogin()) {
-    view.replaceChildren(el("div", { class: "page" }, [crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Lịch sử" }]), el("h1", { text: "Lịch sử" }), el("p", { text: "Đăng nhập để xem các lượt nộp của bạn." })]));
-    return;
-  }
-  view.replaceChildren(el("div", { class: "page" }, [el("p", { text: "Đang tải lịch sử…" })]));
-  try {
-    const data = await api({ action: "history", idToken: state.token });
-    const items = data.items || [];
-    view.replaceChildren(el("div", { class: "page" }, [
-      crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Lịch sử" }]),
-      el("h1", { text: "Lịch sử nộp" }),
-      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất." }),
-      items.length ? el("div", { class: "table-wrap" }, [el("table", {}, [
-        el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Điểm", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
-        el("tbody", {}, items.map((item) => el("tr", {}, [
-          el("td", { text: item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : "" }),
-          el("td", {}, [el("a", { href: `#/problem/${item.problemId}`, text: item.problemId })]),
-          el("td", { text: item.language }),
-          el("td", { text: item.mode === "submit" ? "Submit" : "Check" }),
-          el("td", { class: item.verdict === "AC" ? "ok" : "bad", text: item.verdict || "" }),
-          el("td", { text: item.score == null || item.verdict === "QUEUED" ? "" : item.score + "%" }),
-          el("td", { text: item.runMs ? formatMs(item.runMs) : "" }),
-          el("td", { text: item.memoryBytes ? formatBytes(item.memoryBytes) : "" }),
-          el("td", {}, [el("button", { class: "btn", type: "button", text: "Mở lại mã", onclick: () => reopen(item) })])
-        ])))
-      ])]) : el("div", { class: "card empty", text: "Chưa có lượt nào." })
-    ]));
-  } catch (error) {
-    view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Lịch sử" }), el("p", { text: error.message })]));
   }
 }
 
@@ -1904,6 +1854,9 @@ function renderGuide() {
 }
 
 async function render() {
+  if ((location.hash || "").replace(/^#\/?/, "").split("/")[0] === "history") {
+    history.replaceState(null, "", "#/rank");
+  }
   const next = readRoute();
   const samePlace = state.route
     && next.name === state.route.name
@@ -1919,7 +1872,6 @@ async function render() {
   markNav();
   if (state.route.name === "problem") return renderProblem();
   if (state.route.name === "rank") return renderRank();
-  if (state.route.name === "history") return renderHistory();
   if (state.route.name === "guide") return renderGuide();
   renderProblems();
 }
