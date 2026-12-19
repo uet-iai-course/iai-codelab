@@ -10,7 +10,7 @@ Có 129 câu. 65 câu nhập từ bộ CodeRunner XML của OnlineCompiler.io, g
 
 Đề, điểm, độ khó, loại, giới hạn thời gian, ví dụ in trên đề và khung soạn thảo nằm chung trong `problems.json` ở repo của trang web. Mỗi bài có `scaffold` cho Python, C, C++ và Java, gồm phần import khóa, hàm mẫu và đoạn đọc input khóa. Web đọc file này để hiện bài. Worker đọc cùng file, qua `PROBLEMS_URL`, để biết điểm khi chấm.
 
-Test công khai nằm cạnh trang web, trong `public-tests/<mã-bài>.json`. Input và đáp án của các test này là công khai. Precheck chạy chúng trên trình duyệt, không giới hạn số lần và không gửi mã lên máy chủ. Check chạy cùng bộ đó trên GitHub Actions, tối đa 10 lần mỗi giờ. Submit chạy thêm test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi.
+Test công khai nằm cạnh trang web, trong `public-tests/<mã-bài>.json`. Input và đáp án của các test này là công khai. Precheck chạy chúng trên trình duyệt, không giới hạn số lần và không gửi mã lên máy chủ. Check chạy cùng bộ đó trên máy chấm isolate, tối đa 10 lần mỗi giờ. Submit chạy thêm test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi.
 
 Test ẩn nằm ở repo riêng tư:
 
@@ -40,11 +40,11 @@ Repo trang web có thể để công khai. Repo chứa `tests/` phải để ri�
 
 ## Máy chấm
 
-Workflow `judge.yml` chạy bằng `workflow_dispatch`. Apps Script gọi `POST /repos/OWNER/REPO/actions/workflows/judge.yml/dispatches` với `ref` và `inputs` toàn chuỗi: `submission_id`, `problem_id`, `language`, `mode`. `source_b64` chỉ gửi khi chuỗi base64 không quá 60000 ký tự và không có xuống dòng. Bản dài hơn được workflow đọc lại từ Sheet qua action `source`.
+Worker gửi bài tới máy isolate qua `POST /grade`. Máy chấm trả 202, chấm nền, rồi gọi lại Worker. Mã nguồn đi kèm lượt gọi; nếu thiếu, máy chấm hỏi Worker bằng action `source`.
 
-Mỗi bài làm được bằng C, C++, Python hoặc Java. Workflow chỉ chạy đúng ngôn ngữ của lượt nộp, so stdout với đáp án, và giữ giới hạn thời gian với bộ nhớ. Khung soạn thảo khóa phần import và đoạn đọc input; người làm viết hàm trong vùng còn lại. Mã nháp nằm trong local storage của trình duyệt. Precheck chạy test công khai trên trình duyệt. Check chạy test công khai trên workflow. Submit chạy test công khai, rồi test ẩn nếu phần công khai đúng. Test ẩn sai thì kết quả chỉ có một dòng “Hidden test”, không có input, đáp án hay chỉ số test.
+Mỗi bài làm được bằng C, C++, Python hoặc Java. Máy chấm chỉ chạy đúng ngôn ngữ của lượt nộp, so stdout với đáp án, và giữ giới hạn thời gian với bộ nhớ. Khung soạn thảo khóa phần import và đoạn đọc input; người làm viết hàm trong vùng còn lại. Mã nháp nằm trong local storage của trình duyệt. Precheck chạy test công khai trên trình duyệt. Check chạy test công khai trên máy chấm. Submit chạy test công khai, rồi test ẩn nếu phần công khai đúng. Test ẩn sai thì kết quả chỉ có một dòng “Hidden test”, không có input, đáp án hay chỉ số test.
 
-So khớp mặc định theo token. Máy chấm đọc `problems.json` và test công khai từ repo web công khai, và đọc test ẩn từ thư mục `tests/` của repo riêng tư. Cách tạo repo đó và gắn secret nằm ở [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
+So khớp mặc định theo token. Máy isolate đọc `problems.json` và test công khai từ URL đã cấu hình, và đọc test ẩn từ repo riêng tư. Cách tạo repo đó nằm ở [Repo test riêng tư](#repo-test-riêng-tư). Workflow GitHub Actions trong repo máy chấm chỉ dùng khi không chấm bằng isolate.
 
 ## Repo test riêng tư
 
@@ -56,7 +56,7 @@ Repo trang web không cần workflow máy chấm. Trước khi để repo trang 
 
 ## GitHub Action
 
-Máy chấm là workflow trong `codelab-judge/.github/workflows/judge.yml`. Apps Script gọi `POST /repos/{GH_OWNER}/{GH_REPO}/actions/workflows/judge.yml/dispatches`. `ref` mặc định là `main`; đặt script property `GH_REF` nếu nhánh khác. File workflow phải nằm trên nhánh đó.
+Workflow `judge.yml` trong repo máy chấm chỉ dùng khi không chấm bằng isolate. Worker hiện gọi máy isolate qua `JUDGE_SERVERS`.
 
 `pages.yml` nằm ở repo trang web. Workflow đó chỉ xuất trang và test công khai.
 
@@ -66,22 +66,19 @@ Trên repo private, **Settings → Secrets and variables → Actions**:
 
 | Secret | Giá trị |
 | --- | --- |
-| `JUDGE_SECRET` | Cùng chuỗi với script property `JUDGE_SECRET` của Apps Script |
-| `GAS_CALLBACK_URL` | Chỉ workflow GitHub Actions. URL `/exec` của Apps Script. Máy chấm isolate không dùng secret này |
+| `JUDGE_SECRET` | Cùng chuỗi với secret `JUDGE_SECRET` của Worker |
+| `CALLBACK_URL` | URL `https` của Worker. Máy chấm isolate không dùng secret này |
 | `WEB_REPO` | Repo web công khai, dạng `owner/ten-repo`. Workflow clone `problems.json` và `public-tests/` từ đây |
 
-Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đọc secret trong điều kiện `if`, vì GitHub từ chối cả file khi gọi `workflow_dispatch`. `WEB_REPO` là đầu mối duy nhất của đề và test công khai.
+Test ẩn nằm trong `tests/` của chính repo máy chấm. `WEB_REPO` là đầu mối duy nhất của đề và test công khai.
 
-`GH_TOKEN` là script property của Apps Script. Tạo fine-grained personal access token, chỉ repo máy chấm, quyền **Actions: Read and write**. Điền lúc chạy `configure()`, rồi xóa khỏi `CauHinh.gs`. Token classic cần scope `repo` và `workflow`.
-
-`JUDGE_SECRET` phía GitHub và phía Apps Script là cùng một chuỗi. Workflow gửi chuỗi này khi trả kết quả. Apps Script so sánh rồi mới ghi điểm.
+`JUDGE_SECRET` phía GitHub và phía Worker là cùng một chuỗi. Workflow gửi chuỗi này khi trả kết quả. Worker so sánh rồi mới ghi điểm.
 
 ### Chạy thử
 
 1. Trên trang workflow **judge**, bấm **Run workflow**.
-2. `problem_id` điền `OC-PY-01`. `language` điền `python`. `mode` điền `precheck` để chỉ chạy test công khai, hoặc `submit` để chạy thêm test ẩn. `source_b64` là mã nguồn UTF-8 đã mã hóa base64, một dòng, không xuống dòng. Bỏ trống trường này thì máy chấm đọc mã từ Sheet.
-3. Log in `CALLBACK` rồi một mã trạng thái là Apps Script đã nhận kết quả. Log `CALLBACK_SKIPPED` nghĩa là thiếu `GAS_CALLBACK_URL` hoặc `JUDGE_SECRET`. Workflow dừng giữa chừng thì bước cuối gọi callback với verdict `SYSTEM`. Apps Script cũng đọc danh sách run của `judge.yml`: run đã kết thúc thì dòng `QUEUED` thành `SYSTEM` ngay, để Check hoặc Submit tiếp theo không bị chặn. Nếu GitHub không trả được danh sách run, lượt kẹt quá 12 phút vẫn thành `SYSTEM`.
-4. Từ trang web, Check hoặc Submit gọi API `workflow_dispatch` ở trên. Trang hỏi Apps Script mỗi giây và dừng khi có kết quả. Workflow chạy xong thì gọi hook `callback` của Apps Script để ghi điểm, log, thời gian chạy và bộ nhớ.
+2. `problem_id` điền `OC-PY-01`. `language` điền `python`. `mode` điền `precheck` để chỉ chạy test công khai, hoặc `submit` để chạy thêm test ẩn. `source_b64` là mã nguồn UTF-8 đã mã hóa base64, một dòng, không xuống dòng. Bỏ trống trường này thì máy chấm đọc mã từ Worker.
+3. Log in `CALLBACK` rồi một mã trạng thái là Worker đã nhận kết quả. Log `CALLBACK_SKIPPED` nghĩa là thiếu `CALLBACK_URL` hoặc `JUDGE_SECRET`. Workflow dừng giữa chừng thì bước cuối gọi callback với verdict `SYSTEM`. Lượt còn `QUEUED` quá 2 phút cũng thành `SYSTEM`.
 
 ## Cài đặt
 
@@ -124,7 +121,6 @@ npx wrangler d1 execute iai-codelab --remote --file=schema.sql
    - `GOOGLE_CLIENT_ID`: cùng Client ID với `config.js`.
    - `ALLOWED_DOMAIN`: `vnu.edu.vn`.
    - `PROBLEMS_URL`: URL công khai của `problems.json`.
-   - `JUDGE_BACKEND`: `server`.
    - `JUDGE_SERVERS`: URL máy chấm, cách nhau bởi dấu phẩy nếu có nhiều máy. Ví dụ `https://codelab.linguist-ai.app`.
    - `CALLBACK_URL`: để trống nếu Worker được gọi đúng địa chỉ `https://...workers.dev` hoặc tên miền riêng đã gắn vào Worker. Worker sẽ gửi địa chỉ đó cho máy chấm.
    - `MAX_CHECK_PER_HOUR` và `MAX_SUBMIT_PER_HOUR`.
@@ -145,17 +141,15 @@ Lệnh in URL dạng `https://iai-codelab.<tài-khoản>.workers.dev`. Mở URL 
 
 7. Dán URL đó vào `WORKER_URL` trong `config.js`. Trong `index.html`, tăng `config.js?v=` và `js/app.js?v=`. Xuất bản lại trang web, rồi Ctrl+F5.
 
-8. Máy chấm isolate bản cũ chỉ gọi lại `script.google.com`. Trong thư mục `codelab-judge/server` trên máy chấm, lấy mã mới rồi dựng lại:
+8. Trong thư mục `codelab-judge/server` trên máy chấm, lấy mã mới rồi dựng lại:
 
 ```text
 docker compose --profile extra up -d --build
 ```
 
-Bỏ `--profile extra` nếu máy đó chỉ chạy một container. Sau bước này máy chấm nhận callback `https` của Worker.
+Bỏ `--profile extra` nếu máy đó chỉ chạy một container.
 
 `JUDGE_SECRET` trên Worker và trên máy chấm phải là một chuỗi. Worker gửi chuỗi này khi gọi `POST /grade`, và máy chấm gửi lại khi gọi `callback`.
-
-Thư mục `gas/` vẫn còn trong repo để đối chiếu bản cũ. Trang web không gọi Apps Script nữa.
 
 ## Chuyển từ Sheet sang D1
 

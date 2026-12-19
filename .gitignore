@@ -4,7 +4,6 @@ __pycache__/
 Thumbs.db
 *.log
 judge.key
-gas/CauHinh.gs
 config.local.js
 worker/.dev.vars
 worker/.wrangler/

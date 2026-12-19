@@ -177,7 +177,7 @@ function workerUrl() {
   return String(cfg.WORKER_URL || "").trim().replace(/\/+$/, "");
 }
 
-function gasReady() {
+function workerReady() {
   return Boolean(workerUrl());
 }
 
@@ -356,7 +356,7 @@ function setupAuth() {
 window.startVnuAuth = setupAuth;
 
 async function refreshMe() {
-  if (!state.token || !tokenAlive(state.token) || !gasReady()) return;
+  if (!state.token || !tokenAlive(state.token) || !workerReady()) return;
   try {
     const data = await api({ action: "me", idToken: state.token });
     state.profile = { email: data.email, name: readableName(data.name), picture: data.picture || "" };
@@ -376,7 +376,7 @@ async function refreshMe() {
 function showBanner() {
   const host = document.getElementById("banner");
   host.replaceChildren();
-  if (!gasReady() || !cfg.GOOGLE_CLIENT_ID) {
+  if (!workerReady() || !cfg.GOOGLE_CLIENT_ID) {
     host.append(el("div", {
       class: "banner",
       text: "Chưa cấu hình WORKER_URL hoặc GOOGLE_CLIENT_ID trong config.js. Precheck vẫn chạy test công khai trên trình duyệt. Check và Submit cần Cloudflare Worker."
@@ -873,7 +873,7 @@ function resetTemplate() {
 }
 
 function requireLogin() {
-  if (!gasReady() || !cfg.GOOGLE_CLIENT_ID) {
+  if (!workerReady() || !cfg.GOOGLE_CLIENT_ID) {
     toast("Hãy điền WORKER_URL và GOOGLE_CLIENT_ID trước.");
     return false;
   }
@@ -1568,101 +1568,6 @@ function renderResult(result) {
   panel.replaceChildren(el("div", { class: `cr-result ${tone}` }, children));
 }
 
-function summaryCsvUrl(url) {
-  const value = String(url || "").trim();
-  if (!value) return "";
-  const csv = value.replace("/pubhtml", "/pub");
-  if (/[?&]output=csv(?:&|$)/.test(csv)) return csv;
-  return csv + (csv.indexOf("?") >= 0 ? "&" : "?") + "output=csv";
-}
-
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let quoted = false;
-  const source = String(text || "");
-  for (let i = 0; i < source.length; i++) {
-    const ch = source[i];
-    if (quoted) {
-      if (ch === '"') {
-        if (source[i + 1] === '"') {
-          cell += '"';
-          i += 1;
-        } else quoted = false;
-      } else cell += ch;
-      continue;
-    }
-    if (ch === '"') {
-      quoted = true;
-      continue;
-    }
-    if (ch === ",") {
-      row.push(cell);
-      cell = "";
-      continue;
-    }
-    if (ch === "\n" || ch === "\r") {
-      if (ch === "\r" && source[i + 1] === "\n") i += 1;
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = "";
-      continue;
-    }
-    cell += ch;
-  }
-  if (cell.length || row.length) {
-    row.push(cell);
-    rows.push(row);
-  }
-  return rows;
-}
-
-function summaryTables(text) {
-  const rank = [];
-  const recent = [];
-  let mode = "";
-  parseCsv(text).forEach((row) => {
-    const head = String(row[0] || "").trim();
-    if (head === "Top 10") {
-      mode = "rank-title";
-      return;
-    }
-    if (head === "Hạng") {
-      mode = "rank";
-      return;
-    }
-    if (head.indexOf("Submit") >= 0 && head.indexOf("gần") >= 0) {
-      mode = "recent-title";
-      return;
-    }
-    if (head === "Người nộp") {
-      mode = "recent";
-      return;
-    }
-    if (mode === "rank" && (row[1] || row[2] || row[3])) {
-      rank.push({
-        place: Number(row[0]) || rank.length + 1,
-        name: String(row[1] || row[2] || ""),
-        points: Number(row[3]) || 0,
-        solved: Number(row[4]) || 0,
-        attempts: Number(row[5]) || 0,
-        lastAt: String(row[6] || "")
-      });
-    }
-    if (mode === "recent" && (row[0] || row[2])) {
-      recent.push({
-        name: String(row[0] || row[1] || ""),
-        problemId: String(row[2] || ""),
-        score: String(row[3] || "").trim() === "" ? null : Number(row[3]) || 0,
-        at: String(row[4] || "")
-      });
-    }
-  });
-  return { rank, recent };
-}
-
 function formatWhen(value) {
   const text = String(value || "").trim();
   if (!text) return "";
@@ -1995,7 +1900,7 @@ async function boot() {
     if (document.visibilityState !== "visible") return;
     if (!state.token || !tokenAlive(state.token) || tokenExp(state.token) - Date.now() < 5 * 60 * 1000) renewToken();
   });
-  if (state.token && tokenAlive(state.token) && gasReady()) refreshMe();
+  if (state.token && tokenAlive(state.token) && workerReady()) refreshMe();
 }
 
 boot();

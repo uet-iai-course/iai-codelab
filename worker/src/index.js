@@ -524,7 +524,7 @@ async function handleSubmit(env, request, user, body) {
       UPDATE submissions SET verdict = 'SYSTEM', message = ?, finished_at = ? WHERE id = ? AND verdict = 'QUEUED'
     `).bind(message, nowIso(), id).run();
     await notifyWait(env, id);
-    return { ok: false, error: "github", message };
+    return { ok: false, error: "judge", message };
   }
   return { ok: true, submissionId: id, verdict: "QUEUED", message: "Đã gửi máy chấm." };
 }
