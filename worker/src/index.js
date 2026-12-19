@@ -1,11 +1,17 @@
 const HISTORY_LIMIT = 15;
-const STALE_MS = 12 * 60 * 1000;
+const STALE_MS = 2 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const POINTS_TTL_MS = 600 * 1000;
 const VERDICTS = new Set(["AC", "WA", "TLE", "RE", "CE", "OLE", "SYSTEM", "QUEUED"]);
 const LANGS = new Set(["c", "cpp", "python", "java"]);
 
 let pointsCache = { at: 0, map: null };
+
+function db(env) {
+  const database = env.iai_codelab || env.DB;
+  if (!database) throw new Error("Worker chưa gắn database D1.");
+  return database;
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -130,12 +136,12 @@ async function pointsMap(env) {
         map[id] = number;
       }
       pointsCache = { at: Date.now(), map };
-      await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('points', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      await db(env).prepare("INSERT INTO meta (key, value) VALUES ('points', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind(JSON.stringify(map)).run();
       return map;
     }
   }
-  const saved = await env.DB.prepare("SELECT value FROM meta WHERE key = 'points'").first();
+  const saved = await db(env).prepare("SELECT value FROM meta WHERE key = 'points'").first();
   if (saved && saved.value) return JSON.parse(saved.value);
   throw new Error("Không đọc được problems.json để lấy điểm.");
 }
@@ -148,7 +154,7 @@ function pointsOf(map, problemId) {
 
 async function touchUser(env, user) {
   const now = nowIso();
-  await env.DB.prepare(`
+  await db(env).prepare(`
     INSERT INTO users (email, name, picture, created_at, last_login)
     VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(email) DO UPDATE SET name = excluded.name, picture = excluded.picture, last_login = excluded.last_login
@@ -157,7 +163,7 @@ async function touchUser(env, user) {
 
 async function expireStale(env) {
   const cutoff = new Date(Date.now() - STALE_MS).toISOString();
-  await env.DB.prepare(`
+  await db(env).prepare(`
     UPDATE submissions
     SET verdict = 'SYSTEM', message = 'Hết thời gian chờ máy chấm.', finished_at = ?
     WHERE verdict = 'QUEUED' AND created_at < ?
@@ -165,7 +171,7 @@ async function expireStale(env) {
 }
 
 async function trimHistory(env, email) {
-  await env.DB.prepare(`
+  await db(env).prepare(`
     DELETE FROM submissions
     WHERE email = ? AND id NOT IN (
       SELECT id FROM submissions WHERE email = ? ORDER BY created_at DESC LIMIT ?
@@ -221,7 +227,7 @@ function compareStanding(a, b) {
 }
 
 async function standings(env) {
-  const rows = await env.DB.prepare(`
+  const rows = await db(env).prepare(`
     SELECT email,
       SUM(points) AS points,
       SUM(CASE WHEN solved_at IS NOT NULL AND solved_at != '' THEN 1 ELSE 0 END) AS solved,
@@ -249,7 +255,7 @@ async function standings(env) {
 async function handleMe(env, user) {
   await touchUser(env, user);
   await expireStale(env);
-  const solves = await env.DB.prepare(`
+  const solves = await db(env).prepare(`
     SELECT problem_id, points, attempts, solved_at, score
     FROM solves WHERE email = ?
   `).bind(user.email).all();
@@ -280,7 +286,7 @@ async function handleStanding(env, user) {
 
 async function handleSummary(env) {
   const list = await standings(env);
-  const users = await env.DB.prepare("SELECT email, name FROM users").all();
+  const users = await db(env).prepare("SELECT email, name FROM users").all();
   const names = {};
   for (const row of users.results || []) names[String(row.email).toLowerCase()] = String(row.name || row.email);
   const rank = list.slice(0, 10).map((row, index) => ({
@@ -291,7 +297,7 @@ async function handleSummary(env) {
     attempts: row.attempts,
     lastAt: row.lastAt
   }));
-  const recentRows = await env.DB.prepare(`
+  const recentRows = await db(env).prepare(`
     SELECT s.email, s.problem_id, s.score, s.finished_at, u.name
     FROM submissions s
     LEFT JOIN users u ON u.email = s.email
@@ -309,7 +315,8 @@ async function handleSummary(env) {
 }
 
 async function handleHistory(env, user) {
-  const rows = await env.DB.prepare(`
+  await expireStale(env);
+  const rows = await db(env).prepare(`
     SELECT id, problem_id, language, mode, verdict, message, created_at, finished_at, source, score, run_ms, compile_ms, memory_bytes
     FROM submissions WHERE email = ?
     ORDER BY created_at DESC LIMIT ?
@@ -362,8 +369,9 @@ function statusPayload(row) {
 }
 
 async function handleStatus(env, user, body) {
+  await expireStale(env);
   const id = String(body.submissionId || "");
-  const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
+  const row = await db(env).prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
   if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
   if (String(row.email).toLowerCase() !== user.email) {
     return { ok: false, error: "forbidden", message: "Không xem được lượt nộp của người khác." };
@@ -378,7 +386,7 @@ async function triggerJudge(env, request, fields) {
   if (!secret) throw new Error("Chưa cấu hình JUDGE_SECRET.");
   const callback = callbackUrl(env, request);
   if (!callback) throw new Error("Chưa cấu hình CALLBACK_URL.");
-  const saved = await env.DB.prepare("SELECT value FROM meta WHERE key = 'judge_cursor'").first();
+  const saved = await db(env).prepare("SELECT value FROM meta WHERE key = 'judge_cursor'").first();
   let cursor = Number(saved && saved.value) || 0;
   if (cursor < 0) cursor = 0;
   let lastError = "Không gọi được máy chấm.";
@@ -400,7 +408,7 @@ async function triggerJudge(env, request, fields) {
         })
       });
       if (response.status === 200 || response.status === 202) {
-        await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('judge_cursor', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        await db(env).prepare("INSERT INTO meta (key, value) VALUES ('judge_cursor', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
           .bind(String((cursor + n + 1) % servers.length)).run();
         return;
       }
@@ -434,13 +442,13 @@ async function handleSubmit(env, request, user, body) {
 
   await touchUser(env, user);
   await expireStale(env);
-  const queued = await env.DB.prepare(`
+  const queued = await db(env).prepare(`
     SELECT id FROM submissions WHERE email = ? AND verdict = 'QUEUED' LIMIT 1
   `).bind(user.email).first();
   if (queued) return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
 
   const since = new Date(Date.now() - HOUR_MS).toISOString();
-  const counts = await env.DB.prepare(`
+  const counts = await db(env).prepare(`
     SELECT mode, COUNT(*) AS n FROM submissions
     WHERE email = ? AND created_at >= ?
     GROUP BY mode
@@ -462,7 +470,7 @@ async function handleSubmit(env, request, user, body) {
 
   const id = crypto.randomUUID();
   const createdAt = nowIso();
-  const inserted = await env.DB.prepare(`
+  const inserted = await db(env).prepare(`
     INSERT INTO submissions (id, email, problem_id, language, mode, verdict, message, created_at, source)
     SELECT ?, ?, ?, ?, ?, 'QUEUED', 'Đang chờ máy chấm.', ?, ?
     WHERE NOT EXISTS (SELECT 1 FROM submissions WHERE email = ? AND verdict = 'QUEUED')
@@ -471,6 +479,7 @@ async function handleSubmit(env, request, user, body) {
     return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
   }
   await trimHistory(env, user.email);
+  await watchSubmission(env, id, createdAt);
   try {
     await triggerJudge(env, request, {
       submission_id: id,
@@ -481,9 +490,10 @@ async function handleSubmit(env, request, user, body) {
     });
   } catch (err) {
     const message = cleanError(err);
-    await env.DB.prepare(`
+    await db(env).prepare(`
       UPDATE submissions SET verdict = 'SYSTEM', message = ?, finished_at = ? WHERE id = ? AND verdict = 'QUEUED'
     `).bind(message, nowIso(), id).run();
+    await notifyWait(env, id);
     return { ok: false, error: "github", message };
   }
   return { ok: true, submissionId: id, verdict: "QUEUED", message: "Đã gửi máy chấm." };
@@ -497,7 +507,7 @@ async function handleSource(env, body) {
   if (!/^[A-Za-z0-9-]{8,80}$/.test(id)) {
     return { ok: false, error: "bad_request", message: "Mã lượt nộp không hợp lệ." };
   }
-  const row = await env.DB.prepare("SELECT source FROM submissions WHERE id = ?").bind(id).first();
+  const row = await db(env).prepare("SELECT source FROM submissions WHERE id = ?").bind(id).first();
   if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
   if (!row.source) return { ok: false, error: "not_found", message: "Lượt nộp không có mã nguồn." };
   return { ok: true, source: String(row.source) };
@@ -512,9 +522,12 @@ async function handleCallback(env, body) {
     return { ok: false, error: "bad_request", message: "Verdict không hợp lệ." };
   }
   const id = String(body.submissionId || "");
-  const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
+  const row = await db(env).prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
   if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
-  if (String(row.verdict) !== "QUEUED") return { ok: true, duplicate: true };
+  if (String(row.verdict) !== "QUEUED") {
+    await notifyWait(env, id);
+    return { ok: true, duplicate: true };
+  }
 
   let report = JSON.stringify(body.publicReport || []);
   if (report.length > 20000) report = report.slice(0, 20000);
@@ -522,7 +535,7 @@ async function handleCallback(env, body) {
   const totalCases = Math.max(0, Math.round(Number(body.totalCases) || 0));
   const score = scoreOf(verdict, body.publicReport || [], passedCases, totalCases);
   const finishedAt = nowIso();
-  const updated = await env.DB.prepare(`
+  const updated = await db(env).prepare(`
     UPDATE submissions SET
       verdict = ?, message = ?, finished_at = ?, public_report = ?, compile_log = ?,
       score = ?, run_ms = ?, compile_ms = ?, memory_bytes = ?,
@@ -543,7 +556,10 @@ async function handleCallback(env, body) {
     String(body.caseScope || ""),
     id
   ).run();
-  if (!updated.meta || !updated.meta.changes) return { ok: true, duplicate: true };
+  if (!updated.meta || !updated.meta.changes) {
+    await notifyWait(env, id);
+    return { ok: true, duplicate: true };
+  }
 
   if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
     let map = {};
@@ -551,7 +567,7 @@ async function handleCallback(env, body) {
     const accepted = verdict === "AC";
     const percent = accepted ? 100 : Math.max(0, Math.round(Number(score) || 0));
     const points = Math.round(pointsOf(map, String(row.problem_id)) * percent / 100);
-    await env.DB.prepare(`
+    await db(env).prepare(`
       INSERT INTO solves (email, problem_id, points, attempts, solved_at, score, best_verdict, run_ms, memory_bytes, updated_at, code)
       VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(email, problem_id) DO UPDATE SET
@@ -578,11 +594,53 @@ async function handleCallback(env, body) {
     ).run();
   }
   await trimHistory(env, String(row.email || "").toLowerCase());
+  await notifyWait(env, id);
   return { ok: true };
+}
+
+async function watchSubmission(env, submissionId, createdAt) {
+  if (!env.WAIT) return;
+  try {
+    const stub = env.WAIT.get(env.WAIT.idFromName(submissionId));
+    await stub.fetch("https://wait/watch", {
+      method: "POST",
+      body: JSON.stringify({ submissionId, createdAt })
+    });
+  } catch (err) {}
+}
+
+async function notifyWait(env, submissionId) {
+  if (!env.WAIT) return;
+  try {
+    const row = await db(env).prepare("SELECT * FROM submissions WHERE id = ?").bind(submissionId).first();
+    if (!row || String(row.verdict) === "QUEUED") return;
+    const stub = env.WAIT.get(env.WAIT.idFromName(submissionId));
+    await stub.fetch("https://wait/notify", {
+      method: "POST",
+      body: JSON.stringify(statusPayload(row))
+    });
+  } catch (err) {}
+}
+
+async function expireOne(env, submissionId) {
+  const cutoff = new Date(Date.now() - STALE_MS).toISOString();
+  await db(env).prepare(`
+    UPDATE submissions
+    SET verdict = 'SYSTEM', message = 'Hết thời gian chờ máy chấm.', finished_at = ?
+    WHERE id = ? AND verdict = 'QUEUED' AND created_at < ?
+  `).bind(nowIso(), submissionId, cutoff).run();
 }
 
 async function route(request, env) {
   if (request.method === "OPTIONS") return json({ ok: true });
+  if (request.headers.get("Upgrade") === "websocket") {
+    if (!env.WAIT) return json({ ok: false, error: "server", message: "Worker chưa gắn Durable Object." }, 503);
+    const submissionId = new URL(request.url).searchParams.get("submission") || "";
+    if (!/^[A-Za-z0-9-]{8,80}$/.test(submissionId)) {
+      return json({ ok: false, error: "bad_request", message: "Mã lượt nộp không hợp lệ." }, 400);
+    }
+    return env.WAIT.get(env.WAIT.idFromName(submissionId)).fetch(request);
+  }
   if (request.method === "GET") return json({ ok: true, service: "iai-codelab" });
   if (request.method !== "POST") return json({ ok: false, error: "bad_request", message: "Chỉ nhận POST." }, 405);
   let body;
@@ -603,6 +661,99 @@ async function route(request, env) {
   if (action === "status") return json(await handleStatus(env, user, body));
   if (action === "submit") return json(await handleSubmit(env, request, user, body));
   return json({ ok: false, error: "bad_request", message: "Hành động không hợp lệ." });
+}
+
+export class SubmissionWait {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/watch" && request.method === "POST") {
+      const body = await request.json();
+      const submissionId = String(body.submissionId || "");
+      const createdAt = String(body.createdAt || "");
+      await this.state.storage.put("submissionId", submissionId);
+      const created = parseTime(createdAt) || Date.now();
+      await this.state.storage.setAlarm(created + STALE_MS);
+      return new Response("ok");
+    }
+    if (url.pathname === "/notify" && request.method === "POST") {
+      this.push(await request.json());
+      return new Response("ok");
+    }
+    if (request.headers.get("Upgrade") !== "websocket") {
+      return new Response("Cần WebSocket.", { status: 426 });
+    }
+    const submissionId = url.searchParams.get("submission") || "";
+    const pair = new WebSocketPair();
+    this.state.acceptWebSocket(pair[1]);
+    pair[1].serializeAttachment({ submissionId, email: "" });
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  async webSocketMessage(ws, message) {
+    let body;
+    try {
+      body = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
+    } catch (err) {
+      ws.send(JSON.stringify({ ok: false, error: "bad_request", message: "Thiếu nội dung." }));
+      ws.close(1008, "bad");
+      return;
+    }
+    const attached = ws.deserializeAttachment() || {};
+    const submissionId = String(body.submissionId || "");
+    if (!submissionId || submissionId !== attached.submissionId) {
+      ws.send(JSON.stringify({ ok: false, error: "bad_request", message: "Mã lượt nộp không hợp lệ." }));
+      ws.close(1008, "bad");
+      return;
+    }
+    const user = await verifyUser(this.env, body.idToken);
+    if (!user.ok) {
+      ws.send(JSON.stringify(user));
+      ws.close(1008, "auth");
+      return;
+    }
+    await expireOne(this.env, submissionId);
+    const row = await db(this.env).prepare("SELECT * FROM submissions WHERE id = ?").bind(submissionId).first();
+    if (!row || String(row.email).toLowerCase() !== user.email) {
+      ws.send(JSON.stringify({ ok: false, error: "not_found", message: "Không thấy lượt nộp." }));
+      ws.close(1008, "missing");
+      return;
+    }
+    ws.serializeAttachment({ submissionId, email: user.email });
+    const payload = statusPayload(row);
+    ws.send(JSON.stringify(payload));
+    if (payload.verdict && payload.verdict !== "QUEUED") {
+      ws.close(1000, "done");
+      return;
+    }
+    const created = parseTime(row.created_at) || Date.now();
+    await this.state.storage.put("submissionId", submissionId);
+    await this.state.storage.setAlarm(created + STALE_MS);
+  }
+
+  push(payload) {
+    const text = JSON.stringify(payload);
+    for (const ws of this.state.getWebSockets()) {
+      const info = ws.deserializeAttachment() || {};
+      if (!info.email) continue;
+      try {
+        ws.send(text);
+        ws.close(1000, "done");
+      } catch (err) {}
+    }
+  }
+
+  async alarm() {
+    const submissionId = await this.state.storage.get("submissionId");
+    if (!submissionId) return;
+    await expireOne(this.env, submissionId);
+    const row = await db(this.env).prepare("SELECT * FROM submissions WHERE id = ?").bind(submissionId).first();
+    if (row && String(row.verdict) !== "QUEUED") this.push(statusPayload(row));
+  }
 }
 
 export default {

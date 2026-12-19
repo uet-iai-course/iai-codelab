@@ -92,7 +92,7 @@ Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đ
 5. Dựng lại máy chấm isolate để nó nhận URL callback của Worker. Lệnh nằm ở cuối mục Cloudflare Worker.
 6. Dán URL Worker vào `WORKER_URL` trong `config.js`, tăng `config.js?v=` và `js/app.js?v=` trong `index.html`, rồi xuất bản lại trang.
 
-Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt chờ quá 12 phút thành SYSTEM.
+Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt chờ quá 2 phút thành SYSTEM.
 
 ## Cloudflare Worker
 
@@ -135,7 +135,7 @@ npx wrangler d1 execute iai-codelab --remote --file=schema.sql
 npx wrangler secret put JUDGE_SECRET
 ```
 
-6. Deploy:
+6. Deploy. Lần đầu có Durable Object, Wrangler tạo class `SubmissionWait` theo mục `migrations` trong `wrangler.toml`. Trang mở WebSocket tới Worker để chờ kết quả chấm, không hỏi lại mỗi giây.
 
 ```text
 npx wrangler deploy

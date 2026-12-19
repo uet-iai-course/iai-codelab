@@ -1259,7 +1259,7 @@ function waitingResult(title) {
       el("span", { text: "Đang chấm" }),
       el("span", { class: "ellipsis", "aria-hidden": "true" })
     ]),
-    el("p", { text: "Hãy chờ khoảng 1 phút. Trang hỏi kết quả mỗi giây." })
+    el("p", { text: "Hãy chờ máy chấm. Trang nhận kết quả ngay khi chấm xong." })
   ]);
 }
 
@@ -1425,9 +1425,46 @@ function releaseGrading() {
   syncRunButtons();
 }
 
+function waitBySocket(submissionId) {
+  return new Promise((resolve, reject) => {
+    const base = workerUrl().replace(/^https:/, "wss:").replace(/^http:/, "ws:");
+    const ws = new WebSocket(base + "/wait?submission=" + encodeURIComponent(submissionId));
+    let settled = false;
+    const timer = setTimeout(() => finish(new Error("Hết thời gian chờ trên trang này. Mở Lịch sử để xem kết quả.")), 2 * 60 * 1000 + 15000);
+    function finish(error, data) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { ws.close(); } catch (ignore) {}
+      if (error) reject(error);
+      else resolve(data);
+    }
+    ws.addEventListener("open", () => {
+      ws.send(JSON.stringify({ idToken: state.token, submissionId }));
+    });
+    ws.addEventListener("message", (event) => {
+      let data;
+      try { data = JSON.parse(event.data); }
+      catch (error) { finish(new Error("Máy chủ không trả JSON.")); return; }
+      if (!data.ok) {
+        finish(new Error(data.message || "Lỗi máy chủ"));
+        return;
+      }
+      if (data.verdict && data.verdict !== "QUEUED") finish(null, data);
+    });
+    ws.addEventListener("error", () => finish(new Error("socket")));
+    ws.addEventListener("close", () => finish(new Error("socket")));
+  });
+}
+
 async function poll(submissionId) {
+  try {
+    return await waitBySocket(submissionId);
+  } catch (error) {
+    if (error.message !== "socket") throw error;
+  }
   const started = Date.now();
-  while (Date.now() - started < 8 * 60 * 1000) {
+  while (Date.now() - started < 2 * 60 * 1000 + 15000) {
     const data = await api({ action: "status", idToken: state.token, submissionId });
     if (data.verdict && data.verdict !== "QUEUED") return data;
     await wait(1000);
@@ -1834,7 +1871,7 @@ function renderGuide() {
     el("h1", { class: "page-title", text: "Cách chấm" }),
     el("section", { class: "card" }, [
       el("h2", { text: "Precheck, Check và Submit" }),
-      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó. Submit chạy test công khai rồi test ẩn. Số lần mỗi giờ do Worker cấu hình, mặc định 10 lần Check và 5 lần Submit. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang hỏi kết quả mỗi giây cho đến khi máy chấm gọi Worker ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất. Đang chấm mà chuyển trang hoặc bấm việc khác thì trang hỏi trước khi làm việc đó." }),
+      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó. Submit chạy test công khai rồi test ẩn. Số lần mỗi giờ do Worker cấu hình, mặc định 10 lần Check và 5 lần Submit. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang mở một kết nối chờ và nhận kết quả khi máy chấm gọi Worker ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất. Đang chấm mà chuyển trang hoặc bấm việc khác thì trang hỏi trước khi làm việc đó." }),
       el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết và kết quả lần chạy cuối của từng bài, từng ngôn ngữ nằm trong trình duyệt. Mở lại bài thì hiện kết quả đó, không hỏi Worker." }),
       el("p", { text: "Python, C/C++ và Java được khởi động một lần khi mở trang. Precheck khóa đến khi khởi động xong. Check và Submit không cần máy biên dịch trên trình duyệt. Chuyển mục trong khóa không tải lại trang. Kết quả precheck ghi thời gian biên dịch, thời gian chạy và bộ nhớ chương trình." }),
       el("p", { text: "Đúng hết thì khung kết quả màu xanh. Đúng một phần thì màu vàng. Sai hoặc lỗi thì màu đỏ. Lần Submit sau ghi đè điểm của bài bằng kết quả lần cuối. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
