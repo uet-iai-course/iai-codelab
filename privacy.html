@@ -26,26 +26,26 @@
             <p class="lede">Chính sách quyền riêng tư. Có hiệu lực từ 15 tháng 12 năm 2026.</p>
             <article class="card">
               <h2>Trang này làm gì</h2>
-              <p>IAI CodeLab là trang luyện và chấm bài cho C, C++, Python và Java. Trang không phải hệ thống chính thức của nhà trường. Người vận hành là người triển khai trang web và Apps Script đi kèm.</p>
+              <p>IAI CodeLab là trang luyện và chấm bài cho C, C++, Python và Java. Trang không phải hệ thống chính thức của nhà trường. Người vận hành là người triển khai trang web và Cloudflare Worker đi kèm.</p>
               <h2>Tài khoản Google</h2>
               <p>Khi bạn bấm đăng nhập, trang dùng Google Identity Services. Google trả một ID token về trình duyệt. Token nằm trong phiên của tab cho đến khi bạn thoát hoặc đóng tab.</p>
-              <p>Apps Script gửi token tới <code>https://oauth2.googleapis.com/tokeninfo</code> để kiểm tra. Token phải do đúng ứng dụng này phát hành, email đã được xác minh, và email kết thúc bằng <code>@vnu.edu.vn</code>. Tài khoản không đạt các điều kiện đó bị từ chối và không được ghi vào bảng dữ liệu.</p>
+              <p>Worker gửi token tới <code>https://oauth2.googleapis.com/tokeninfo</code> để kiểm tra. Token phải do đúng ứng dụng này phát hành, email đã được xác minh, và email kết thúc bằng <code>@vnu.edu.vn</code>. Tài khoản không đạt các điều kiện đó bị từ chối và không được ghi vào cơ sở dữ liệu.</p>
               <p>Với token hợp lệ, hệ thống lưu email, tên hiển thị và ảnh đại diện.</p>
               <h2>Bài nộp</h2>
-              <p>Precheck chạy mã trên trình duyệt với test công khai. Mã đó không gửi lên máy chủ. Bản nháp trong khung soạn thảo nằm trong local storage của trình duyệt. Check và Submit lưu mã nguồn, ngôn ngữ, mã bài, kết quả, điểm, thông báo, nhật ký biên dịch, thời gian chạy, bộ nhớ, báo cáo các test được phép hiện, và thời điểm. Mã được gửi sang GitHub Actions của repo riêng tư để biên dịch và chạy. Khi chạy xong, workflow gọi Apps Script để ghi các số liệu đó. Check chỉ chạy test công khai. Submit chạy thêm test ẩn. Test ẩn không được đưa lên trang web. Input và đáp án của test công khai nằm trong file công khai của trang.</p>
+              <p>Precheck chạy mã trên trình duyệt với test công khai. Mã đó không gửi lên máy chủ. Bản nháp trong khung soạn thảo nằm trong local storage của trình duyệt. Check và Submit lưu mã nguồn, ngôn ngữ, mã bài, kết quả, điểm, thông báo, nhật ký biên dịch, thời gian chạy, bộ nhớ, báo cáo các test được phép hiện, và thời điểm. Mã được gửi sang máy chấm để biên dịch và chạy. Khi chạy xong, máy chấm gọi Worker để ghi các số liệu đó. Check chỉ chạy test công khai. Submit chạy thêm test ẩn. Test ẩn không được đưa lên trang web. Input và đáp án của test công khai nằm trong file công khai của trang.</p>
               <h2>Ai được xem</h2>
               <ul>
                 <li>Bạn xem lịch sử và mã nguồn của chính mình.</li>
                 <li>Người đã đăng nhập bằng tài khoản đúng miền xem bảng xếp hạng: tên, ảnh, điểm, số bài đã AC và số lần nộp. Email không hiện trên bảng này.</li>
-                <li>Người vận hành xem dữ liệu trong spreadsheet vì đó là nơi lưu điểm và bài nộp.</li>
+                <li>Người vận hành xem dữ liệu trong Cloudflare D1 vì đó là nơi lưu điểm và bài nộp.</li>
               </ul>
               <h2>Nơi lưu</h2>
-              <p>Dữ liệu tài khoản, bài nộp và điểm nằm trong Google Spreadsheet tên “IAI CodeLab Data”, thuộc tài khoản Google của người chạy Apps Script. Máy chấm chạy trên GitHub Actions.</p>
+              <p>Dữ liệu tài khoản, bài nộp và điểm nằm trong Cloudflare D1 của người vận hành Worker. Máy chấm chạy trên máy chủ isolate.</p>
               <p>Font và trình soạn mã được phục vụ cùng trang. Nút đăng nhập tải từ <code>accounts.google.com</code>, nên Google nhận địa chỉ IP của trình duyệt lúc đăng nhập.</p>
               <h2>Việc hệ thống không làm</h2>
               <p>Hệ thống không bán dữ liệu, không dùng bài nộp để quảng cáo, và không công bố test ẩn.</p>
               <h2>Thời gian giữ</h2>
-              <p>Lịch sử chấm của mỗi tài khoản giữ 15 lượt gần nhất. Lượt cũ hơn bị xóa khỏi sheet khi có lượt mới. Điểm tổng hợp theo từng bài được giữ cho đến khi người vận hành xóa dòng hoặc xóa cả bảng. Trang không có nút tự xóa tài khoản. Muốn xóa, hãy liên hệ người đã phát hành liên kết trang này.</p>
+              <p>Lịch sử chấm của mỗi tài khoản giữ 15 lượt gần nhất. Lượt cũ hơn bị xóa khỏi D1 khi có lượt mới. Điểm tổng hợp theo từng bài được giữ cho đến khi người vận hành xóa dòng hoặc xóa cả cơ sở dữ liệu. Trang không có nút tự xóa tài khoản. Muốn xóa, hãy liên hệ người đã phát hành liên kết trang này.</p>
               <h2>Thay đổi</h2>
               <p>Khi chính sách đổi, ngày hiệu lực ở đầu trang được cập nhật. Tiếp tục đăng nhập sau ngày đó là chấp nhận bản mới. Điều khoản dùng trang nằm ở <a href="terms.html">Terms of Service</a>.</p>
             </article>

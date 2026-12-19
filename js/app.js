@@ -173,69 +173,35 @@ async function ensureToken() {
   return Boolean(state.token && tokenAlive(state.token));
 }
 
-function gasUrls() {
-  const list = [];
-  const push = (url) => {
-    const value = String(url || "").trim().replace(/\/+$/, "");
-    if (!value || list.indexOf(value) !== -1) return;
-    list.push(value);
-  };
-  const extra = cfg.GAS_URLS;
-  if (Array.isArray(extra)) extra.forEach(push);
-  else push(extra);
-  return list;
+function workerUrl() {
+  return String(cfg.WORKER_URL || "").trim().replace(/\/+$/, "");
 }
 
 function gasReady() {
-  return gasUrls().length > 0;
+  return Boolean(workerUrl());
 }
 
-function gasIndex(list) {
-  const saved = sessionStorage.getItem("vnu_gas");
-  let index = saved == null ? NaN : Number(saved);
-  if (!Number.isInteger(index) || index < 0 || index >= list.length) {
-    index = Math.floor(Math.random() * list.length);
-    sessionStorage.setItem("vnu_gas", String(index));
-  }
-  return index;
-}
-
-async function api(body, retried, switched) {
-  const list = gasUrls();
-  if (!list.length) throw new Error("Chưa cấu hình GAS_URLS trong config.js.");
+async function api(body, retried) {
+  const url = workerUrl();
+  if (!url) throw new Error("Chưa cấu hình WORKER_URL trong config.js.");
   if (!(await ensureToken())) {
     logout(false);
     throw new Error("Hãy đăng nhập bằng tài khoản @" + (cfg.ALLOWED_DOMAIN || "vnu.edu.vn") + ".");
   }
   const payload = Object.assign({}, body || {}, { idToken: state.token });
-  const index = gasIndex(list);
-  const url = list[index];
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  const text = await response.text();
   let data;
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
-    const text = await response.text();
-    try { data = JSON.parse(text); }
-    catch (error) { throw new Error("Máy chủ không trả JSON."); }
-  } catch (error) {
-    if (!switched && list.length > 1) {
-      sessionStorage.setItem("vnu_gas", String((index + 1) % list.length));
-      return api(body, retried, true);
-    }
-    throw error;
-  }
+  try { data = JSON.parse(text); }
+  catch (error) { throw new Error("Máy chủ không trả JSON."); }
   if (!data.ok) {
     if (data.error === "auth" && !retried) {
       const renewed = await renewToken();
-      if (renewed && tokenAlive(state.token)) return api(body, true, switched);
-    }
-    if (data.error === "server" && !switched && list.length > 1) {
-      sessionStorage.setItem("vnu_gas", String((index + 1) % list.length));
-      return api(body, retried, true);
+      if (renewed && tokenAlive(state.token)) return api(body, true);
     }
     if (data.error === "auth" || data.error === "domain") logout(false);
     throw new Error(data.message || "Lỗi máy chủ");
@@ -412,7 +378,7 @@ function showBanner() {
   if (!gasReady() || !cfg.GOOGLE_CLIENT_ID) {
     host.append(el("div", {
       class: "banner",
-      text: "Chưa cấu hình GAS_URLS hoặc GOOGLE_CLIENT_ID trong config.js. Precheck vẫn chạy test công khai trên trình duyệt. Check và Submit cần Apps Script và GitHub Actions."
+      text: "Chưa cấu hình WORKER_URL hoặc GOOGLE_CLIENT_ID trong config.js. Precheck vẫn chạy test công khai trên trình duyệt. Check và Submit cần Cloudflare Worker."
     }));
   }
 }
@@ -573,7 +539,7 @@ function renderProblems() {
   view.replaceChildren(el("div", { class: "page" }, [
     crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bài tập" }]),
     el("h1", { class: "page-title", text: "Bài tập" }),
-    el("p", { class: "lede", text: "Precheck chạy test công khai trên trình duyệt, không giới hạn. Check gửi test công khai lên máy chấm. Submit chạy thêm test ẩn. Số lần mỗi giờ đặt trong Apps Script, mặc định 10 lần Check và 5 lần Submit." }),
+    el("p", { class: "lede", text: "Precheck chạy test công khai trên trình duyệt, không giới hạn. Check gửi test công khai lên máy chấm. Submit chạy thêm test ẩn. Số lần mỗi giờ đặt trên Worker, mặc định 10 lần Check và 5 lần Submit." }),
     el("div", { class: "ic-panel toolbar" }, [
       el("div", { class: "filters" }, [
         labeled("Tìm", el("input", { id: "problemSearch", type: "search", value: state.query, placeholder: "Tên bài, mã, thẻ", oninput: (event) => { state.query = event.target.value; state.page = 1; renderProblems(); } })),
@@ -907,7 +873,7 @@ function resetTemplate() {
 
 function requireLogin() {
   if (!gasReady() || !cfg.GOOGLE_CLIENT_ID) {
-    toast("Hãy điền GAS_URLS và GOOGLE_CLIENT_ID trước.");
+    toast("Hãy điền WORKER_URL và GOOGLE_CLIENT_ID trước.");
     return false;
   }
   if (!state.token || !tokenAlive(state.token)) {
@@ -1407,7 +1373,7 @@ function syncRunButtons() {
     const button = document.getElementById(id);
     if (!button) return;
     button.disabled = !!state.busy;
-    button.title = id === "submitBtn" ? "Test ẩn. Số lần mỗi giờ đặt trong Apps Script." : "Test công khai trên máy chấm. Số lần mỗi giờ đặt trong Apps Script.";
+    button.title = id === "submitBtn" ? "Test ẩn. Số lần mỗi giờ đặt trên Worker." : "Test công khai trên máy chấm. Số lần mỗi giờ đặt trên Worker.";
   });
 }
 
@@ -1674,11 +1640,8 @@ function problemLink(id) {
 }
 
 async function loadSummary() {
-  const url = summaryCsvUrl(cfg.SUMMARY_URL);
-  if (!url) throw new Error("Chưa cấu hình SUMMARY_URL trong config.js.");
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error("Không tải được bảng tổng hợp.");
-  return summaryTables(await response.text());
+  const data = await api({ action: "summary" });
+  return { rank: data.rank || [], recent: data.recent || [] };
 }
 
 function standingText(row) {
@@ -1828,7 +1791,7 @@ async function renderHistory() {
     view.replaceChildren(el("div", { class: "page" }, [
       crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Lịch sử" }]),
       el("h1", { text: "Lịch sử nộp" }),
-      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất trên Google Sheet." }),
+      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất." }),
       items.length ? el("div", { class: "table-wrap" }, [el("table", {}, [
         el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Điểm", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
         el("tbody", {}, items.map((item) => el("tr", {}, [
@@ -1871,8 +1834,8 @@ function renderGuide() {
     el("h1", { class: "page-title", text: "Cách chấm" }),
     el("section", { class: "card" }, [
       el("h2", { text: "Precheck, Check và Submit" }),
-      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó. Submit chạy test công khai rồi test ẩn. Số lần mỗi giờ do Apps Script cấu hình, mặc định 10 lần Check và 5 lần Submit. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang hỏi kết quả mỗi giây cho đến khi máy chấm gọi Apps Script ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất. Đang chấm mà chuyển trang hoặc bấm việc khác thì trang hỏi trước khi làm việc đó." }),
-      el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết và kết quả lần chạy cuối của từng bài, từng ngôn ngữ nằm trong trình duyệt. Mở lại bài thì hiện kết quả đó, không hỏi Apps Script." }),
+      el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó. Submit chạy test công khai rồi test ẩn. Số lần mỗi giờ do Worker cấu hình, mặc định 10 lần Check và 5 lần Submit. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang hỏi kết quả mỗi giây cho đến khi máy chấm gọi Worker ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất. Đang chấm mà chuyển trang hoặc bấm việc khác thì trang hỏi trước khi làm việc đó." }),
+      el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết và kết quả lần chạy cuối của từng bài, từng ngôn ngữ nằm trong trình duyệt. Mở lại bài thì hiện kết quả đó, không hỏi Worker." }),
       el("p", { text: "Python, C/C++ và Java được khởi động một lần khi mở trang. Precheck khóa đến khi khởi động xong. Check và Submit không cần máy biên dịch trên trình duyệt. Chuyển mục trong khóa không tải lại trang. Kết quả precheck ghi thời gian biên dịch, thời gian chạy và bộ nhớ chương trình." }),
       el("p", { text: "Đúng hết thì khung kết quả màu xanh. Đúng một phần thì màu vàng. Sai hoặc lỗi thì màu đỏ. Lần Submit sau ghi đè điểm của bài bằng kết quả lần cuối. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
       el("h2", { text: "Ngôn ngữ" }),
@@ -1887,7 +1850,7 @@ function renderGuide() {
     ]),
     el("section", { class: "card" }, [
       el("h2", { text: "Tài khoản" }),
-      el("p", { text: "Đăng nhập Google. Apps Script kiểm tra lại token và chỉ nhận email đúng miền đã cấu hình, mặc định @vnu.edu.vn. Phiên được giữ trên trình duyệt này và được làm mới trước khi hết hạn. Nút Thoát mới xóa phiên." }),
+      el("p", { text: "Đăng nhập Google. Worker kiểm tra lại token và chỉ nhận email đúng miền đã cấu hình, mặc định @vnu.edu.vn. Phiên được giữ trên trình duyệt này và được làm mới trước khi hết hạn. Nút Thoát mới xóa phiên." }),
       el("h2", { text: "Giới hạn" }),
       el("ul", {}, [
         el("li", { text: "Tối đa 30000 ký tự mã nguồn mỗi lượt." }),

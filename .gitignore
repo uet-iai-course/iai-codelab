@@ -6,7 +6,14 @@ Thumbs.db
 judge.key
 gas/CauHinh.gs
 config.local.js
+worker/.dev.vars
+worker/.wrangler/
+migrate.sql
+users.csv
+submissions.csv
+solves.csv
 scripts/_packs/
 codelab-judge/
 tests/
 .vscode/
+migrate/

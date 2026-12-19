@@ -1,6 +1,6 @@
 # IAI CodeLab
 
-Trang luyện và chấm bài cho Python, Java, C và C++. Giao diện nằm ngay ở thư mục gốc để GitHub Pages xuất được. Máy chấm là GitHub Actions, gọi bằng API. Apps Script kiểm tra đăng nhập Google, chỉ nhận email đúng miền (mặc định `@vnu.edu.vn`), đọc điểm từ `problems.json` và lưu kết quả vào một Google Sheet.
+Trang luyện và chấm bài cho Python, Java, C và C++. Giao diện nằm ngay ở thư mục gốc để GitHub Pages xuất được. Cloudflare Worker kiểm tra đăng nhập Google, chỉ nhận email đúng miền (mặc định `@vnu.edu.vn`), đọc điểm từ `problems.json` và lưu kết quả vào Cloudflare D1. Máy chấm isolate nhận bài từ Worker và gọi lại Worker khi chấm xong.
 
 Đây không phải hệ thống chính thức của nhà trường.
 
@@ -8,7 +8,7 @@ Trang luyện và chấm bài cho Python, Java, C và C++. Giao diện nằm nga
 
 Có 129 câu. 65 câu nhập từ bộ CodeRunner XML của OnlineCompiler.io, giấy phép CC BY 4.0. 64 câu mã `EX-` chuyển từ [Exercism problem-specifications](https://github.com/exercism/problem-specifications), giấy phép MIT, chỉ những bài một hàm thuần và có test tĩnh. Ghi công nằm trong `NOTICE.md` và ở cuối mỗi đề.
 
-Đề, điểm, độ khó, loại, giới hạn thời gian, ví dụ in trên đề và khung soạn thảo nằm chung trong `problems.json` ở repo của trang web. Mỗi bài có `scaffold` cho Python, C, C++ và Java, gồm phần import khóa, hàm mẫu và đoạn đọc input khóa. Web đọc file này để hiện bài. Apps Script đọc cùng file, qua `PROBLEMS_URL`, để biết điểm khi chấm.
+Đề, điểm, độ khó, loại, giới hạn thời gian, ví dụ in trên đề và khung soạn thảo nằm chung trong `problems.json` ở repo của trang web. Mỗi bài có `scaffold` cho Python, C, C++ và Java, gồm phần import khóa, hàm mẫu và đoạn đọc input khóa. Web đọc file này để hiện bài. Worker đọc cùng file, qua `PROBLEMS_URL`, để biết điểm khi chấm.
 
 Test công khai nằm cạnh trang web, trong `public-tests/<mã-bài>.json`. Input và đáp án của các test này là công khai. Precheck chạy chúng trên trình duyệt, không giới hạn số lần và không gửi mã lên máy chủ. Check chạy cùng bộ đó trên GitHub Actions, tối đa 10 lần mỗi giờ. Submit chạy thêm test ẩn, tối đa 5 lần mỗi giờ. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi.
 
@@ -30,7 +30,7 @@ Các nguồn sau không được chép vào ngân hàng:
 - library-checker-problems: giấy phép Apache 2.0, nhưng test được sinh bằng bộ công cụ của họ, không có file input/output tĩnh để chấm.
 - danielcregg/coderunner-skill: công cụ sinh câu hỏi Moodle XML, không phải kho bài.
 
-Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần nhận đúng tỷ lệ đó. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng trên web đọc sheet **Tổng hợp** đã xuất bản, tối đa 10 người: tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Cách tạo sheet và dán link nằm ở [Sheet Tổng hợp](#sheet-tổng-hợp).
+Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần nhận đúng tỷ lệ đó. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng trên web hỏi Worker, tối đa 10 người: tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Email không hiện trên trang.
 
 ## GitHub Pages
 
@@ -87,72 +87,114 @@ Test ẩn nằm trong `tests/` của chính repo máy chấm. Workflow không đ
 
 1. Tạo OAuth client theo mục [Google OAuth](#google-oauth) bên dưới.
 2. Điền `GOOGLE_CLIENT_ID` vào `config.js`.
-3. Trong Apps Script, dán các file trong `gas/`, gồm `Setup.gs`. Sao `gas/CauHinh.example.gs` thành `CauHinh.gs`, điền token, chạy `configure()` một lần rồi xóa token khỏi file. `gas/CauHinh.gs` không được commit. Chạy `setupSheets` và xuất bản trang Tổng hợp theo [Sheet Tổng hợp](#sheet-tổng-hợp).
-4. Deploy web app: chạy dưới quyền chủ script, quyền truy cập Anyone, kể cả ẩn danh. Dán URL `/exec` vào mảng `GAS_URLS` trong `config.js`. Muốn hai project cùng chia tải thì làm theo [Hai Apps Script](#hai-apps-script).
-5. Script properties: `GH_TOKEN`, `GH_OWNER`, `GH_REPO`, `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`, `GAS_CALLBACK_URL`. `GAS_CALLBACK_URL` là URL `/exec` của chính web app đó. Apps Script gửi kèm khi gọi API chấm. Máy chấm isolate không cần biến này. `PROBLEMS_URL` là URL công khai của `problems.json`. `SHEET_ID` trỏ tới một Google Sheet. Nếu để trống, script tự tạo bảng “IAI CodeLab Data” lúc có lượt nộp đầu tiên. Bảng có ba trang: Users, Submissions (tối đa 15 lượt gần nhất của mỗi người, gồm điểm, log, thời gian chạy và bộ nhớ), Solves (một dòng cho mỗi người và mỗi bài, luôn là lần Submit cuối; cột `code` giữ mã nguồn của lần đó). Hồ sơ và lịch sử được cache 15 giây. Bảng điểm đọc từ `problems.json` được nhớ 10 phút. Trạng thái lượt đang chấm không đi qua cache này. Trang Tổng hợp cho bảng xếp hạng làm theo [Sheet Tổng hợp](#sheet-tổng-hợp).
-6. Dựng repo test ẩn và workflow máy chấm theo [Repo test riêng tư](#repo-test-riêng-tư) và [GitHub Action](#github-action).
+3. Tạo Worker và D1 theo [Cloudflare Worker](#cloudflare-worker).
+4. Nếu đang có dữ liệu trên Google Sheet, chuyển sang D1 theo [Chuyển từ Sheet sang D1](#chuyển-từ-sheet-sang-d1).
+5. Dựng lại máy chấm isolate để nó nhận URL callback của Worker. Lệnh nằm ở cuối mục Cloudflare Worker.
+6. Dán URL Worker vào `WORKER_URL` trong `config.js`, tăng `config.js?v=` và `js/app.js?v=` trong `index.html`, rồi xuất bản lại trang.
 
-Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt mà workflow đã dừng được gỡ khỏi trạng thái chờ. Lượt không đối chiếu được với GitHub sau 12 phút thành SYSTEM.
+Giới hạn: mã tối đa 30000 ký tự, một lượt đang chạy. Precheck trên trình duyệt không giới hạn số lần. Check tối đa 10 lần mỗi giờ. Submit tối đa 5 lần mỗi giờ. Lượt chờ quá 12 phút thành SYSTEM.
+
+## Cloudflare Worker
+
+Mã nằm trong `worker/`. Worker nhận cùng các action mà trang web vẫn gửi: `me`, `standing`, `summary`, `history`, `status`, `submit`. Máy chấm gọi `callback` và `source`. Dữ liệu nằm trong D1: `users`, `submissions`, `solves`. Mỗi tài khoản giữ 15 lượt nộp gần nhất. Cột `code` của `solves` giữ mã Submit cuối của bài đó và không ra bảng xếp hạng.
+
+Cần tài khoản Cloudflare, Node.js, và Wrangler.
+
+1. Đăng nhập:
+
+```text
+npx wrangler login
+```
+
+2. Tạo database, chạy lệnh trong thư mục `worker`:
+
+```text
+npx wrangler d1 create iai-codelab
+```
+
+Copy `database_id` mà lệnh in ra, dán vào `worker/wrangler.toml`, thay dòng `00000000-0000-0000-0000-000000000000`.
+
+3. Tạo bảng:
+
+```text
+npx wrangler d1 execute iai-codelab --remote --file=schema.sql
+```
+
+4. Trong `worker/wrangler.toml`, kiểm tra `[vars]`:
+   - `GOOGLE_CLIENT_ID`: cùng Client ID với `config.js`.
+   - `ALLOWED_DOMAIN`: `vnu.edu.vn`.
+   - `PROBLEMS_URL`: URL công khai của `problems.json`.
+   - `JUDGE_BACKEND`: `server`.
+   - `JUDGE_SERVERS`: URL máy chấm, cách nhau bởi dấu phẩy nếu có nhiều máy. Ví dụ `https://codelab.linguist-ai.app`.
+   - `CALLBACK_URL`: để trống nếu Worker được gọi đúng địa chỉ `https://...workers.dev` hoặc tên miền riêng đã gắn vào Worker. Worker sẽ gửi địa chỉ đó cho máy chấm.
+   - `MAX_CHECK_PER_HOUR` và `MAX_SUBMIT_PER_HOUR`.
+
+5. Đặt secret chấm bài. Dùng đúng chuỗi `JUDGE_SECRET` mà máy chấm đang giữ:
+
+```text
+npx wrangler secret put JUDGE_SECRET
+```
+
+6. Deploy:
+
+```text
+npx wrangler deploy
+```
+
+Lệnh in URL dạng `https://iai-codelab.<tài-khoản>.workers.dev`. Mở URL đó trên trình duyệt phải thấy `{"ok":true,"service":"iai-codelab"}`.
+
+7. Dán URL đó vào `WORKER_URL` trong `config.js`. Trong `index.html`, tăng `config.js?v=` và `js/app.js?v=`. Xuất bản lại trang web, rồi Ctrl+F5.
+
+8. Máy chấm isolate bản cũ chỉ gọi lại `script.google.com`. Trong thư mục `codelab-judge/server` trên máy chấm, lấy mã mới rồi dựng lại:
+
+```text
+docker compose --profile extra up -d --build
+```
+
+Bỏ `--profile extra` nếu máy đó chỉ chạy một container. Sau bước này máy chấm nhận callback `https` của Worker.
+
+`JUDGE_SECRET` trên Worker và trên máy chấm phải là một chuỗi. Worker gửi chuỗi này khi gọi `POST /grade`, và máy chấm gửi lại khi gọi `callback`.
+
+Thư mục `gas/` vẫn còn trong repo để đối chiếu bản cũ. Trang web không gọi Apps Script nữa.
+
+## Chuyển từ Sheet sang D1
+
+Làm bước này sau khi đã tạo bảng D1, và trước khi học viên nộp bài trên Worker. Chạy lại thì các dòng trùng khóa bị ghi đè, không nhân đôi.
+
+1. Mở spreadsheet **IAI CodeLab Data**.
+2. Chọn trang **Users**. **Tệp → Tải xuống → Giá trị được phân tách bằng dấu phẩy (.csv)**. Lưu thành `users.csv`.
+3. Làm tương tự với trang **Submissions** và trang **Solves**, lưu `submissions.csv` và `solves.csv`. Giữ nguyên hàng tiêu đề. Không xuất trang Tổng hợp.
+4. Trong thư mục repo trang web:
+
+```text
+python scripts/sheet_to_d1.py users.csv submissions.csv solves.csv -o migrate.sql
+```
+
+Script in số dòng Users, Submissions và Solves. Đối chiếu với số dòng trên sheet, không tính hàng tiêu đề.
+
+5. Nạp vào D1, từ thư mục `worker`:
+
+```text
+npx wrangler d1 execute iai-codelab --remote --file=../migrate.sql
+```
+
+6. Kiểm tra số dòng:
+
+```text
+npx wrangler d1 execute iai-codelab --remote --command "SELECT COUNT(*) AS users FROM users; SELECT COUNT(*) AS submissions FROM submissions; SELECT COUNT(*) AS solves FROM solves;"
+```
+
+7. Đăng nhập trang web, mở Lịch sử và Bảng xếp hạng. Điểm và 15 lượt gần nhất phải khớp sheet. Cột mã nguồn không hiện trên bảng xếp hạng.
+
+File CSV và `migrate.sql` chứa email và mã nguồn. Không commit các file đó. `.gitignore` đã bỏ qua chúng.
+
+Sheet chỉ giữ 15 lượt gần nhất của mỗi người, nên D1 cũng chỉ nhận được chừng đó. Điểm trên Solves được giữ nguyên, kể cả điểm đã lưu trước khi bài trung bình và bài khó tăng điểm. Lần Submit sau mới tính theo điểm hiện tại trong `problems.json`.
 
 Precheck dùng Pyodide, Clang WASM và javac WASM đã tải sẵn trong `vendor/`. Ba máy được khởi động khi mở trang; nút Precheck khóa đến khi khởi động xong. Check và Submit gửi máy chấm, không đợi máy trên trình duyệt. Cùng một mã nguồn chỉ biên dịch một lần, rồi chạy lại với từng stdin. Nếu máy chính không chạy, Python chuyển sang Skulpt và C/C++ chuyển sang JSCPP. Java cần trình duyệt có WebAssembly GC. Font, trình soạn mã và các máy chạy này đều nằm trong repo, không tải từ CDN khi chạy. Nút đăng nhập Google vẫn tải từ `accounts.google.com`. Khung hàm của từng bài nằm trong `scaffold` của `problems.json`.
 
-## Hai Apps Script
-
-Hai project Apps Script đọc và ghi cùng một Google Sheet được. Mỗi project chạy bằng tài khoản đã deploy nó, nên tài khoản đó phải sửa được spreadsheet. Cả hai project dùng cùng `SHEET_ID`. Nếu project thứ hai để trống `SHEET_ID`, nó sẽ tạo một bảng mới và không thấy dữ liệu cũ.
-
-Khóa `LockService` không dùng chung giữa hai project. Vì vậy một project bận không chặn project kia. Trang web, mỗi tab, chọn ngẫu nhiên một URL trong `GAS_URLS` và giữ lựa chọn đó đến khi đóng tab. URL đang chọn trả lỗi máy chủ hoặc không trả lời thì tab chuyển sang URL còn lại.
-
-Cách gắn:
-
-1. Tạo project Apps Script thứ hai, dán cùng các file `gas/`, chạy `configure()` với cùng `JUDGE_SECRET`, `GOOGLE_CLIENT_ID`, `ALLOWED_DOMAIN`, `PROBLEMS_URL`, `JUDGE_BACKEND`, `JUDGE_SERVERS`. `SHEET_ID` điền đúng id bảng đang dùng, không để trống.
-2. Deploy web app riêng: chạy dưới quyền chủ script, Anyone kể cả ẩn danh. Lấy URL `/exec`.
-3. Trong `config.js`, thêm URL đó vào mảng `GAS_URLS`, cạnh URL cũ. Tăng `config.js?v=` trong `index.html`, rồi Ctrl+F5.
-
-Mỗi project tự điền script property `GAS_CALLBACK_URL` bằng URL `/exec` của chính project đó. Lúc gọi API chấm, Apps Script gửi URL này. Máy chấm gọi lại đúng project đã nhận bài. Cả hai vẫn ghi cùng một sheet, nên project kia đọc sheet là thấy điểm. Hai bên cùng sửa một dòng Solves lúc rất sát nhau thì một lần ghi có thể đè lần kia. Điểm vẫn là lần Submit cuối mà script ghi được.
-
-## Sheet Tổng hợp
-
-Trang Bảng xếp hạng không hỏi Apps Script. Nó đọc một Google Sheet đã xuất bản ra web, nên lần mở sau không chờ script. Sheet đó tên **Tổng hợp**, gồm hai bảng làm bằng công thức của chính Google Sheets:
-
-- **Top 10**: hạng, tên, email, điểm, số bài AC, số lần nộp, thời điểm AC gần nhất. Cách xếp giống mô tả ở mục [Bài tập](#bài-tập). Công thức chỉ đọc `Solves!A:J`, nên cột `code` không ra trang public.
-- **10 lần Submit gần nhất**: người nộp, email, mã bài, điểm, thời điểm. Không có mã nguồn.
-
-Trang web bỏ cột email. Link xuất bản thì vẫn hiện email, vì đó là nội dung của sheet. Ai có link đều xem được.
-
-### Gắn Setup.gs
-
-Spreadsheet phải đã tồn tại và đã có các trang Users, Submissions, Solves. Mở trang web, đăng nhập và nộp một lần, hoặc điền `SHEET_ID` rồi chạy web app một lần, để Apps Script tạo “IAI CodeLab Data”.
-
-1. Mở project Apps Script đang deploy (cùng project với `Code.gs`).
-2. Thêm một file, đặt tên `Setup.gs`. Dán toàn bộ nội dung `gas/Setup.gs` trong repo này vào file đó. Lưu.
-3. Trên thanh chọn hàm, chọn `setupSheets`, rồi bấm **Run**. Lần đầu Google hỏi quyền đọc và sửa spreadsheet; chấp nhận bằng đúng tài khoản chủ script.
-4. `setupSheets` tìm bảng theo `SHEET_ID`. Nếu property trống, nó tìm file Drive tên “IAI CodeLab Data” hoặc “IAI Codelab Data”. Không thấy thì dừng và báo lỗi.
-5. Hàm tạo hoặc viết lại trang **Tổng hợp**. Mỗi ô là công thức (`QUERY`, `INDEX`, `VLOOKUP`), nên nộp bài mới thì sheet tự đổi, không cần chạy lại hàm. Script thử dấu phẩy và dấu chấm phẩy để khớp locale của spreadsheet (bảng tiếng Việt thường dùng chấm phẩy). Ô hiện `#ERROR!` thì dán lại file `Setup.gs` mới nhất và chạy `setupSheets` thêm một lần.
-6. Chạy lại `setupSheets` chỉ xóa nội dung trang Tổng hợp rồi gắn công thức mới. Trang Users, Submissions và Solves giữ nguyên, kể cả cột mã nguồn. Hai trang cũ tên “Submit gần đây” và “Top 10”, nếu còn, bị xóa.
-
-Mở spreadsheet, chọn trang Tổng hợp. Phía trên là tiêu đề Top 10 và các dòng hạng. Phía dưới, sau vài dòng trống, là tiêu đề “10 lần Submit gần nhất”.
-
-### Xuất bản lên web
-
-1. Trong Google Sheets, chọn **Tệp → Chia sẻ → Xuất bản lên web** (bản tiếng Anh: **File → Share → Publish to web**).
-2. Ô thứ nhất chọn đúng trang **Tổng hợp**, không chọn “Toàn bộ tài liệu”. Ô thứ hai chọn **Trang web**.
-3. Bấm **Xuất bản**, rồi xác nhận. Bật mục tự động xuất bản lại khi có thay đổi, nếu hộp thoại có mục đó, để điểm mới hiện mà không cần xuất bản lại bằng tay.
-4. Copy link. Link có dạng:
-
-```text
-https://docs.google.com/spreadsheets/d/e/2PACX-.../pubhtml?gid=...&single=true
-```
-
-`gid` là mã trang Tổng hợp. Giữ nguyên trang này thì `gid` không đổi. Xóa trang rồi tạo lại thì `gid` đổi, và phải dán link mới.
-
-5. Dán link vào `SUMMARY_URL` trong `config.js`. Giữ nguyên đuôi `/pubhtml?gid=...&single=true`. Trang web tự đổi thành bản CSV (`/pub?...&output=csv`) khi tải.
-6. Trong `index.html`, tăng số ở `config.js?v=` (ví dụ `warm23` thành `warm24`) để trình duyệt lấy file cấu hình mới. Rồi **Ctrl+F5**.
-
-Sau khi đăng nhập, mục Bảng xếp hạng hiện Top 10 (bục 3 người đầu và bảng đủ cột trừ email) và bảng 10 lần Submit gần nhất. Mã bài trong bảng đó là liên kết tới đề. Sheet chưa có dòng nào thì trang ghi chưa có bài Submit. Link xuất bản hỏng hoặc chưa điền `SUMMARY_URL` thì trang hiện lỗi, và không gọi Apps Script để lấy bảng thay thế.
-
 ## Google OAuth
 
-Trang dùng nút đăng nhập Google (Google Identity Services). Google trả về một ID token. Apps Script kiểm tra token đó tại `https://oauth2.googleapis.com/tokeninfo`. Không cần client secret, và không điền secret vào `config.js`.
+Trang dùng nút đăng nhập Google (Google Identity Services). Google trả về một ID token. Worker kiểm tra token đó tại `https://oauth2.googleapis.com/tokeninfo`. Không cần client secret, và không điền secret vào `config.js`.
 
 ### Tạo client
 
@@ -169,18 +211,18 @@ Trang dùng nút đăng nhập Google (Google Identity Services). Google trả v
 9. **Authorized redirect URIs** để trống. Nút đăng nhập nhận token ngay trên trang, không chuyển hướng sang một URL callback.
 10. Tạo xong, copy **Client ID**. Chuỗi có dạng `xxxxx.apps.googleusercontent.com`.
 
-### Gắn vào trang và Apps Script
+### Gắn vào trang và Worker
 
 Điền cùng một Client ID vào hai chỗ:
 
 - `config.js`: `GOOGLE_CLIENT_ID`
-- Script property `GOOGLE_CLIENT_ID` của Apps Script
+- `GOOGLE_CLIENT_ID` trong `worker/wrangler.toml`
 
-`ALLOWED_DOMAIN` để `vnu.edu.vn` ở cả `config.js` và script property. Tham số `hd` trên trình duyệt chỉ gợi ý cho cửa sổ chọn tài khoản. Việc chặn miền nằm ở Apps Script: token phải đúng client id (`aud`), email đã xác minh (`email_verified`), và email kết thúc bằng `@vnu.edu.vn`.
+`ALLOWED_DOMAIN` để `vnu.edu.vn` ở cả `config.js` và `wrangler.toml`. Tham số `hd` trên trình duyệt chỉ gợi ý cho cửa sổ chọn tài khoản. Việc chặn miền nằm ở Worker: token phải đúng client id (`aud`), email đã xác minh (`email_verified`), và email kết thúc bằng `@vnu.edu.vn`.
 
 ### Khi nút đăng nhập không hiện hoặc báo lỗi
 
 - Origin trên Cloud Console khác địa chỉ đang mở (thiếu `https`, sai cổng, hoặc thêm đường dẫn `/ten-repo`).
-- Client ID trong `config.js` khác Client ID trong Apps Script. Token bị từ chối với lỗi không dành cho ứng dụng này.
+- Client ID trong `config.js` khác Client ID trên Worker. Token bị từ chối với lỗi không dành cho ứng dụng này.
 - Ứng dụng vẫn ở trạng thái Testing và email đang dùng chưa nằm trong Test users.
 - Email không kết thúc bằng `@vnu.edu.vn`, hoặc email Google chưa được xác minh.

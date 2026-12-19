@@ -1,0 +1,18 @@
+name = "iai-codelab"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "iai_codelab"
+database_name = "iai-codelab"
+database_id = "35c55eea-7746-49c6-99b0-72745e5adad3"
+
+[vars]
+GOOGLE_CLIENT_ID = "192441555458-hkpg0kql28alkq937q0hmvbgriu6shbc.apps.googleusercontent.com"
+ALLOWED_DOMAIN = "vnu.edu.vn"
+PROBLEMS_URL = "https://courses.iaidev.com/iai-codelab/problems.json"
+JUDGE_BACKEND = "server"
+JUDGE_SERVERS = "https://codelab.linguist-ai.app,https://codelab1.linguist-ai.app"
+CALLBACK_URL = ""
+MAX_CHECK_PER_HOUR = "10"
+MAX_SUBMIT_PER_HOUR = "5"

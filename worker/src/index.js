@@ -1,0 +1,616 @@
+const HISTORY_LIMIT = 15;
+const STALE_MS = 12 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const POINTS_TTL_MS = 600 * 1000;
+const VERDICTS = new Set(["AC", "WA", "TLE", "RE", "CE", "OLE", "SYSTEM", "QUEUED"]);
+const LANGS = new Set(["c", "cpp", "python", "java"]);
+
+let pointsCache = { at: 0, map: null };
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    }
+  });
+}
+
+function cleanError(err) {
+  let message = String((err && err.message) || err || "Lỗi máy chủ");
+  message = message.replace(/github_pat_\w+/g, "[token]").replace(/Bearer\s+\S+/g, "Bearer [token]");
+  return message.length > 300 ? message.slice(0, 300) : message;
+}
+
+function clipText(value, limit) {
+  let text = String(value || "").replace(/[\u0000-\u001F]/g, "").trim();
+  if (text.length > limit) text = text.slice(0, limit);
+  return text;
+}
+
+function safePicture(url) {
+  const value = String(url || "");
+  if (!/^https:\/\/lh[3-6]\.googleusercontent\.com\//.test(value)) return "";
+  return value.slice(0, 400);
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function parseTime(value) {
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function sameSecret(given, expected) {
+  const left = String(given || "");
+  const right = String(expected || "");
+  if (!left || !right || left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return diff === 0;
+}
+
+function hourLimit(env, key, fallback) {
+  const number = Number(String(env[key] || "").trim());
+  if (!number || number < 1 || number > 10000) return fallback;
+  return Math.floor(number);
+}
+
+function judgeServers(env) {
+  return String(env.JUDGE_SERVERS || "")
+    .split(/[\s,;]+/)
+    .map((url) => url.replace(/\/+$/, ""))
+    .filter((url) => url.startsWith("https://") || url.startsWith("http://"));
+}
+
+function callbackUrl(env, request) {
+  const configured = String(env.CALLBACK_URL || "").trim().replace(/\/+$/, "");
+  if (configured.startsWith("https://")) return configured;
+  const origin = new URL(request.url).origin;
+  return origin.startsWith("https://") ? origin : "";
+}
+
+function sourceB64(source) {
+  const bytes = new TextEncoder().encode(String(source));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+async function verifyUser(env, idToken) {
+  if (!idToken || String(idToken).length < 20) {
+    return { ok: false, error: "auth", message: "Hãy đăng nhập bằng tài khoản Google." };
+  }
+  const response = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken));
+  if (!response.ok) {
+    return { ok: false, error: "auth", message: "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại." };
+  }
+  const info = await response.json();
+  const clientId = String(env.GOOGLE_CLIENT_ID || "");
+  if (clientId && info.aud !== clientId) {
+    return { ok: false, error: "auth", message: "Token không dành cho ứng dụng này." };
+  }
+  if (String(info.email_verified) !== "true") {
+    return { ok: false, error: "auth", message: "Email Google chưa được xác minh." };
+  }
+  const domain = String(env.ALLOWED_DOMAIN || "vnu.edu.vn").toLowerCase();
+  const email = String(info.email || "").toLowerCase();
+  if (!email || !email.endsWith("@" + domain)) {
+    return { ok: false, error: "domain", message: "Chỉ tài khoản @" + domain + " mới được vào hệ thống." };
+  }
+  const hd = String(info.hd || "").toLowerCase();
+  if (hd && hd !== domain) {
+    return { ok: false, error: "domain", message: "Tài khoản không thuộc miền @" + domain + "." };
+  }
+  return {
+    ok: true,
+    email,
+    name: clipText(info.name || email, 80),
+    picture: safePicture(info.picture)
+  };
+}
+
+async function pointsMap(env) {
+  if (pointsCache.map && Date.now() - pointsCache.at < POINTS_TTL_MS) return pointsCache.map;
+  const url = String(env.PROBLEMS_URL || "");
+  if (url) {
+    const response = await fetch(url);
+    if (response.ok) {
+      const data = await response.json();
+      const map = {};
+      for (const item of data.problems || []) {
+        const id = String(item.id || "");
+        const number = Number(item.points);
+        if (!/^[A-Z][A-Z0-9-]{1,30}$/.test(id) || !number || number < 0) continue;
+        map[id] = number;
+      }
+      pointsCache = { at: Date.now(), map };
+      await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('points', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind(JSON.stringify(map)).run();
+      return map;
+    }
+  }
+  const saved = await env.DB.prepare("SELECT value FROM meta WHERE key = 'points'").first();
+  if (saved && saved.value) return JSON.parse(saved.value);
+  throw new Error("Không đọc được problems.json để lấy điểm.");
+}
+
+function pointsOf(map, problemId) {
+  const number = Number(map && map[problemId]);
+  if (!number || number < 0) return 100;
+  return number;
+}
+
+async function touchUser(env, user) {
+  const now = nowIso();
+  await env.DB.prepare(`
+    INSERT INTO users (email, name, picture, created_at, last_login)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(email) DO UPDATE SET name = excluded.name, picture = excluded.picture, last_login = excluded.last_login
+  `).bind(user.email, user.name, user.picture, now, now).run();
+}
+
+async function expireStale(env) {
+  const cutoff = new Date(Date.now() - STALE_MS).toISOString();
+  await env.DB.prepare(`
+    UPDATE submissions
+    SET verdict = 'SYSTEM', message = 'Hết thời gian chờ máy chấm.', finished_at = ?
+    WHERE verdict = 'QUEUED' AND created_at < ?
+  `).bind(nowIso(), cutoff).run();
+}
+
+async function trimHistory(env, email) {
+  await env.DB.prepare(`
+    DELETE FROM submissions
+    WHERE email = ? AND id NOT IN (
+      SELECT id FROM submissions WHERE email = ? ORDER BY created_at DESC LIMIT ?
+    )
+  `).bind(email, email, HISTORY_LIMIT).run();
+}
+
+function reportRows(value) {
+  if (Array.isArray(value)) return value;
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(String(value));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function submitPercent(row) {
+  if (String(row.mode) !== "submit") return null;
+  const verdict = String(row.verdict || "");
+  if (!verdict || verdict === "QUEUED" || verdict === "SYSTEM") return null;
+  if (verdict === "AC") return 100;
+  const report = reportRows(row.public_report);
+  let visible = 0;
+  let passed = 0;
+  for (const item of report) {
+    if (!item || item.hidden === true || item.hidden === "true") continue;
+    visible++;
+    if (item.ok === true || item.ok === "true") passed++;
+  }
+  if (!visible) return 0;
+  return Math.round(passed * 100 / visible);
+}
+
+function scoreOf(verdict, report, passed, total) {
+  if (verdict === "AC") return 100;
+  if (!verdict || verdict === "QUEUED" || verdict === "SYSTEM") return null;
+  const count = Number(total) || 0;
+  if (count > 0) return Math.round((Number(passed) || 0) * 100 / count);
+  return submitPercent({ mode: "submit", verdict, public_report: report });
+}
+
+function compareStanding(a, b) {
+  if (b.points !== a.points) return b.points - a.points;
+  if (b.solved !== a.solved) return b.solved - a.solved;
+  if (a.attempts !== b.attempts) return a.attempts - b.attempts;
+  if (a.lastAt < b.lastAt) return -1;
+  if (a.lastAt > b.lastAt) return 1;
+  if (a.email < b.email) return -1;
+  if (a.email > b.email) return 1;
+  return 0;
+}
+
+async function standings(env) {
+  const rows = await env.DB.prepare(`
+    SELECT email,
+      SUM(points) AS points,
+      SUM(CASE WHEN solved_at IS NOT NULL AND solved_at != '' THEN 1 ELSE 0 END) AS solved,
+      SUM(attempts) AS attempts,
+      MAX(CASE WHEN solved_at IS NOT NULL AND solved_at != '' THEN solved_at ELSE '' END) AS last_at
+    FROM solves
+    GROUP BY email
+  `).all();
+  const list = [];
+  for (const row of rows.results || []) {
+    const item = {
+      email: String(row.email || "").toLowerCase(),
+      points: Math.round(Number(row.points) || 0),
+      solved: Number(row.solved) || 0,
+      attempts: Number(row.attempts) || 0,
+      lastAt: String(row.last_at || "")
+    };
+    if (!item.email || (!item.attempts && !item.points && !item.solved)) continue;
+    list.push(item);
+  }
+  list.sort(compareStanding);
+  return list;
+}
+
+async function handleMe(env, user) {
+  await touchUser(env, user);
+  await expireStale(env);
+  const solves = await env.DB.prepare(`
+    SELECT problem_id, points, attempts, solved_at, score
+    FROM solves WHERE email = ?
+  `).bind(user.email).all();
+  const solved = (solves.results || []).map((row) => ({
+    problemId: String(row.problem_id),
+    points: Number(row.points) || 0,
+    attempts: Number(row.attempts) || 0,
+    solvedAt: row.solved_at ? String(row.solved_at) : "",
+    score: row.score == null ? 0 : Number(row.score) || 0
+  }));
+  return { ok: true, email: user.email, name: user.name, picture: user.picture, solved };
+}
+
+async function handleStanding(env, user) {
+  const list = await standings(env);
+  const index = list.findIndex((row) => row.email === user.email);
+  const row = index >= 0 ? list[index] : null;
+  return {
+    ok: true,
+    place: index >= 0 ? index + 1 : 0,
+    total: list.length,
+    points: row ? row.points : 0,
+    solved: row ? row.solved : 0,
+    attempts: row ? row.attempts : 0,
+    lastAt: row ? row.lastAt : ""
+  };
+}
+
+async function handleSummary(env) {
+  const list = await standings(env);
+  const users = await env.DB.prepare("SELECT email, name FROM users").all();
+  const names = {};
+  for (const row of users.results || []) names[String(row.email).toLowerCase()] = String(row.name || row.email);
+  const rank = list.slice(0, 10).map((row, index) => ({
+    place: index + 1,
+    name: names[row.email] || "Sinh viên",
+    points: row.points,
+    solved: row.solved,
+    attempts: row.attempts,
+    lastAt: row.lastAt
+  }));
+  const recentRows = await env.DB.prepare(`
+    SELECT s.email, s.problem_id, s.score, s.finished_at, u.name
+    FROM submissions s
+    LEFT JOIN users u ON u.email = s.email
+    WHERE s.mode = 'submit' AND s.finished_at IS NOT NULL AND s.finished_at != ''
+    ORDER BY s.finished_at DESC
+    LIMIT 10
+  `).all();
+  const recent = (recentRows.results || []).map((row) => ({
+    name: String(row.name || "Sinh viên"),
+    problemId: String(row.problem_id || ""),
+    score: row.score == null ? null : Number(row.score) || 0,
+    at: String(row.finished_at || "")
+  }));
+  return { ok: true, rank, recent };
+}
+
+async function handleHistory(env, user) {
+  const rows = await env.DB.prepare(`
+    SELECT id, problem_id, language, mode, verdict, message, created_at, finished_at, source, score, run_ms, compile_ms, memory_bytes
+    FROM submissions WHERE email = ?
+    ORDER BY created_at DESC LIMIT ?
+  `).bind(user.email, HISTORY_LIMIT).all();
+  const items = (rows.results || []).map((row) => ({
+    id: String(row.id),
+    problemId: String(row.problem_id),
+    language: String(row.language),
+    mode: String(row.mode),
+    verdict: String(row.verdict || ""),
+    message: String(row.message || ""),
+    createdAt: String(row.created_at || ""),
+    finishedAt: row.finished_at ? String(row.finished_at) : "",
+    source: String(row.source || ""),
+    score: row.score == null ? null : Number(row.score) || 0,
+    runMs: Number(row.run_ms) || 0,
+    compileMs: Number(row.compile_ms) || 0,
+    memoryBytes: Number(row.memory_bytes) || 0
+  }));
+  return { ok: true, items };
+}
+
+function statusPayload(row) {
+  let report = [];
+  try {
+    report = row.public_report ? JSON.parse(row.public_report) : [];
+  } catch (err) {
+    report = [];
+  }
+  return {
+    ok: true,
+    submissionId: String(row.id),
+    problemId: String(row.problem_id),
+    language: String(row.language),
+    mode: String(row.mode),
+    verdict: String(row.verdict || ""),
+    message: String(row.message || ""),
+    compileLog: String(row.compile_log || ""),
+    publicReport: report,
+    createdAt: String(row.created_at || ""),
+    finishedAt: row.finished_at ? String(row.finished_at) : "",
+    score: row.score == null ? null : Number(row.score) || 0,
+    runMs: Number(row.run_ms) || 0,
+    compileMs: Number(row.compile_ms) || 0,
+    memoryBytes: Number(row.memory_bytes) || 0,
+    passedCases: row.passed_cases == null ? null : Number(row.passed_cases),
+    totalCases: row.total_cases == null ? null : Number(row.total_cases),
+    caseScope: String(row.case_scope || "")
+  };
+}
+
+async function handleStatus(env, user, body) {
+  const id = String(body.submissionId || "");
+  const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
+  if (String(row.email).toLowerCase() !== user.email) {
+    return { ok: false, error: "forbidden", message: "Không xem được lượt nộp của người khác." };
+  }
+  return statusPayload(row);
+}
+
+async function triggerJudge(env, request, fields) {
+  const servers = judgeServers(env);
+  if (!servers.length) throw new Error("Chưa cấu hình JUDGE_SERVERS.");
+  const secret = String(env.JUDGE_SECRET || "");
+  if (!secret) throw new Error("Chưa cấu hình JUDGE_SECRET.");
+  const callback = callbackUrl(env, request);
+  if (!callback) throw new Error("Chưa cấu hình CALLBACK_URL.");
+  const saved = await env.DB.prepare("SELECT value FROM meta WHERE key = 'judge_cursor'").first();
+  let cursor = Number(saved && saved.value) || 0;
+  if (cursor < 0) cursor = 0;
+  let lastError = "Không gọi được máy chấm.";
+  let allBusy = true;
+  for (let n = 0; n < servers.length; n++) {
+    const url = servers[(cursor + n) % servers.length];
+    try {
+      const response = await fetch(url + "/grade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + secret },
+        body: JSON.stringify({
+          secret,
+          submission_id: fields.submission_id,
+          problem_id: fields.problem_id,
+          language: fields.language,
+          mode: fields.mode,
+          source_b64: fields.source_b64 || "",
+          callback_url: callback
+        })
+      });
+      if (response.status === 200 || response.status === 202) {
+        await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('judge_cursor', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+          .bind(String((cursor + n + 1) % servers.length)).run();
+        return;
+      }
+      allBusy = allBusy && response.status === 503;
+      lastError = response.status === 503 ? "Máy chấm đang bận." : "Máy chấm " + url + " trả về mã " + response.status + ".";
+    } catch (err) {
+      allBusy = false;
+      lastError = cleanError(err);
+    }
+  }
+  if (allBusy) throw new Error("Mọi máy chấm đang bận. Hãy thử lại sau ít phút.");
+  throw new Error(lastError);
+}
+
+async function handleSubmit(env, request, user, body) {
+  const problemId = String(body.problemId || "");
+  const language = String(body.language || "").toLowerCase();
+  const mode = String(body.mode || "");
+  const source = String(body.source || "");
+  if (!/^[A-Z][A-Z0-9-]{1,30}$/.test(problemId)) {
+    return { ok: false, error: "bad_request", message: "Mã bài không hợp lệ." };
+  }
+  if (!LANGS.has(language)) {
+    return { ok: false, error: "bad_request", message: "Chỉ hỗ trợ C, C++, Python và Java." };
+  }
+  if (mode !== "precheck" && mode !== "submit") {
+    return { ok: false, error: "bad_request", message: "Chế độ chấm không hợp lệ." };
+  }
+  if (!source.trim()) return { ok: false, error: "bad_request", message: "Hãy viết mã trước khi chạy." };
+  if (source.length > 30000) return { ok: false, error: "bad_request", message: "Mã nguồn vượt quá 30000 ký tự." };
+
+  await touchUser(env, user);
+  await expireStale(env);
+  const queued = await env.DB.prepare(`
+    SELECT id FROM submissions WHERE email = ? AND verdict = 'QUEUED' LIMIT 1
+  `).bind(user.email).first();
+  if (queued) return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
+
+  const since = new Date(Date.now() - HOUR_MS).toISOString();
+  const counts = await env.DB.prepare(`
+    SELECT mode, COUNT(*) AS n FROM submissions
+    WHERE email = ? AND created_at >= ?
+    GROUP BY mode
+  `).bind(user.email, since).all();
+  let recentSubmit = 0;
+  let recentCheck = 0;
+  for (const row of counts.results || []) {
+    if (row.mode === "submit") recentSubmit = Number(row.n) || 0;
+    if (row.mode === "precheck") recentCheck = Number(row.n) || 0;
+  }
+  const submitLimit = hourLimit(env, "MAX_SUBMIT_PER_HOUR", 5);
+  const checkLimit = hourLimit(env, "MAX_CHECK_PER_HOUR", 10);
+  if (mode === "submit" && recentSubmit >= submitLimit) {
+    return { ok: false, error: "rate", message: "Bạn đã hết " + submitLimit + " lần Submit trong một giờ. Hãy thử lại sau." };
+  }
+  if (mode === "precheck" && recentCheck >= checkLimit) {
+    return { ok: false, error: "rate", message: "Bạn đã hết " + checkLimit + " lần Check trong một giờ. Hãy thử lại sau." };
+  }
+
+  const id = crypto.randomUUID();
+  const createdAt = nowIso();
+  const inserted = await env.DB.prepare(`
+    INSERT INTO submissions (id, email, problem_id, language, mode, verdict, message, created_at, source)
+    SELECT ?, ?, ?, ?, ?, 'QUEUED', 'Đang chờ máy chấm.', ?, ?
+    WHERE NOT EXISTS (SELECT 1 FROM submissions WHERE email = ? AND verdict = 'QUEUED')
+  `).bind(id, user.email, problemId, language, mode, createdAt, source, user.email).run();
+  if (!inserted.meta || !inserted.meta.changes) {
+    return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
+  }
+  await trimHistory(env, user.email);
+  try {
+    await triggerJudge(env, request, {
+      submission_id: id,
+      problem_id: problemId,
+      language,
+      mode,
+      source_b64: sourceB64(source)
+    });
+  } catch (err) {
+    const message = cleanError(err);
+    await env.DB.prepare(`
+      UPDATE submissions SET verdict = 'SYSTEM', message = ?, finished_at = ? WHERE id = ? AND verdict = 'QUEUED'
+    `).bind(message, nowIso(), id).run();
+    return { ok: false, error: "github", message };
+  }
+  return { ok: true, submissionId: id, verdict: "QUEUED", message: "Đã gửi máy chấm." };
+}
+
+async function handleSource(env, body) {
+  if (!sameSecret(body.secret, env.JUDGE_SECRET)) {
+    return { ok: false, error: "forbidden", message: "Từ chối." };
+  }
+  const id = String(body.submissionId || "");
+  if (!/^[A-Za-z0-9-]{8,80}$/.test(id)) {
+    return { ok: false, error: "bad_request", message: "Mã lượt nộp không hợp lệ." };
+  }
+  const row = await env.DB.prepare("SELECT source FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
+  if (!row.source) return { ok: false, error: "not_found", message: "Lượt nộp không có mã nguồn." };
+  return { ok: true, source: String(row.source) };
+}
+
+async function handleCallback(env, body) {
+  if (!sameSecret(body.secret, env.JUDGE_SECRET)) {
+    return { ok: false, error: "forbidden", message: "Từ chối callback." };
+  }
+  const verdict = String(body.verdict || "");
+  if (!VERDICTS.has(verdict) || verdict === "QUEUED") {
+    return { ok: false, error: "bad_request", message: "Verdict không hợp lệ." };
+  }
+  const id = String(body.submissionId || "");
+  const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(id).first();
+  if (!row) return { ok: false, error: "not_found", message: "Không thấy lượt nộp." };
+  if (String(row.verdict) !== "QUEUED") return { ok: true, duplicate: true };
+
+  let report = JSON.stringify(body.publicReport || []);
+  if (report.length > 20000) report = report.slice(0, 20000);
+  const passedCases = Math.max(0, Math.round(Number(body.passedCases) || 0));
+  const totalCases = Math.max(0, Math.round(Number(body.totalCases) || 0));
+  const score = scoreOf(verdict, body.publicReport || [], passedCases, totalCases);
+  const finishedAt = nowIso();
+  const updated = await env.DB.prepare(`
+    UPDATE submissions SET
+      verdict = ?, message = ?, finished_at = ?, public_report = ?, compile_log = ?,
+      score = ?, run_ms = ?, compile_ms = ?, memory_bytes = ?,
+      passed_cases = ?, total_cases = ?, case_scope = ?
+    WHERE id = ? AND verdict = 'QUEUED'
+  `).bind(
+    verdict,
+    clipText(body.message || "", 500),
+    finishedAt,
+    report,
+    clipText(body.compileLog || "", 4000),
+    score,
+    Math.max(0, Math.round(Number(body.runMs) || 0)),
+    Math.max(0, Math.round(Number(body.compileMs) || 0)),
+    Math.max(0, Math.round(Number(body.memoryBytes) || 0)),
+    totalCases ? passedCases : null,
+    totalCases || null,
+    String(body.caseScope || ""),
+    id
+  ).run();
+  if (!updated.meta || !updated.meta.changes) return { ok: true, duplicate: true };
+
+  if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
+    let map = {};
+    try { map = await pointsMap(env); } catch (err) { map = {}; }
+    const accepted = verdict === "AC";
+    const percent = accepted ? 100 : Math.max(0, Math.round(Number(score) || 0));
+    const points = Math.round(pointsOf(map, String(row.problem_id)) * percent / 100);
+    await env.DB.prepare(`
+      INSERT INTO solves (email, problem_id, points, attempts, solved_at, score, best_verdict, run_ms, memory_bytes, updated_at, code)
+      VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(email, problem_id) DO UPDATE SET
+        points = excluded.points,
+        attempts = solves.attempts + 1,
+        solved_at = excluded.solved_at,
+        score = excluded.score,
+        best_verdict = excluded.best_verdict,
+        run_ms = excluded.run_ms,
+        memory_bytes = excluded.memory_bytes,
+        updated_at = excluded.updated_at,
+        code = excluded.code
+    `).bind(
+      String(row.email).toLowerCase(),
+      String(row.problem_id),
+      points,
+      accepted ? finishedAt : "",
+      percent,
+      verdict,
+      Math.max(0, Math.round(Number(body.runMs) || 0)),
+      Math.max(0, Math.round(Number(body.memoryBytes) || 0)),
+      finishedAt,
+      String(row.source || "")
+    ).run();
+  }
+  await trimHistory(env, String(row.email || "").toLowerCase());
+  return { ok: true };
+}
+
+async function route(request, env) {
+  if (request.method === "OPTIONS") return json({ ok: true });
+  if (request.method === "GET") return json({ ok: true, service: "iai-codelab" });
+  if (request.method !== "POST") return json({ ok: false, error: "bad_request", message: "Chỉ nhận POST." }, 405);
+  let body;
+  try {
+    body = JSON.parse(await request.text());
+  } catch (err) {
+    return json({ ok: false, error: "bad_request", message: "Thiếu nội dung." });
+  }
+  const action = String(body.action || "");
+  if (action === "callback") return json(await handleCallback(env, body));
+  if (action === "source") return json(await handleSource(env, body));
+  const user = await verifyUser(env, body.idToken);
+  if (!user.ok) return json(user);
+  if (action === "me") return json(await handleMe(env, user));
+  if (action === "standing") return json(await handleStanding(env, user));
+  if (action === "summary" || action === "leaderboard") return json(await handleSummary(env));
+  if (action === "history") return json(await handleHistory(env, user));
+  if (action === "status") return json(await handleStatus(env, user, body));
+  if (action === "submit") return json(await handleSubmit(env, request, user, body));
+  return json({ ok: false, error: "bad_request", message: "Hành động không hợp lệ." });
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      return await route(request, env);
+    } catch (err) {
+      return json({ ok: false, error: "server", message: cleanError(err) });
+    }
+  }
+};
