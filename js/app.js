@@ -1720,7 +1720,7 @@ function standingCard(row) {
 function historyTable(items) {
   if (!items.length) return el("div", { class: "card empty", text: "Chưa có lượt nào." });
   return el("div", { class: "table-wrap" }, [el("table", {}, [
-    el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Điểm", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
+    el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Độ chính xác", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
     el("tbody", {}, items.map((item) => el("tr", {}, [
       el("td", { text: item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : "" }),
       el("td", {}, [el("a", { href: `#/problem/${item.problemId}`, text: item.problemId })]),
@@ -1781,7 +1781,7 @@ async function renderRank() {
       ] : [el("div", { class: "card empty", text: "Chưa có bài Submit nào." })]),
       el("h2", { class: "section-title", text: "10 lần Submit gần nhất" }),
       recent.length ? el("div", { class: "rank-table" }, [el("table", {}, [
-        el("thead", {}, [el("tr", {}, ["Người nộp", "Bài", "Điểm", "Thời điểm nộp"].map((label) => el("th", { text: label })))]),
+        el("thead", {}, [el("tr", {}, ["Người nộp", "Bài", "Độ chính xác", "Thời điểm nộp"].map((label) => el("th", { text: label })))]),
         el("tbody", {}, recent.map((row) => el("tr", {}, [
           el("td", { text: readableName(row.name) }),
           el("td", {}, [problemLink(row.problemId)]),
