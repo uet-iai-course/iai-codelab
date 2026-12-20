@@ -81,6 +81,18 @@ function callbackUrl(env, request) {
   return origin.startsWith("https://") ? origin : "";
 }
 
+function validKeystrokes(value, charCount) {
+  const packed = Number(value);
+  if (!Number.isInteger(packed) || packed < 0 || packed > 100000000) return null;
+  const keys = Math.floor(packed / 10);
+  const check = packed % 10;
+  const digits = String(charCount) + String(keys) + String(check);
+  const n = digits.length;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += Number(digits[i]) * (n - i);
+  return sum % 10 === 0 ? packed : null;
+}
+
 function sourceB64(source) {
   const bytes = new TextEncoder().encode(String(source));
   let binary = "";
@@ -469,6 +481,7 @@ async function handleSubmit(env, request, user, body) {
   }
   if (!source.trim()) return { ok: false, error: "bad_request", message: "Hãy viết mã trước khi chạy." };
   if (source.length > 30000) return { ok: false, error: "bad_request", message: "Mã nguồn vượt quá 30000 ký tự." };
+  const keystrokes = mode === "submit" ? validKeystrokes(body.keystrokes, source.length) : null;
 
   await touchUser(env, user);
   await expireStale(env);
@@ -501,10 +514,10 @@ async function handleSubmit(env, request, user, body) {
   const id = crypto.randomUUID();
   const createdAt = nowIso();
   const inserted = await db(env).prepare(`
-    INSERT INTO submissions (id, email, problem_id, language, mode, verdict, message, created_at, source)
-    SELECT ?, ?, ?, ?, ?, 'QUEUED', 'Đang chờ máy chấm.', ?, ?
+    INSERT INTO submissions (id, email, problem_id, language, mode, verdict, message, created_at, source, keystrokes)
+    SELECT ?, ?, ?, ?, ?, 'QUEUED', 'Đang chờ máy chấm.', ?, ?, ?
     WHERE NOT EXISTS (SELECT 1 FROM submissions WHERE email = ? AND verdict = 'QUEUED')
-  `).bind(id, user.email, problemId, language, mode, createdAt, source, user.email).run();
+  `).bind(id, user.email, problemId, language, mode, createdAt, source, keystrokes, user.email).run();
   if (!inserted.meta || !inserted.meta.changes) {
     return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
   }

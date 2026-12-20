@@ -31,7 +31,8 @@ const state = {
   livePanel: null,
   compilersReady: false,
   standing: null,
-  viewGen: 0
+  viewGen: 0,
+  letterKeys: 0
 };
 
 const SOURCE_LIMIT = 30000;
@@ -599,6 +600,7 @@ async function renderProblem() {
     state.problem = problem;
   }
   if (state.route.name !== "problem" || state.route.id !== problem.id) return;
+  state.letterKeys = 0;
   if (!MODES[state.language]) state.language = "python";
   const index = state.catalog.findIndex((item) => item.id === problem.id);
   const previous = index > 0 ? state.catalog[index - 1] : null;
@@ -948,7 +950,8 @@ async function submitCode(mode) {
       problemId: ticket.problemId,
       language: ticket.language,
       mode,
-      source
+      source,
+      keystrokes: mode === "submit" ? packKeystrokes(source.length, state.letterKeys) : undefined
     });
     if (mode === "precheck") markTried(ticket.problemId);
     const result = await poll(queued.submissionId);
@@ -1781,7 +1784,55 @@ async function render() {
   renderProblems();
 }
 
+function packKeystrokes(charCount, keyCount) {
+  const keys = Math.max(0, Math.floor(Number(keyCount) || 0));
+  const chars = Math.max(0, Math.floor(Number(charCount) || 0));
+  for (let check = 0; check <= 9; check++) {
+    const digits = String(chars) + String(keys) + String(check);
+    const n = digits.length;
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += Number(digits[i]) * (n - i);
+    if (sum % 10 === 0) return keys * 10 + check;
+  }
+  return keys * 10;
+}
+
+function inEditor(target) {
+  return !!(target && target.closest && target.closest(".CodeMirror"));
+}
+
+function lockPageCopy() {
+  const block = (event) => {
+    if (inEditor(event.target) && event.type !== "copy" && event.type !== "cut" && event.type !== "paste") return;
+    event.preventDefault();
+  };
+  document.addEventListener("contextmenu", (event) => event.preventDefault());
+  document.addEventListener("copy", (event) => event.preventDefault());
+  document.addEventListener("cut", (event) => event.preventDefault());
+  document.addEventListener("paste", (event) => event.preventDefault());
+  document.addEventListener("selectstart", (event) => {
+    if (!inEditor(event.target)) event.preventDefault();
+  });
+  document.addEventListener("dragstart", (event) => event.preventDefault());
+  document.addEventListener("keydown", (event) => {
+    const key = String(event.key || "").toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && (key === "c" || key === "v" || key === "x" || key === "a")) {
+      event.preventDefault();
+      return;
+    }
+    if (event.key === "PrintScreen") event.preventDefault();
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (state.route && state.route.name === "problem" && event.key && event.key.length === 1 && /\p{L}/u.test(event.key)) {
+      state.letterKeys += 1;
+    }
+  }, true);
+  if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+    navigator.mediaDevices.getDisplayMedia = () => Promise.reject(new DOMException("Screen capture is disabled.", "NotAllowedError"));
+  }
+}
+
 async function boot() {
+  lockPageCopy();
   showBanner();
   renderAccount();
   if (!localStorage.getItem("vnu_token") && sessionStorage.getItem("vnu_token")) {

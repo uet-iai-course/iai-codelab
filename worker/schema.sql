@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS submissions (
   memory_bytes INTEGER,
   passed_cases INTEGER,
   total_cases INTEGER,
-  case_scope TEXT
+  case_scope TEXT,
+  keystrokes INTEGER
 );
 
 CREATE INDEX IF NOT EXISTS submissions_email_created ON submissions (email, created_at);

@@ -28,6 +28,12 @@ body {
   color: var(--ic-text);
   background: var(--ic-page);
   font: 16px/1.5 var(--gh-sans);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.CodeMirror, .CodeMirror * {
+  user-select: text;
+  -webkit-user-select: text;
 }
 a { color: var(--ic-brand); }
 a:hover { text-decoration: underline; }
