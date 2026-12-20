@@ -299,6 +299,12 @@ th { background: #F5F5F5; font-weight: 700; }
   padding: 16px 18px 14px;
 }
 .qtext p { margin: 0 0 10px; }
+body.statement-blurred .qtext,
+body.statement-blurred .example-label,
+body.statement-blurred .ex {
+  filter: blur(10px);
+  pointer-events: none;
+}
 code, kbd, pre, .qtext code, .qtext pre { font-family: var(--gh-mono); font-size: 14px; }
 .example-label { margin: 12px 0 6px; }
 .ex { width: auto; min-width: 280px; max-width: 100%; }

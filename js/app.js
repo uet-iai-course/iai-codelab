@@ -1821,14 +1821,41 @@ function lockPageCopy() {
       return;
     }
     if (event.key === "PrintScreen") event.preventDefault();
+    if (isSnipShortcut(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      setStatementBlur(true);
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (state.route && state.route.name === "problem" && event.key && event.key.length === 1 && /\p{L}/u.test(event.key)) {
       state.letterKeys += 1;
     }
   }, true);
+  document.addEventListener("keyup", (event) => {
+    if (!isSnipShortcut(event) && event.key !== "PrintScreen") return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+  window.addEventListener("blur", () => setStatementBlur(true));
+  window.addEventListener("focus", () => setStatementBlur(false));
+  document.addEventListener("visibilitychange", () => {
+    setStatementBlur(document.visibilityState !== "visible" || !document.hasFocus());
+  });
+  setStatementBlur(!document.hasFocus() || document.visibilityState !== "visible");
   if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
     navigator.mediaDevices.getDisplayMedia = () => Promise.reject(new DOMException("Screen capture is disabled.", "NotAllowedError"));
   }
+}
+
+function isSnipShortcut(event) {
+  const key = String(event.key || "").toLowerCase();
+  const win = event.metaKey || (event.getModifierState && (event.getModifierState("OS") || event.getModifierState("Meta")));
+  return !!(win && event.shiftKey && key === "s");
+}
+
+function setStatementBlur(on) {
+  document.body.classList.toggle("statement-blurred", !!on);
 }
 
 async function boot() {
