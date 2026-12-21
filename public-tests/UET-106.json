@@ -1,0 +1,16 @@
+[
+  {
+    "test": "7 8\nEERERYR\nEEEERRR\nREREEEE\nEEEEERE\nEEEREEE\nERERERE\nEEEEEEE\nREEERRR",
+    "stdin": "7 8\nEERERYR\nEEEERRR\nREREEEE\nEEEEERE\nEEEREEE\nERERERE\nEEEEEEE\nREEERRR",
+    "testcode": "",
+    "output": "NO",
+    "example": true
+  },
+  {
+    "test": "9 4\nRYEERRREE\nEREERRRRE\nRRRERRERR\nEERERRRRE",
+    "stdin": "9 4\nRYEERRREE\nEREERRRRE\nRRRERRERR\nEERERRRRE",
+    "testcode": "",
+    "output": "YES",
+    "example": false
+  }
+]

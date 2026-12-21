@@ -1,0 +1,16 @@
+[
+  {
+    "test": "3 2\n4 2",
+    "stdin": "3 2\n4 2",
+    "testcode": "",
+    "output": "7 + 4i\n-1 + 0i\n8 + 14i\n0.8 + 0.1i",
+    "example": true
+  },
+  {
+    "test": "5 4\n12 5",
+    "stdin": "5 4\n12 5",
+    "testcode": "",
+    "output": "17 + 9i\n-7 + -1i\n40 + 73i\n0.473373 + 0.136095i",
+    "example": false
+  }
+]

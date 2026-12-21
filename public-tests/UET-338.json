@@ -1,0 +1,9 @@
+[
+  {
+    "test": "5\nAmelia Holland\nMerle Payne\nMitchell Jefferson\nMitchell Jefferson\nKent Elliott\n\n\n",
+    "stdin": "5\nAmelia Holland\nMerle Payne\nMitchell Jefferson\nMitchell Jefferson\nKent Elliott\n\n\n",
+    "testcode": "",
+    "output": "Amelia Holland\nMerle Payne\nKent Elliott",
+    "example": true
+  }
+]

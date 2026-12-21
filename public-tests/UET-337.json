@@ -1,0 +1,9 @@
+[
+  {
+    "test": "You only   live once, but  if  you  do it right, once is   enough.",
+    "stdin": "You only   live once, but  if  you  do it right, once is   enough.",
+    "testcode": "",
+    "output": "You only live once, but if you do it right, once is enough.",
+    "example": true
+  }
+]

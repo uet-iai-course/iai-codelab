@@ -1,0 +1,9 @@
+[
+  {
+    "test": "5 1 192 32 42 39",
+    "stdin": "5 1 192 32 42 39",
+    "testcode": "",
+    "output": "I've found the meaning of life!",
+    "example": true
+  }
+]

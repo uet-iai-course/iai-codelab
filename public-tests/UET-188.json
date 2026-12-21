@@ -1,0 +1,9 @@
+[
+  {
+    "test": "public-01",
+    "stdin": "",
+    "testcode": "",
+    "output": "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
+    "example": true
+  }
+]

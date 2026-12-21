@@ -1,0 +1,9 @@
+[
+  {
+    "test": "public-01",
+    "stdin": "",
+    "testcode": "",
+    "output": "### # #  ##  ## # # \n #  # # #   #   # # \n #  ### #    #  ### \n #  # # #     #   # \n #  # #  ## ##    #",
+    "example": true
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "test": "3\naaab\nbaa\naaa",
+    "stdin": "3\naaab\nbaa\naaa",
+    "testcode": "",
+    "output": "3\n0\n-1",
+    "example": true
+  }
+]

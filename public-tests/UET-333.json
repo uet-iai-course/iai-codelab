@@ -1,0 +1,9 @@
+[
+  {
+    "test": "Alfredo Tucker\nCarole Silva\nDerrick Boone\nHomer Cole\nJessica Daniels\nJohnny Shaw\nLionel Taylor\nLula Mcbride\nMerle Payne\nMitchell Jefferson\nMyrtle Ramirez\nRussell Terry\nSilvia Reyes\n",
+    "stdin": "Alfredo Tucker\nCarole Silva\nDerrick Boone\nHomer Cole\nJessica Daniels\nJohnny Shaw\nLionel Taylor\nLula Mcbride\nMerle Payne\nMitchell Jefferson\nMyrtle Ramirez\nRussell Terry\nSilvia Reyes\n",
+    "testcode": "",
+    "output": "Alfredo Tucker\nCarole Silva\nDerrick Boone\nHomer Cole\nJessica Daniels\nJohnny Shaw\nLionel Taylor\nLouis XIV\nLula Mcbride\nMerle Payne\nMitchell Jefferson\nMyrtle Ramirez\nRussell Terry\nSilvia Reyes",
+    "example": true
+  }
+]

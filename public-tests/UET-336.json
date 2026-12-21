@@ -1,0 +1,9 @@
+[
+  {
+    "test": "8\nDuke of Buckingham\nPorthos\nAthos\nAramis\nPlanchet\nMonsieur de Treville\nMousqueton\nKitty",
+    "stdin": "8\nDuke of Buckingham\nPorthos\nAthos\nAramis\nPlanchet\nMonsieur de Treville\nMousqueton\nKitty",
+    "testcode": "",
+    "output": "Duke of Buckingham, Porthos, Athos, Aramis, d'Artagnan, Planchet, Monsieur de Treville, Mousqueton, Kitty",
+    "example": true
+  }
+]

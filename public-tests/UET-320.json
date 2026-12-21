@@ -1,0 +1,9 @@
+[
+  {
+    "test": "5\nAnastatia\nAlice\nAriel\nAurora\nNemo",
+    "stdin": "5\nAnastatia\nAlice\nAriel\nAurora\nNemo",
+    "testcode": "",
+    "output": "Aurora and Anastatia",
+    "example": true
+  }
+]

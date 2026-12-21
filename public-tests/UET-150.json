@@ -1,0 +1,16 @@
+[
+  {
+    "test": "a13b3nn03z8aj8zi",
+    "stdin": "a13b3nn03z8aj8zi",
+    "testcode": "",
+    "output": "13 3 3 8 8 \n8 8",
+    "example": true
+  },
+  {
+    "test": "0019abc18u3i9kk",
+    "stdin": "0019abc18u3i9kk",
+    "testcode": "",
+    "output": "19 18 3 9 \n18",
+    "example": false
+  }
+]

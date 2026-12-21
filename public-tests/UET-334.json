@@ -1,0 +1,9 @@
+[
+  {
+    "test": "11\nAndrew\nMatthew\nPeter\nSimon The Zealot\nBartholomew\nJudas Iscariot\nJude\nThomas\nJames The Lesser\nJohn\nJames the Greater",
+    "stdin": "11\nAndrew\nMatthew\nPeter\nSimon The Zealot\nBartholomew\nJudas Iscariot\nJude\nThomas\nJames The Lesser\nJohn\nJames the Greater",
+    "testcode": "",
+    "output": "Andrew\nMatthew\nPeter\nSimon The Zealot\nBartholomew\nJude\nThomas\nJames The Lesser\nJohn\nJames the Greater",
+    "example": true
+  }
+]

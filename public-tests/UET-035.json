@@ -1,0 +1,9 @@
+[
+  {
+    "test": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+    "stdin": "Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
+    "testcode": "",
+    "output": "8",
+    "example": true
+  }
+]

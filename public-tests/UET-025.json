@@ -1,0 +1,44 @@
+[
+  {
+    "test": "1",
+    "stdin": "1",
+    "testcode": "",
+    "output": "2.7183",
+    "example": true
+  },
+  {
+    "test": "25",
+    "stdin": "25",
+    "testcode": "",
+    "output": "72004899337.3855",
+    "example": false
+  },
+  {
+    "test": "10",
+    "stdin": "10",
+    "testcode": "",
+    "output": "22026.4656",
+    "example": false
+  },
+  {
+    "test": "6",
+    "stdin": "6",
+    "testcode": "",
+    "output": "403.4286",
+    "example": false
+  },
+  {
+    "test": "20",
+    "stdin": "20",
+    "testcode": "",
+    "output": "485165195.4096",
+    "example": false
+  },
+  {
+    "test": "8",
+    "stdin": "8",
+    "testcode": "",
+    "output": "2980.9577",
+    "example": false
+  }
+]

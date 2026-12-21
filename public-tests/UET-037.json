@@ -1,0 +1,9 @@
+[
+  {
+    "test": "The wrath of Zues.",
+    "stdin": "The wrath of Zues.",
+    "testcode": "",
+    "output": "The wrath of Zeus.",
+    "example": true
+  }
+]

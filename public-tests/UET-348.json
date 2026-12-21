@@ -1,0 +1,9 @@
+[
+  {
+    "test": "-15 18 45 46 36 -59",
+    "stdin": "-15 18 45 46 36 -59",
+    "testcode": "",
+    "output": "Not collinear.",
+    "example": true
+  }
+]

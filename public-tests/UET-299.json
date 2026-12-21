@@ -1,0 +1,9 @@
+[
+  {
+    "test": "3 -12 27 16 ",
+    "stdin": "3 -12 27 16 ",
+    "testcode": "",
+    "output": "-12 16",
+    "example": true
+  }
+]

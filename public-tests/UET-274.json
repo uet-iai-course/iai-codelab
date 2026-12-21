@@ -1,0 +1,9 @@
+[
+  {
+    "test": "3",
+    "stdin": "3",
+    "testcode": "",
+    "output": "1\n1 1\n1 2 1\n1 3 3 1",
+    "example": true
+  }
+]

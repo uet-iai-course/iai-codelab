@@ -1,0 +1,16 @@
+[
+  {
+    "test": "1\n50000 10",
+    "stdin": "1\n50000 10",
+    "testcode": "",
+    "output": "525000",
+    "example": true
+  },
+  {
+    "test": "2\n100000 100\n100000 200",
+    "stdin": "2\n100000 100\n100000 200",
+    "testcode": "",
+    "output": "8700000\n17000000",
+    "example": false
+  }
+]

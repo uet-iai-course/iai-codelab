@@ -1,0 +1,9 @@
+[
+  {
+    "test": "5\n1|Le Quang Duy|5.5\n2|Nguyen Tan Dat|6\n10|Cao Duy Manh|3\n4|Nguyen Van Ngoc|4.5\n3|Trieu Dinh Nguyen|4\n10 11",
+    "stdin": "5\n1|Le Quang Duy|5.5\n2|Nguyen Tan Dat|6\n10|Cao Duy Manh|3\n4|Nguyen Van Ngoc|4.5\n3|Trieu Dinh Nguyen|4\n10 11",
+    "testcode": "",
+    "output": "2 Nguyen Tan Dat 6\n1 Le Quang Duy 5.5\n4 Nguyen Van Ngoc 4.5\n2\n-1",
+    "example": true
+  }
+]

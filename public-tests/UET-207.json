@@ -1,0 +1,9 @@
+[
+  {
+    "test": "Bruce Wayne",
+    "stdin": "Bruce Wayne",
+    "testcode": "",
+    "output": "Nice to meet you, Bruce Wayne!",
+    "example": true
+  }
+]

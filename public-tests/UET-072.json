@@ -1,0 +1,9 @@
+[
+  {
+    "test": "wq",
+    "stdin": "wq",
+    "testcode": "",
+    "output": "ww www wwq wq wqw wqq qw qww qwq qq qqw qqq",
+    "example": true
+  }
+]

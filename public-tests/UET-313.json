@@ -1,0 +1,9 @@
+[
+  {
+    "test": "TAGXGXAGGG",
+    "stdin": "TAGXGXAGGG",
+    "testcode": "",
+    "output": "ATXGXGTXXX",
+    "example": true
+  }
+]

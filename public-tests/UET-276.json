@@ -1,0 +1,9 @@
+[
+  {
+    "test": "2",
+    "stdin": "2",
+    "testcode": "",
+    "output": "2 is a prime number",
+    "example": true
+  }
+]

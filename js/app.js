@@ -1879,7 +1879,7 @@ async function boot() {
     }
   }
   try {
-    const problemRes = await fetch("problems.json?v=ex3");
+    const problemRes = await fetch("problems.json?v=uet1");
     if (!problemRes.ok) throw new Error("Thiếu problems.json");
     const data = await problemRes.json();
     state.catalog = data.problems || [];

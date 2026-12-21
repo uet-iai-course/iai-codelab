@@ -1,0 +1,9 @@
+[
+  {
+    "test": "15 13\nLouisa Fell\nKyle Flenniken\nJoni Kellog\nShanti Newhart\nKarissa Wagener\nMarion Batdorf\nAnalisa Stinson\nFlorene Cianci\nMyrtle Gunter\nArmandina Seagraves\nDarla Palencia\nHortense Parkey\nCindy Avilla\nEpifania Deluca\nRobbin Tung\n",
+    "stdin": "15 13\nLouisa Fell\nKyle Flenniken\nJoni Kellog\nShanti Newhart\nKarissa Wagener\nMarion Batdorf\nAnalisa Stinson\nFlorene Cianci\nMyrtle Gunter\nArmandina Seagraves\nDarla Palencia\nHortense Parkey\nCindy Avilla\nEpifania Deluca\nRobbin Tung\n",
+    "testcode": "",
+    "output": "Hortense Parkey",
+    "example": true
+  }
+]

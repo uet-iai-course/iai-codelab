@@ -1,0 +1,9 @@
+[
+  {
+    "test": "2",
+    "stdin": "2",
+    "testcode": "",
+    "output": "Thuoc day Fibonacci\n1 1 2",
+    "example": true
+  }
+]

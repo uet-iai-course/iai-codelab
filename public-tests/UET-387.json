@@ -1,0 +1,16 @@
+[
+  {
+    "test": "15 5",
+    "stdin": "15 5",
+    "testcode": "",
+    "output": "75",
+    "example": true
+  },
+  {
+    "test": "143253462 1",
+    "stdin": "143253462 1",
+    "testcode": "",
+    "output": "143253462",
+    "example": false
+  }
+]

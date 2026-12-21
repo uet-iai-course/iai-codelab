@@ -1,0 +1,9 @@
+[
+  {
+    "test": "The quick brown Fox jumps over the Lazy Dog.",
+    "stdin": "The quick brown Fox jumps over the Lazy Dog.",
+    "testcode": "",
+    "output": "Yes",
+    "example": true
+  }
+]

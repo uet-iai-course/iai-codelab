@@ -1,0 +1,9 @@
+[
+  {
+    "test": "Tom Marvolo Riddle\nI Am Lord Voldemort.",
+    "stdin": "Tom Marvolo Riddle\nI Am Lord Voldemort.",
+    "testcode": "",
+    "output": "true",
+    "example": true
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "test": "36 100",
+    "stdin": "36 100",
+    "testcode": "",
+    "output": "chicken = 22, dog = 14",
+    "example": true
+  }
+]

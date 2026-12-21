@@ -1,3 +1,5 @@
+Problems whose ids start with `UET-` come from the INT2215 CodeRunner export added to this project. Hidden tests from that export stay in the private judge tree and are not part of the public site files.
+
 The programming questions in `problems.json` are adapted from the free CodeRunner question packs published by OnlineCompiler.io.
 
 Based on CodeRunner questions by OnlineCompiler.io (https://onlinecompiler.io/coderunner-question-packs), CC BY 4.0.

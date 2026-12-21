@@ -1,0 +1,9 @@
+[
+  {
+    "test": "a_____b_c\na_a_b_b_b_c",
+    "stdin": "a_____b_c\na_a_b_b_b_c",
+    "testcode": "",
+    "output": "a_b_c\na_a_b_b_b_c",
+    "example": true
+  }
+]

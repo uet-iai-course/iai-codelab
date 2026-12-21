@@ -1,0 +1,9 @@
+[
+  {
+    "test": "2017",
+    "stdin": "2017",
+    "testcode": "",
+    "output": "2017 is a common year!",
+    "example": true
+  }
+]

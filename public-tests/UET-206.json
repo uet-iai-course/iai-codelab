@@ -1,0 +1,9 @@
+[
+  {
+    "test": "public-01",
+    "stdin": "",
+    "testcode": "",
+    "output": "f(0) = a\nf(1) = b\nf(2) = ba\nf(3) = bab\nf(4) = babba\nf(5) = babbabab\nf(6) = babbababbabba\nf(7) = babbababbabbababbabab\nf(8) = babbababbabbababbababbabbababbabba\nf(9) = babbababbabbababbababbabbababbabbababbababbabbababbabab\nf(10) = babbababbabbababbababbabbababbabbababbababbabbababbababbabbababbabbababbababbabbababbabba",
+    "example": true
+  }
+]

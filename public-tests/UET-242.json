@@ -1,0 +1,9 @@
+[
+  {
+    "test": "55555",
+    "stdin": "55555",
+    "testcode": "",
+    "output": "55555 is a palindrome!",
+    "example": true
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "test": "3 2",
+    "stdin": "3 2",
+    "testcode": "",
+    "output": "ab\nac\nba\nbc\nca\ncb",
+    "example": true
+  },
+  {
+    "test": "1 1",
+    "stdin": "1 1",
+    "testcode": "",
+    "output": "a",
+    "example": false
+  },
+  {
+    "test": "1 2",
+    "stdin": "1 2",
+    "testcode": "",
+    "output": "-1",
+    "example": false
+  },
+  {
+    "test": "5 2",
+    "stdin": "5 2",
+    "testcode": "",
+    "output": "ab\nac\nad\nae\nba\nbc\nbd\nbe\nca\ncb\ncd\nce\nda\ndb\ndc\nde\nea\neb\nec\ned",
+    "example": false
+  },
+  {
+    "test": "4 3",
+    "stdin": "4 3",
+    "testcode": "",
+    "output": "abc\nabd\nacb\nacd\nadb\nadc\nbac\nbad\nbca\nbcd\nbda\nbdc\ncab\ncad\ncba\ncbd\ncda\ncdb\ndab\ndac\ndba\ndbc\ndca\ndcb",
+    "example": false
+  },
+  {
+    "test": "4 4",
+    "stdin": "4 4",
+    "testcode": "",
+    "output": "abcd\nabdc\nacbd\nacdb\nadbc\nadcb\nbacd\nbadc\nbcad\nbcda\nbdac\nbdca\ncabd\ncadb\ncbad\ncbda\ncdab\ncdba\ndabc\ndacb\ndbac\ndcba\ndbca\ndcab",
+    "example": false
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "test": "There's a fire that burns inside.\nfire",
+    "stdin": "There's a fire that burns inside.\nfire",
+    "testcode": "",
+    "output": "1",
+    "example": true
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "test": "ab",
+    "stdin": "ab",
+    "testcode": "",
+    "output": "a\nb\naa\nab\nba\nbb",
+    "example": true
+  }
+]

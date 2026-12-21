@@ -1,0 +1,9 @@
+[
+  {
+    "test": "public-01",
+    "stdin": "",
+    "testcode": "",
+    "output": "Nhap Mon Lap Trinh\n\nINT1008 22\n\nNhom 2",
+    "example": true
+  }
+]

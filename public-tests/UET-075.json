@@ -1,0 +1,9 @@
+[
+  {
+    "test": "4\nthis\nis\na\ntest",
+    "stdin": "4\nthis\nis\na\ntest",
+    "testcode": "",
+    "output": "this test is a",
+    "example": true
+  }
+]

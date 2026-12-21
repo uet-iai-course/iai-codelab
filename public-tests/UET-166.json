@@ -1,0 +1,23 @@
+[
+  {
+    "test": "1250",
+    "stdin": "1250",
+    "testcode": "",
+    "output": "5210",
+    "example": true
+  },
+  {
+    "test": "1201",
+    "stdin": "1201",
+    "testcode": "",
+    "output": "2110",
+    "example": false
+  },
+  {
+    "test": "100",
+    "stdin": "100",
+    "testcode": "",
+    "output": "100",
+    "example": false
+  }
+]

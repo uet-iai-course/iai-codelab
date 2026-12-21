@@ -1,0 +1,16 @@
+[
+  {
+    "test": "jwnrywmydccdymwyrnwj",
+    "stdin": "jwnrywmydccdymwyrnwj",
+    "testcode": "",
+    "output": "palin",
+    "example": true
+  },
+  {
+    "test": "cddaefbeed",
+    "stdin": "cddaefbeed",
+    "testcode": "",
+    "output": "zalin",
+    "example": false
+  }
+]

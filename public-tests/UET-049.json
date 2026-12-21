@@ -1,0 +1,9 @@
+[
+  {
+    "test": "Convert all the StrIng to LowerCase.",
+    "stdin": "Convert all the StrIng to LowerCase.",
+    "testcode": "",
+    "output": "convert all the string to lowercase.",
+    "example": true
+  }
+]

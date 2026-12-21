@@ -1,0 +1,9 @@
+[
+  {
+    "test": "abcd\nef",
+    "stdin": "abcd\nef",
+    "testcode": "",
+    "output": "4 2\nabcdef\nebcd af",
+    "example": true
+  }
+]

@@ -6,7 +6,7 @@ Trang luyện và chấm bài cho Python, Java, C và C++. Giao diện nằm nga
 
 ## Bài tập
 
-Có 129 câu. 65 câu nhập từ bộ CodeRunner XML của OnlineCompiler.io, giấy phép CC BY 4.0. 64 câu mã `EX-` chuyển từ [Exercism problem-specifications](https://github.com/exercism/problem-specifications), giấy phép MIT, chỉ những bài một hàm thuần và có test tĩnh. Ghi công nằm trong `NOTICE.md` và ở cuối mỗi đề.
+Có 535 câu. 65 câu nhập từ bộ CodeRunner XML của OnlineCompiler.io, giấy phép CC BY 4.0. 64 câu mã `EX-` chuyển từ [Exercism problem-specifications](https://github.com/exercism/problem-specifications), giấy phép MIT, chỉ những bài một hàm thuần và có test tĩnh. 406 câu mã `UET-` lấy từ bộ câu hỏi INT2215; các bản trùng nội dung đã bỏ, và các bài cần tệp dữ liệu không có trong bản xuất cũng không đưa vào. Ghi công nằm trong `NOTICE.md` và ở cuối mỗi đề.
 
 Đề, điểm, độ khó, loại, giới hạn thời gian, ví dụ in trên đề và khung soạn thảo nằm chung trong `problems.json` ở repo của trang web. Mỗi bài có `scaffold` cho Python, C, C++ và Java, gồm phần import khóa, hàm mẫu và đoạn đọc input khóa. Web đọc file này để hiện bài. Worker đọc cùng file, qua `PROBLEMS_URL`, để biết điểm khi chấm.
 

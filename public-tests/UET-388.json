@@ -1,0 +1,16 @@
+[
+  {
+    "test": "a\nb\nc\nd\ne\n0",
+    "stdin": "a\nb\nc\nd\ne\n0",
+    "testcode": "",
+    "output": "2 3",
+    "example": true
+  },
+  {
+    "test": "Cat*",
+    "stdin": "Cat*",
+    "testcode": "",
+    "output": "1 2",
+    "example": false
+  }
+]

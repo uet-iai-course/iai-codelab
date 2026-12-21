@@ -1,0 +1,9 @@
+[
+  {
+    "test": "HARDRESET",
+    "stdin": "HARDRESET",
+    "testcode": "",
+    "output": "Legit",
+    "example": true
+  }
+]

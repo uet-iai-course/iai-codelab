@@ -1,0 +1,9 @@
+[
+  {
+    "test": "4\n2 3 3 2",
+    "stdin": "4\n2 3 3 2",
+    "testcode": "",
+    "output": "Symmetric array.",
+    "example": true
+  }
+]
