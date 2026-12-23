@@ -45,26 +45,38 @@
   100% { transform: translateY(160px) rotate(50deg); opacity: 0.15; }
 }
 
-.tree { position: absolute; bottom: 22px; z-index: 2; }
+.tree { position: absolute; bottom: 2px; z-index: 2; }
 .tree-a { left: 4%; }
 .tree-b { right: 4%; left: auto; }
+.santa-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: -28px;
+  overflow: hidden;
+  z-index: 4;
+  border-radius: 8px 8px 0 0;
+}
 .santa {
   position: absolute;
-  bottom: 16px;
+  bottom: 24px;
   left: 0;
-  z-index: 4;
-  animation: walk-across 16s linear infinite;
+  animation: walk-across 24s linear infinite;
 }
 @keyframes walk-across {
-  from { left: -96px; }
-  to { left: calc(100% - 8px); }
+  0%, 3% { left: 0; transform: scaleX(1); }
+  47%, 50% { left: calc(100% - var(--santa-w, 97px)); transform: scaleX(1); }
+  53%, 56% { left: calc(100% - var(--santa-w, 97px)); transform: scaleX(-1); }
+  97% { left: 0; transform: scaleX(-1); }
+  100% { left: 0; transform: scaleX(1); }
 }
 .snow-roof {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -2px;
-  height: 44px;
+  bottom: -23px;
+  height: 46px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -172,8 +184,8 @@
 @media (max-width: 720px) {
   .standing-card.has-event { margin-top: 148px; }
   .event-stage { height: 140px; }
-  .tree { bottom: 18px; }
-  .santa { bottom: 14px; }
+  .tree { bottom: 0; }
+  .santa { bottom: 22px; }
   .cuoi { height: 92px !important; }
   .gate-left { left: -6px; }
   .gate-right { right: -4px; }

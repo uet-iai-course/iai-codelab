@@ -261,9 +261,12 @@
     loopBox(treeA, "noel", TREES, 86, 180, 0);
     loopBox(treeB, "noel", TREES, 86, 180, 2);
     stage.append(treeA, treeB);
+    const lane = node("div", "santa-lane");
     const santa = node("span", "sprite santa");
-    loopBox(santa, "noel", SANTA, 78, 130, 0);
-    stage.append(santa);
+    const box = loopBox(santa, "noel", SANTA, 78, 130, 0);
+    santa.style.setProperty("--santa-w", box.w + "px");
+    lane.append(santa);
+    stage.append(lane);
     snowRoof(stage);
   }
 
