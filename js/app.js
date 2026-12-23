@@ -22,6 +22,8 @@ const state = {
   sort: "id",
   page: 1,
   pageSize: 25,
+  solvesPage: 1,
+  solvesRows: [],
   problem: null,
   language: localStorage.getItem("vnu_lang") || "python",
   editor: null,
@@ -1639,7 +1641,7 @@ function standingCard(row) {
 function historyTable(items) {
   if (!items.length) return el("div", { class: "card empty", text: "Chưa có lượt nào." });
   return el("div", { class: "table-wrap" }, [el("table", {}, [
-    el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Độ chính xác", "Unfocus", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
+    el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Độ chính xác", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
     el("tbody", {}, items.map((item) => el("tr", {}, [
       el("td", { text: item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : "" }),
       el("td", {}, [el("a", { href: `#/problem/${item.problemId}`, text: item.problemId })]),
@@ -1647,7 +1649,6 @@ function historyTable(items) {
       el("td", { text: item.mode === "submit" ? "Submit" : "Check" }),
       el("td", { class: item.verdict === "AC" ? "ok" : "bad", text: item.verdict || "" }),
       el("td", { text: item.score == null || item.verdict === "QUEUED" ? "" : item.score + "%" }),
-      el("td", { text: item.unfocus == null ? "" : String(item.unfocus) }),
       el("td", { text: item.runMs ? formatMs(item.runMs) : "" }),
       el("td", { text: item.memoryBytes ? formatBytes(item.memoryBytes) : "" }),
       el("td", {}, [el("button", { class: "btn", type: "button", text: "Mở lại mã", onclick: () => reopen(item) })])
@@ -1658,17 +1659,40 @@ function historyTable(items) {
 function solvesTable(rows) {
   if (!rows.length) return el("div", { class: "card empty", text: "Chưa có bài Submit nào." });
   return el("div", { class: "table-wrap" }, [el("table", {}, [
-    el("thead", {}, [el("tr", {}, ["Bài", "Điểm", "Lần nộp", "Lần sai", "Phím", "Unfocus", "AC"].map((label) => el("th", { text: label })))]),
+    el("thead", {}, [el("tr", {}, ["Bài", "Điểm", "Lần nộp", "Lần sai", "AC"].map((label) => el("th", { text: label })))]),
     el("tbody", {}, rows.map((row) => el("tr", {}, [
       el("td", {}, [el("a", { href: `#/problem/${row.problemId}`, text: row.problemId })]),
       el("td", { text: String(row.points || 0) }),
       el("td", { text: String(row.attempts || 0) }),
       el("td", { text: String(row.fails || 0) }),
-      el("td", { text: row.keystrokes == null ? "" : String(row.keystrokes) }),
-      el("td", { text: row.unfocus == null ? "" : String(row.unfocus) }),
       el("td", { text: row.solvedAt ? "AC" : "" })
     ])))
   ])]);
+}
+
+function solvesPager(page, pages, count) {
+  return el("div", { id: "solvesPager", class: "pager" }, [
+    el("span", { text: `Trang ${page} / ${pages} · ${count} bài` }),
+    el("div", { class: "pager-actions" }, [
+      el("button", { class: "btn", type: "button", text: "Trước", disabled: page === 1, onclick: () => { state.solvesPage -= 1; paintSolves(); } }),
+      el("button", { class: "btn", type: "button", text: "Sau", disabled: page === pages, onclick: () => { state.solvesPage += 1; paintSolves(); } })
+    ])
+  ]);
+}
+
+function paintSolves() {
+  const host = document.getElementById("solvesBlock");
+  if (!host) return;
+  const rows = state.solvesRows || [];
+  if (!rows.length) {
+    host.replaceChildren(el("div", { class: "card empty", text: "Chưa có bài Submit nào." }));
+    return;
+  }
+  const pages = Math.max(1, Math.ceil(rows.length / 10));
+  if (state.solvesPage > pages) state.solvesPage = pages;
+  if (state.solvesPage < 1) state.solvesPage = 1;
+  const start = (state.solvesPage - 1) * 10;
+  host.replaceChildren(solvesTable(rows.slice(start, start + 10)), solvesPager(state.solvesPage, pages, rows.length));
 }
 
 async function renderRank() {
@@ -1688,6 +1712,7 @@ async function renderRank() {
     const recent = data.recent;
     const items = data.items;
     const solves = data.solves || Array.from(state.solved.values());
+    state.solvesRows = solves;
     const podium = rows.slice(0, 3);
     view.replaceChildren(el("div", { class: "page" }, [
       crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bảng xếp hạng" }]),
@@ -1727,12 +1752,13 @@ async function renderRank() {
         ])))
       ])]) : el("div", { class: "card empty", text: "Chưa có lần Submit nào." }),
       el("h2", { class: "section-title", text: "Bài đã Submit của bạn" }),
-      el("p", { class: "lede", text: "Mỗi bài một dòng. Phím và Unfocus lấy từ lần Submit cuối. Lần sai chỉ đếm đến khi AC lần đầu." }),
-      solvesTable(solves),
+      el("p", { class: "lede", text: "Mỗi bài một dòng. Lần sai chỉ đếm đến khi AC lần đầu. Mỗi trang hiện 10 bài." }),
+      el("div", { id: "solvesBlock" }),
       el("h2", { class: "section-title", text: "Lịch sử nộp của bạn" }),
-      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất. Unfocus là số lần rời màn hình bài làm trước khi gửi lượt đó." }),
+      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất." }),
       historyTable(items)
     ]));
+    paintSolves();
   } catch (error) {
     if (state.viewGen !== gen) return;
     view.replaceChildren(el("div", { class: "page" }, [el("h1", { text: "Bảng xếp hạng" }), el("p", { text: error.message })]));

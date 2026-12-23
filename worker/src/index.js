@@ -338,7 +338,7 @@ async function recentSubmits(env) {
 
 async function historyItems(env, email) {
   const rows = await db(env).prepare(`
-    SELECT id, problem_id, language, mode, verdict, message, created_at, finished_at, source, score, run_ms, compile_ms, memory_bytes, unfocus
+    SELECT id, problem_id, language, mode, verdict, message, created_at, finished_at, source, score, run_ms, compile_ms, memory_bytes
     FROM submissions WHERE email = ?
     ORDER BY created_at DESC LIMIT ?
   `).bind(email, HISTORY_LIMIT).all();
@@ -355,14 +355,13 @@ async function historyItems(env, email) {
     score: row.score == null ? null : Number(row.score) || 0,
     runMs: Number(row.run_ms) || 0,
     compileMs: Number(row.compile_ms) || 0,
-    memoryBytes: Number(row.memory_bytes) || 0,
-    unfocus: row.unfocus == null ? null : Number(row.unfocus) || 0
+    memoryBytes: Number(row.memory_bytes) || 0
   }));
 }
 
 async function solveItems(env, email) {
   const rows = await db(env).prepare(`
-    SELECT problem_id, points, attempts, solved_at, score, fails, keystrokes, unfocus, updated_at
+    SELECT problem_id, points, attempts, solved_at, score, fails, updated_at
     FROM solves WHERE email = ?
     ORDER BY updated_at DESC
   `).bind(email).all();
@@ -373,8 +372,6 @@ async function solveItems(env, email) {
     solvedAt: row.solved_at ? String(row.solved_at) : "",
     score: row.score == null ? 0 : Number(row.score) || 0,
     fails: Number(row.fails) || 0,
-    keystrokes: row.keystrokes == null ? null : Number(row.keystrokes) || 0,
-    unfocus: row.unfocus == null ? null : Number(row.unfocus) || 0,
     updatedAt: row.updated_at ? String(row.updated_at) : ""
   }));
 }
