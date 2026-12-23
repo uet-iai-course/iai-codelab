@@ -1614,13 +1614,18 @@ function standingText(row) {
   return `Hạng ${row.place}/${row.total} · ${row.points} điểm · ${row.solved} AC · ${row.attempts} lần nộp · AC gần nhất ${when}`;
 }
 
+function decorateStanding(card) {
+  if (window.mountStandingEvent) window.mountStandingEvent(card);
+  return card;
+}
+
 function standingCard(row) {
   if (!row) return el("div", { class: "card empty", text: "Chưa tải được hạng của bạn." });
   if (!row.place) {
-    return el("div", { class: "card standing-card" }, [
+    return decorateStanding(el("div", { class: "card standing-card" }, [
       el("h2", { text: "Hạng của bạn" }),
       el("p", { text: "Chưa có bài Submit nào." })
-    ]);
+    ]));
   }
   const cells = [
     ["Hạng", `${row.place} / ${row.total}`],
@@ -1629,13 +1634,13 @@ function standingCard(row) {
     ["Lần nộp", String(row.attempts)],
     ["AC gần nhất", row.lastAt ? formatWhen(row.lastAt) : ""]
   ];
-  return el("div", { class: "card standing-card" }, [
+  return decorateStanding(el("div", { class: "card standing-card" }, [
     el("h2", { text: "Hạng của bạn" }),
     el("dl", { class: "standing-grid" }, cells.map(([label, value]) => el("div", {}, [
       el("dt", { text: label }),
       el("dd", { text: value })
     ])))
-  ]);
+  ]));
 }
 
 function historyTable(items) {
