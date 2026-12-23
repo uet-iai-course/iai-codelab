@@ -93,6 +93,34 @@ function validKeystrokes(value, charCount) {
   return sum % 10 === 0 ? packed : null;
 }
 
+function keystrokeCount(packed) {
+  if (packed == null || packed === "") return null;
+  const number = Number(packed);
+  if (!Number.isInteger(number) || number < 0) return null;
+  return Math.floor(number / 10);
+}
+
+function validUnfocus(value) {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < 0) return 0;
+  return number > 100000 ? 100000 : number;
+}
+
+function penaltyPercent(fails) {
+  const count = Math.max(0, Math.floor(Number(fails) || 0));
+  if (count >= 12) return 30;
+  if (count >= 6) return 5 * (count - 5);
+  return 0;
+}
+
+function awardPoints(maxPoints, earnedPercent, fails) {
+  const max = Number(maxPoints) || 0;
+  const earned = Math.round(max * Math.max(0, Math.round(Number(earnedPercent) || 0)) / 100);
+  const penalty = Math.round(max * penaltyPercent(fails) / 100);
+  const awarded = earned - penalty;
+  return awarded < 0 ? earned : awarded;
+}
+
 function sourceB64(source) {
   const bytes = new TextEncoder().encode(String(source));
   let binary = "";
@@ -310,7 +338,7 @@ async function recentSubmits(env) {
 
 async function historyItems(env, email) {
   const rows = await db(env).prepare(`
-    SELECT id, problem_id, language, mode, verdict, message, created_at, finished_at, source, score, run_ms, compile_ms, memory_bytes
+    SELECT id, problem_id, language, mode, verdict, message, created_at, finished_at, source, score, run_ms, compile_ms, memory_bytes, unfocus
     FROM submissions WHERE email = ?
     ORDER BY created_at DESC LIMIT ?
   `).bind(email, HISTORY_LIMIT).all();
@@ -327,24 +355,34 @@ async function historyItems(env, email) {
     score: row.score == null ? null : Number(row.score) || 0,
     runMs: Number(row.run_ms) || 0,
     compileMs: Number(row.compile_ms) || 0,
-    memoryBytes: Number(row.memory_bytes) || 0
+    memoryBytes: Number(row.memory_bytes) || 0,
+    unfocus: row.unfocus == null ? null : Number(row.unfocus) || 0
+  }));
+}
+
+async function solveItems(env, email) {
+  const rows = await db(env).prepare(`
+    SELECT problem_id, points, attempts, solved_at, score, fails, keystrokes, unfocus, updated_at
+    FROM solves WHERE email = ?
+    ORDER BY updated_at DESC
+  `).bind(email).all();
+  return (rows.results || []).map((row) => ({
+    problemId: String(row.problem_id),
+    points: Number(row.points) || 0,
+    attempts: Number(row.attempts) || 0,
+    solvedAt: row.solved_at ? String(row.solved_at) : "",
+    score: row.score == null ? 0 : Number(row.score) || 0,
+    fails: Number(row.fails) || 0,
+    keystrokes: row.keystrokes == null ? null : Number(row.keystrokes) || 0,
+    unfocus: row.unfocus == null ? null : Number(row.unfocus) || 0,
+    updatedAt: row.updated_at ? String(row.updated_at) : ""
   }));
 }
 
 async function handleMe(env, user) {
   await touchUser(env, user);
   await expireStale(env);
-  const solves = await db(env).prepare(`
-    SELECT problem_id, points, attempts, solved_at, score
-    FROM solves WHERE email = ?
-  `).bind(user.email).all();
-  const solved = (solves.results || []).map((row) => ({
-    problemId: String(row.problem_id),
-    points: Number(row.points) || 0,
-    attempts: Number(row.attempts) || 0,
-    solvedAt: row.solved_at ? String(row.solved_at) : "",
-    score: row.score == null ? 0 : Number(row.score) || 0
-  }));
+  const solved = await solveItems(env, user.email);
   const standing = standingOf(await standings(env), user.email);
   return { ok: true, email: user.email, name: user.name, picture: user.picture, solved, standing };
 }
@@ -367,17 +405,19 @@ async function handleHistory(env, user) {
 async function handleBoard(env, user) {
   await expireStale(env);
   const list = await standings(env);
-  const [rank, recent, items] = await Promise.all([
+  const [rank, recent, items, solves] = await Promise.all([
     rankRows(env, list),
     recentSubmits(env),
-    historyItems(env, user.email)
+    historyItems(env, user.email),
+    solveItems(env, user.email)
   ]);
   return {
     ok: true,
     standing: standingOf(list, user.email),
     rank,
     recent,
-    items
+    items,
+    solves
   };
 }
 
@@ -482,6 +522,7 @@ async function handleSubmit(env, request, user, body) {
   if (!source.trim()) return { ok: false, error: "bad_request", message: "Hãy viết mã trước khi chạy." };
   if (source.length > 30000) return { ok: false, error: "bad_request", message: "Mã nguồn vượt quá 30000 ký tự." };
   const keystrokes = mode === "submit" ? validKeystrokes(body.keystrokes, source.length) : null;
+  const unfocus = validUnfocus(body.unfocus);
 
   await touchUser(env, user);
   await expireStale(env);
@@ -514,10 +555,10 @@ async function handleSubmit(env, request, user, body) {
   const id = crypto.randomUUID();
   const createdAt = nowIso();
   const inserted = await db(env).prepare(`
-    INSERT INTO submissions (id, email, problem_id, language, mode, verdict, message, created_at, source, keystrokes)
-    SELECT ?, ?, ?, ?, ?, 'QUEUED', 'Đang chờ máy chấm.', ?, ?, ?
+    INSERT INTO submissions (id, email, problem_id, language, mode, verdict, message, created_at, source, keystrokes, unfocus)
+    SELECT ?, ?, ?, ?, ?, 'QUEUED', 'Đang chờ máy chấm.', ?, ?, ?, ?
     WHERE NOT EXISTS (SELECT 1 FROM submissions WHERE email = ? AND verdict = 'QUEUED')
-  `).bind(id, user.email, problemId, language, mode, createdAt, source, keystrokes, user.email).run();
+  `).bind(id, user.email, problemId, language, mode, createdAt, source, keystrokes, unfocus, user.email).run();
   if (!inserted.meta || !inserted.meta.changes) {
     return { ok: false, error: "busy", message: "Bạn đang có một lượt chấm. Hãy đợi lượt đó xong." };
   }
@@ -607,12 +648,33 @@ async function handleCallback(env, body) {
   if (String(row.mode) === "submit" && verdict !== "SYSTEM") {
     let map = {};
     try { map = await pointsMap(env); } catch (err) { map = {}; }
+    const email = String(row.email).toLowerCase();
+    const problemId = String(row.problem_id);
+    const maxPoints = pointsOf(map, problemId);
+    const existing = await db(env).prepare(`
+      SELECT points, solved_at, fails FROM solves WHERE email = ? AND problem_id = ?
+    `).bind(email, problemId).first();
+    const alreadySolved = !!(existing && existing.solved_at);
     const accepted = verdict === "AC";
     const percent = accepted ? 100 : Math.max(0, Math.round(Number(score) || 0));
-    const points = Math.round(pointsOf(map, String(row.problem_id)) * percent / 100);
+    const prevFails = Math.max(0, Math.round(Number(existing && existing.fails) || 0));
+    let fails = prevFails;
+    let points;
+    let solvedAt;
+    if (alreadySolved) {
+      points = Math.round(Number(existing.points) || 0);
+      solvedAt = String(existing.solved_at);
+    } else if (accepted) {
+      points = awardPoints(maxPoints, 100, fails);
+      solvedAt = finishedAt;
+    } else {
+      fails = prevFails + 1;
+      points = awardPoints(maxPoints, percent, fails);
+      solvedAt = "";
+    }
     await db(env).prepare(`
-      INSERT INTO solves (email, problem_id, points, attempts, solved_at, score, best_verdict, run_ms, memory_bytes, updated_at, code)
-      VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO solves (email, problem_id, points, attempts, solved_at, score, best_verdict, run_ms, memory_bytes, updated_at, code, keystrokes, unfocus, fails)
+      VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(email, problem_id) DO UPDATE SET
         points = excluded.points,
         attempts = solves.attempts + 1,
@@ -622,18 +684,24 @@ async function handleCallback(env, body) {
         run_ms = excluded.run_ms,
         memory_bytes = excluded.memory_bytes,
         updated_at = excluded.updated_at,
-        code = excluded.code
+        code = excluded.code,
+        keystrokes = excluded.keystrokes,
+        unfocus = excluded.unfocus,
+        fails = excluded.fails
     `).bind(
-      String(row.email).toLowerCase(),
-      String(row.problem_id),
+      email,
+      problemId,
       points,
-      accepted ? finishedAt : "",
+      solvedAt,
       percent,
       verdict,
       Math.max(0, Math.round(Number(body.runMs) || 0)),
       Math.max(0, Math.round(Number(body.memoryBytes) || 0)),
       finishedAt,
-      String(row.source || "")
+      String(row.source || ""),
+      keystrokeCount(row.keystrokes),
+      row.unfocus == null ? null : validUnfocus(row.unfocus),
+      fails
     ).run();
   }
   await trimHistory(env, String(row.email || "").toLowerCase());

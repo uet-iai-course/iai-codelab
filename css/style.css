@@ -248,7 +248,7 @@ h2 { font-size: 18px; margin: 0; font-weight: 700; }
 
 .table-wrap, .rank-table { overflow-x: auto; background: #fff; border: 1px solid var(--ic-line); border-radius: 3px; }
 table { border-collapse: collapse; width: 100%; background: #fff; }
-.table-wrap table, .rank-table table { min-width: 720px; }
+.table-wrap table, .rank-table table { min-width: 860px; }
 th, td { border-bottom: 1px solid var(--ic-line); padding: 10px 12px; text-align: left; vertical-align: top; font-size: 14px; }
 th { background: #F5F5F5; font-weight: 700; }
 .title-link { display: inline-block; max-width: 100%; font-weight: 700; text-decoration: none; color: var(--ic-brand); }

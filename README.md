@@ -30,7 +30,7 @@ Các nguồn sau không được chép vào ngân hàng:
 - library-checker-problems: giấy phép Apache 2.0, nhưng test được sinh bằng bộ công cụ của họ, không có file input/output tĩnh để chấm.
 - danielcregg/coderunner-skill: công cụ sinh câu hỏi Moodle XML, không phải kho bài.
 
-Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần nhận đúng tỷ lệ đó. Mỗi lần Submit ghi đè điểm lần cuối của bài đó, kể cả khi chưa AC. Precheck và Check không tính điểm. Bảng xếp hạng và lịch sử nằm cùng một trang. Một lần mở trang đó hỏi Worker một lần: hạng của bạn, tối đa 10 người trên bảng, 10 lần Submit gần nhất, và 15 lượt nộp của bạn. Bảng xếp theo tổng điểm các lần Submit cuối giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Email không hiện trên trang.
+Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần lấy điểm theo tỷ lệ đúng, rồi trừ phạt nếu đã sai quá 5 lần. Trước AC lần đầu, điểm theo lần Submit cuối. Lần Submit không đạt AC, trừ SYSTEM, cộng vào cột `fails`, kể cả lần hiện tại. 5 lần sai đầu không phạt. Từ lần sai thứ 6 đến thứ 11, điểm bị trừ là `(số lần sai - 5) × 5% × điểm tối đa`, kể cả khi lần đó chưa AC. Ví dụ bài 100 điểm, đã sai 8 lần và được 90% thì còn 75 điểm. Từ lần sai thứ 12, điểm bị trừ luôn là `30% × điểm tối đa`, nên AC chỉ còn 70%. Nếu điểm đạt được trừ điểm phạt ra số âm, người làm nhận đủ điểm phần đúng. Ví dụ đã sai 13 lần, lần thứ 14 đúng 25% trên bài 100 điểm thì `25 - 30 = -5`, nên vẫn được 25 điểm. Điểm đã ghi trước khi bật thống kê này giữ nguyên. Sau AC lần đầu, điểm và số lần sai không đổi, kể cả khi nộp lại. Solves lưu số phím và số lần unfocus của lần Submit cuối. Submissions lưu số lần unfocus của từng lượt. Precheck và Check không tính điểm. Bảng xếp hạng và lịch sử nằm cùng một trang. Một lần mở trang đó hỏi Worker một lần: hạng của bạn, tối đa 10 người trên bảng, 10 lần Submit gần nhất, 15 lượt nộp của bạn, và các dòng Solves của bạn. Bảng xếp theo tổng điểm đã ghi giảm, số bài AC giảm, số lần nộp tăng, thời điểm AC tăng. Email không hiện trên trang.
 
 ## GitHub Pages
 
@@ -117,6 +117,14 @@ Copy `database_id` mà lệnh in ra, dán vào `worker/wrangler.toml`, thay dòn
 npx wrangler d1 execute iai-codelab --remote --file=schema.sql
 ```
 
+Nếu D1 đã có bảng từ trước, chạy thêm các cột mới trước khi deploy Worker:
+
+```text
+npx wrangler d1 execute iai-codelab --remote --file=migrate-stats.sql
+```
+
+Lệnh này thêm `submissions.unfocus`, `solves.keystrokes`, `solves.unfocus` và `solves.fails`. Chạy một lần. Không tính lại điểm cũ và không đếm lại các lần sai trước đó. `fails` bắt đầu từ 0. Cột `submissions.keystrokes` đã có trên D1 hiện tại.
+
 4. Trong `worker/wrangler.toml`, kiểm tra `[vars]`:
    - `GOOGLE_CLIENT_ID`: cùng Client ID với `config.js`.
    - `ALLOWED_DOMAIN`: `vnu.edu.vn`.
@@ -182,7 +190,7 @@ npx wrangler d1 execute iai-codelab --remote --command "SELECT COUNT(*) AS users
 
 File CSV và `migrate.sql` chứa email và mã nguồn. Không commit các file đó. `.gitignore` đã bỏ qua chúng.
 
-Sheet chỉ giữ 15 lượt gần nhất của mỗi người, nên D1 cũng chỉ nhận được chừng đó. Điểm trên Solves được giữ nguyên, kể cả điểm đã lưu trước khi bài trung bình và bài khó tăng điểm. Lần Submit sau mới tính theo điểm hiện tại trong `problems.json`.
+Sheet chỉ giữ 15 lượt gần nhất của mỗi người, nên D1 cũng chỉ nhận được chừng đó. Điểm trên Solves được giữ nguyên, kể cả điểm đã lưu trước khi bài trung bình và bài khó tăng điểm, và kể cả điểm đã lưu trước khi phạt theo số lần sai. Lần AC đầu sau khi bật thống kê mới mới áp dụng mức phạt.
 
 Precheck dùng Pyodide, Clang WASM và javac WASM đã tải sẵn trong `vendor/`. Ba máy được khởi động khi mở trang; nút Precheck khóa đến khi khởi động xong. Check và Submit gửi máy chấm, không đợi máy trên trình duyệt. Cùng một mã nguồn chỉ biên dịch một lần, rồi chạy lại với từng stdin. Nếu máy chính không chạy, Python chuyển sang Skulpt và C/C++ chuyển sang JSCPP. Java cần trình duyệt có WebAssembly GC. Font, trình soạn mã và các máy chạy này đều nằm trong repo, không tải từ CDN khi chạy. Nút đăng nhập Google vẫn tải từ `accounts.google.com`. Khung hàm của từng bài nằm trong `scaffold` của `problems.json`.
 

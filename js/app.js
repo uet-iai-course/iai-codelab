@@ -32,7 +32,10 @@ const state = {
   compilersReady: false,
   standing: null,
   viewGen: 0,
-  letterKeys: 0
+  letterKeys: 0,
+  unfocus: 0,
+  problemAway: false,
+  statsProblem: ""
 };
 
 const SOURCE_LIMIT = 30000;
@@ -600,7 +603,14 @@ async function renderProblem() {
     state.problem = problem;
   }
   if (state.route.name !== "problem" || state.route.id !== problem.id) return;
-  state.letterKeys = 0;
+  if (state.statsProblem !== problem.id) {
+    state.letterKeys = 0;
+    state.unfocus = 0;
+    state.problemAway = false;
+    state.statsProblem = problem.id;
+  } else {
+    state.letterKeys = 0;
+  }
   if (!MODES[state.language]) state.language = "python";
   const index = state.catalog.findIndex((item) => item.id === problem.id);
   const previous = index > 0 ? state.catalog[index - 1] : null;
@@ -951,7 +961,8 @@ async function submitCode(mode) {
       language: ticket.language,
       mode,
       source,
-      keystrokes: mode === "submit" ? packKeystrokes(source.length, state.letterKeys) : undefined
+      keystrokes: mode === "submit" ? packKeystrokes(source.length, state.letterKeys) : undefined,
+      unfocus: state.unfocus
     });
     if (mode === "precheck") markTried(ticket.problemId);
     const result = await poll(queued.submissionId);
@@ -1628,7 +1639,7 @@ function standingCard(row) {
 function historyTable(items) {
   if (!items.length) return el("div", { class: "card empty", text: "Chưa có lượt nào." });
   return el("div", { class: "table-wrap" }, [el("table", {}, [
-    el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Độ chính xác", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
+    el("thead", {}, [el("tr", {}, ["Thời điểm", "Bài", "Ngôn ngữ", "Loại", "Kết quả", "Độ chính xác", "Unfocus", "Chạy", "Bộ nhớ", ""].map((label) => el("th", { text: label })))]),
     el("tbody", {}, items.map((item) => el("tr", {}, [
       el("td", { text: item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : "" }),
       el("td", {}, [el("a", { href: `#/problem/${item.problemId}`, text: item.problemId })]),
@@ -1636,9 +1647,26 @@ function historyTable(items) {
       el("td", { text: item.mode === "submit" ? "Submit" : "Check" }),
       el("td", { class: item.verdict === "AC" ? "ok" : "bad", text: item.verdict || "" }),
       el("td", { text: item.score == null || item.verdict === "QUEUED" ? "" : item.score + "%" }),
+      el("td", { text: item.unfocus == null ? "" : String(item.unfocus) }),
       el("td", { text: item.runMs ? formatMs(item.runMs) : "" }),
       el("td", { text: item.memoryBytes ? formatBytes(item.memoryBytes) : "" }),
       el("td", {}, [el("button", { class: "btn", type: "button", text: "Mở lại mã", onclick: () => reopen(item) })])
+    ])))
+  ])]);
+}
+
+function solvesTable(rows) {
+  if (!rows.length) return el("div", { class: "card empty", text: "Chưa có bài Submit nào." });
+  return el("div", { class: "table-wrap" }, [el("table", {}, [
+    el("thead", {}, [el("tr", {}, ["Bài", "Điểm", "Lần nộp", "Lần sai", "Phím", "Unfocus", "AC"].map((label) => el("th", { text: label })))]),
+    el("tbody", {}, rows.map((row) => el("tr", {}, [
+      el("td", {}, [el("a", { href: `#/problem/${row.problemId}`, text: row.problemId })]),
+      el("td", { text: String(row.points || 0) }),
+      el("td", { text: String(row.attempts || 0) }),
+      el("td", { text: String(row.fails || 0) }),
+      el("td", { text: row.keystrokes == null ? "" : String(row.keystrokes) }),
+      el("td", { text: row.unfocus == null ? "" : String(row.unfocus) }),
+      el("td", { text: row.solvedAt ? "AC" : "" })
     ])))
   ])]);
 }
@@ -1659,13 +1687,14 @@ async function renderRank() {
     const rows = data.rank;
     const recent = data.recent;
     const items = data.items;
+    const solves = data.solves || Array.from(state.solved.values());
     const podium = rows.slice(0, 3);
     view.replaceChildren(el("div", { class: "page" }, [
       crumbs([{ text: "IAI CodeLab", href: "#/problems" }, { text: "Bảng xếp hạng" }]),
       el("div", { class: "hero" }, [
         el("div", {}, [
           el("h1", { text: "Bảng xếp hạng" }),
-          el("p", { class: "lede", text: "Điểm là tổng điểm lần Submit cuối của mỗi bài, kể cả bài chưa AC. Cột bài AC đếm số bài có lần Submit cuối đúng hoàn toàn. Xếp theo điểm, rồi số bài AC, số lần nộp ít hơn, và thời điểm AC sớm hơn." })
+          el("p", { class: "lede", text: "Điểm là tổng điểm đã ghi của mỗi bài. Trước AC, điểm theo lần Submit cuối. Sau AC đầu tiên, điểm giữ nguyên điểm lần AC đó. Cột bài AC đếm số bài đã từng đúng hoàn toàn. Xếp theo điểm, rồi số bài AC, số lần nộp ít hơn, và thời điểm AC sớm hơn." })
         ])
       ]),
       standingCard(data.standing),
@@ -1697,8 +1726,11 @@ async function renderRank() {
           el("td", { text: formatWhen(row.at) })
         ])))
       ])]) : el("div", { class: "card empty", text: "Chưa có lần Submit nào." }),
+      el("h2", { class: "section-title", text: "Bài đã Submit của bạn" }),
+      el("p", { class: "lede", text: "Mỗi bài một dòng. Phím và Unfocus lấy từ lần Submit cuối. Lần sai chỉ đếm đến khi AC lần đầu." }),
+      solvesTable(solves),
       el("h2", { class: "section-title", text: "Lịch sử nộp của bạn" }),
-      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất." }),
+      el("p", { class: "lede", text: "Mỗi tài khoản giữ 15 lượt gần nhất. Lượt thứ 16 xóa lượt cũ nhất. Unfocus là số lần rời màn hình bài làm trước khi gửi lượt đó." }),
       historyTable(items)
     ]));
   } catch (error) {
@@ -1732,7 +1764,7 @@ function renderGuide() {
       el("p", { text: "Precheck chạy mọi test công khai ngay trên trình duyệt, không giới hạn số lần và không lưu mã lên máy chủ. Check gửi mã lên máy chấm để chạy đúng bộ test công khai đó. Submit chạy test công khai rồi test ẩn. Số lần mỗi giờ do Worker cấu hình, mặc định 10 lần Check và 5 lần Submit. Cả Check và Submit đều lưu mã vào lịch sử ngay khi gửi. Trang mở một kết nối chờ và nhận kết quả khi máy chấm gọi Worker ghi xong. Mỗi tài khoản giữ 15 lượt gần nhất. Đang chấm mà chuyển trang hoặc bấm việc khác thì trang hỏi trước khi làm việc đó." }),
       el("p", { text: "Phần import và đoạn đọc input trong khung soạn thảo có nền xám và không sửa được. Vùng trắng ở giữa là chỗ viết hàm. Có thể thêm nhiều hàm, xuống dòng thoải mái, tối đa 30000 ký tự. Mã đang viết và kết quả lần chạy cuối của từng bài, từng ngôn ngữ nằm trong trình duyệt. Mở lại bài thì hiện kết quả đó, không hỏi Worker." }),
       el("p", { text: "Python, C/C++ và Java được khởi động một lần khi mở trang. Precheck khóa đến khi khởi động xong. Check và Submit không cần máy biên dịch trên trình duyệt. Chuyển mục trong khóa không tải lại trang. Kết quả precheck ghi thời gian biên dịch, thời gian chạy và bộ nhớ chương trình." }),
-      el("p", { text: "Đúng hết thì khung kết quả màu xanh. Đúng một phần thì màu vàng. Sai hoặc lỗi thì màu đỏ. Lần Submit sau ghi đè điểm của bài bằng kết quả lần cuối. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
+      el("p", { text: "Đúng hết thì khung kết quả màu xanh. Đúng một phần thì màu vàng. Sai hoặc lỗi thì màu đỏ. Trước khi AC lần đầu, lần Submit sau ghi đè điểm của bài bằng kết quả lần cuối, đã trừ phạt nếu sai quá 5 lần. Sau khi đã AC, điểm giữ nguyên điểm lần AC đầu. Sai test ẩn thì chỉ thêm một dòng Hidden test, không có dữ liệu vào, đáp án hay số thứ tự." }),
       el("h2", { text: "Ngôn ngữ" }),
       el("ul", {}, [
         el("li", { text: "Mỗi bài nhận C, C++, Python hoặc Java. Chọn ngôn ngữ cạnh Answer. Máy chấm chạy đúng ngôn ngữ đó, đưa stdin vào và so stdout." }),
@@ -1740,8 +1772,8 @@ function renderGuide() {
         el("li", { text: "Java 21, public class Main. Hàm viết trong lớp này. Bài lớp học viên viết thêm lớp trong vùng trắng." })
       ]),
       el("h2", { text: "Điểm và bảng xếp hạng" }),
-      el("p", { text: "Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần nhận đúng tỷ lệ điểm của bài. Mỗi bài có một dòng trong Solves cho mỗi tài khoản. Mọi lần Submit đều ghi đè dòng đó bằng kết quả lần cuối, kể cả khi chưa đúng hết. Bảng xếp hạng cộng điểm của lần Submit cuối trên mọi bài đã nộp, và đếm số bài có lần cuối đúng hoàn toàn." }),
-      el("p", { text: "Trong danh sách bài, xám là đã chạy thử test công khai trên máy này. Đỏ là lần Submit cuối dưới 50%. Vàng là từ 50% đến dưới 100%. Xanh là lần Submit cuối đúng hoàn toàn. Màu lấy từ lần Submit cuối của tài khoản đang đăng nhập." })
+      el("p", { text: "Bài dễ tối đa 100 điểm, trung bình 200, khó 300. Submit đúng một phần lấy điểm theo tỷ lệ đúng của lần đó, rồi trừ phạt nếu đã sai quá 5 lần. Mỗi bài có một dòng trong Solves cho mỗi tài khoản. Trước AC lần đầu, điểm theo lần Submit cuối. Lần sai là lần Submit không đạt AC, không tính lỗi SYSTEM, và lần sai hiện tại cũng được tính. 5 lần sai đầu không phạt. Từ lần sai thứ 6 đến thứ 11, điểm bị trừ là (số lần sai - 5) × 5% × điểm tối đa. Từ lần sai thứ 12, điểm bị trừ luôn là 30% × điểm tối đa. Nếu điểm đạt được trừ điểm phạt ra số âm, người làm nhận đủ điểm phần đúng của lần đó. Ví dụ bài 100 điểm: sai 8 lần rồi được 90% thì còn 75 điểm; sai 8 lần rồi AC được 85 điểm; sai 12 lần rồi AC được 70 điểm; đã sai 13 lần, lần thứ 14 đúng 25% thì 25 - 30 = -5 nên vẫn được 25 điểm. Điểm đã ghi trước khi bắt đầu thống kê này giữ nguyên. Sau AC lần đầu, lần sai sau không cộng vào cột lần sai, và lần AC sau vẫn nhận đúng điểm lần AC đầu. Bảng xếp hạng cộng điểm đã ghi trên mọi bài đã nộp, và đếm số bài đã từng AC." }),
+      el("p", { text: "Trong danh sách bài, xám là đã chạy thử test công khai trên máy này. Đỏ là lần Submit cuối dưới 50% và chưa từng AC. Vàng là từ 50% đến dưới 100% và chưa từng AC. Xanh là đã AC bài đó. Màu lấy từ tài khoản đang đăng nhập." })
     ]),
     el("section", { class: "card" }, [
       el("h2", { text: "Tài khoản" }),
@@ -1772,6 +1804,10 @@ async function render() {
   if (state.busy && samePlace) {
     if (state.problem) paintProgress(state.problem.id);
     return;
+  }
+  if (state.route && state.route.name === "problem" && (next.name !== "problem" || (next.id || "") !== (state.route.id || ""))) {
+    noteProblemLeave();
+    state.statsProblem = "";
   }
   state.viewGen += 1;
   saveDraft();
@@ -1837,10 +1873,19 @@ function lockPageCopy() {
     event.preventDefault();
     event.stopPropagation();
   }, true);
-  window.addEventListener("blur", () => setStatementBlur(true));
-  window.addEventListener("focus", () => setStatementBlur(false));
+  window.addEventListener("blur", () => {
+    setStatementBlur(true);
+    noteProblemLeave();
+  });
+  window.addEventListener("focus", () => {
+    setStatementBlur(false);
+    noteProblemReturn();
+  });
   document.addEventListener("visibilitychange", () => {
-    setStatementBlur(document.visibilityState !== "visible" || !document.hasFocus());
+    const away = document.visibilityState !== "visible" || !document.hasFocus();
+    setStatementBlur(away);
+    if (away) noteProblemLeave();
+    else noteProblemReturn();
   });
   setStatementBlur(!document.hasFocus() || document.visibilityState !== "visible");
   if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
@@ -1856,6 +1901,17 @@ function isSnipShortcut(event) {
 
 function setStatementBlur(on) {
   document.body.classList.toggle("statement-blurred", !!on);
+}
+
+function noteProblemLeave() {
+  if (!state.route || state.route.name !== "problem" || state.problemAway) return;
+  state.problemAway = true;
+  state.unfocus += 1;
+}
+
+function noteProblemReturn() {
+  if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+  state.problemAway = false;
 }
 
 async function boot() {
