@@ -224,18 +224,15 @@
   function launchRocket(sky) {
     const width = sky._w;
     const height = sky._h;
-    const floor = sky._launchY;
-    const startX = width * (0.18 + Math.random() * 0.64);
-    const targetX = width * (0.12 + Math.random() * 0.76);
-    const targetY = Math.min(floor - 18, height * (0.12 + Math.random() * 0.28));
-    const angle = Math.atan2(targetY - floor, targetX - startX);
-    const speed = 2.6 + Math.random() * 0.6;
+    // Keep the ascent mostly vertical even on very wide cards.
+    const angle = (Math.random() - 0.5) * 0.7;
+    const speed = 3.2 + Math.random() * 0.7;
     sky._rockets.push({
-      x: startX,
-      y: floor,
-      targetY: targetY,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      x: width * (0.18 + Math.random() * 0.64),
+      y: height,
+      targetY: height * (0.26 + Math.random() * 0.1),
+      vx: Math.sin(angle) * speed,
+      vy: -Math.cos(angle) * speed,
       color: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)],
       trail: []
     });
@@ -266,32 +263,26 @@
     const ctx = sky._fwCtx;
     const width = sky._w;
     const height = sky._h;
-    const ground = sky._groundY || height;
+    // The foreground house sprites mask the trails along the actual roofline.
     ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, width, ground);
-    ctx.clip();
 
     for (let i = sky._rockets.length - 1; i >= 0; i--) {
       const rocket = sky._rockets[i];
-      pushTrail(rocket.trail, rocket.x, Math.min(rocket.y, ground), 6);
+      pushTrail(rocket.trail, rocket.x, rocket.y, 6);
       rocket.x += rocket.vx;
       rocket.y += rocket.vy;
-      rocket.vy += 0.045;
+      rocket.vy += 0.03;
       ctx.beginPath();
-      if (rocket.trail.length) {
-        ctx.moveTo(rocket.trail[0].x, rocket.trail[0].y);
-        ctx.lineTo(rocket.x, Math.min(rocket.y, ground));
-      }
+      ctx.moveTo(rocket.trail[0].x, rocket.trail[0].y);
+      ctx.lineTo(rocket.x, rocket.y);
       ctx.strokeStyle = rocket.color;
       ctx.lineWidth = 1.8;
       ctx.stroke();
       if (rocket.y <= rocket.targetY || rocket.vy >= 0) {
-        explode(sky, rocket.x, Math.min(rocket.y, ground - 8), rocket.color);
+        explode(sky, rocket.x, rocket.y, rocket.color);
         sky._rockets.splice(i, 1);
       }
     }
@@ -305,7 +296,7 @@
       particle.x += particle.vx;
       particle.y += particle.vy;
       particle.alpha -= particle.decay;
-      if (particle.alpha <= 0 || particle.y > ground + 6) {
+      if (particle.alpha <= 0 || particle.y > height) {
         sky._particles.splice(i, 1);
         continue;
       }
@@ -324,7 +315,6 @@
       ctx.fillStyle = "#ffffff";
       ctx.fill();
     }
-    ctx.restore();
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
   }
@@ -334,10 +324,6 @@
     sky._bgCtx = bg.ctx;
     sky._w = bg.width;
     sky._h = bg.height;
-    const row = sky.parentElement && sky.parentElement.querySelector(".house-row");
-    const groundInset = sky._fireworks ? (row ? row.offsetHeight : 74) : 0;
-    sky._groundY = Math.max(24, bg.height - groundInset);
-    sky._launchY = sky._groundY;
     cacheSkyPaint(sky);
     initStars(sky);
     if (sky._fw) {
@@ -354,7 +340,6 @@
     bg.className = "sky-canvas";
     sky.append(bg);
     sky._bg = bg;
-    sky._fireworks = !!fireworks;
     sky._still = reduceMotion();
     if (fireworks) {
       const fw = document.createElement("canvas");
