@@ -3,7 +3,7 @@
   const SHEETS = {
     noel: { src: "assets/noel_figure.png", w: 1774, h: 887 },
     newyear: { src: "assets/new_year_figure.png", w: 1536, h: 1024 },
-    lunar: { src: "assets/lunar_new_year_figure.png", w: 1344, h: 756 },
+    lunar: { src: "assets/tet_houses_spritesheet.png", w: 2048, h: 2386 },
     man: { src: "assets/mid_autum_man_figure.png", w: 1493, h: 640 },
     rabbit: { src: "assets/mid_autum_rabbits_figure.png", w: 1344, h: 756 }
   };
@@ -19,8 +19,10 @@
     [488, 737, 160, 188], [648, 729, 152, 196], [800, 700, 122, 225], [922, 744, 120, 181],
     [1042, 762, 143, 163], [1185, 736, 111, 189], [1296, 754, 127, 171], [1423, 701, 108, 224]
   ];
-  const CRACKERS = [[88, 75, 114, 355], [293, 75, 199, 346], [560, 75, 209, 320], [833, 75, 208, 311], [1135, 75, 113, 199]];
-  const LIXI = [[236, 503, 273, 179], [561, 503, 228, 181], [842, 481, 265, 202]];
+  const TET_HOUSES = [
+    [0, 187, 2048, 271], [0, 620, 2048, 320], [0, 1105, 2048, 317],
+    [0, 1454, 2048, 450], [0, 2053, 2048, 333]
+  ];
   const CUOI = [[23, 186, 276, 282], [317, 187, 276, 281], [613, 187, 274, 281], [901, 187, 276, 281], [1194, 186, 276, 282]];
   const RABBIT_LEFT = [[92, 118, 145, 123], [331, 92, 165, 150], [587, 79, 172, 134], [849, 105, 176, 133], [1115, 105, 136, 136]];
   const RABBIT_RIGHT = [[95, 316, 138, 136], [323, 301, 172, 133], [586, 289, 172, 132], [837, 315, 178, 133], [1112, 315, 138, 136]];
@@ -401,25 +403,24 @@
   }
 
   function fillHouses(row) {
-    const width = Math.max(1, row.clientWidth);
-    const maxH = Math.max.apply(null, HOUSES.map((rect) => rect[3]));
-    const scale = 72 / maxH;
+    const width = row.clientWidth;
+    const sheet = row.dataset.sheet;
+    const lunar = sheet === "lunar";
+    const houses = lunar ? TET_HOUSES : HOUSES;
+    const scale = 72 / Math.max(...houses.map((rect) => rect[3]));
     row.replaceChildren();
     let used = 0;
+    let previous = -1;
     while (used < width) {
-      const rect = HOUSES[Math.floor(Math.random() * HOUSES.length)];
-      const house = sprite("newyear", rect, Math.max(1, Math.round(rect[3] * scale)), "houses");
-      row.append(house);
-      used += house.offsetWidth || Math.round(rect[2] * scale);
+      let index = Math.floor(Math.random() * houses.length);
+      if (lunar && index === previous) index = (index + 1) % houses.length;
+      previous = index;
+      const rect = houses[index];
+      // Tết sprites are entire streets; New Year sprites are individual buildings.
+      const height = lunar ? 72 : Math.round(rect[3] * scale);
+      row.append(sprite(sheet, rect, height, "houses"));
+      used += Math.round(rect[2] * height / rect[3]);
     }
-    row._houseCount = row.children.length;
-  }
-
-  function houseRow(stage) {
-    const row = node("div", "house-row");
-    stage.append(row);
-    fillHouses(row);
-    return row;
   }
 
   function snowflakes(host) {
@@ -457,42 +458,6 @@
     return roof;
   }
 
-  function playCracker(host, delay, height) {
-    const box = seqBox(CRACKERS, height);
-    const fig = node("span", "sprite cracker-fig");
-    host.append(fig);
-    let step = 0;
-    paintBox(fig, "lunar", CRACKERS[0], box, "bottom");
-    setTimeout(() => {
-      if (!fig.isConnected) return;
-      const timer = setInterval(() => {
-        if (!fig.isConnected) {
-          clearInterval(timer);
-          return;
-        }
-        step = (step + 1) % 5;
-        fig.style.opacity = "1";
-        paintBox(fig, "lunar", CRACKERS[step], box, "bottom");
-      }, 150);
-    }, delay);
-  }
-
-  function gateDecor(stage) {
-    const narrow = stage.clientWidth < 520;
-    const packH = narrow ? 26 : 34;
-    const crackerH = narrow ? 56 : 68;
-    ["left", "right"].forEach((side, sideIndex) => {
-      const gate = node("div", "gate gate-" + side);
-      const rect = LIXI[Math.floor(Math.random() * LIXI.length)];
-      const pack = sprite("lunar", rect, packH, "lixi");
-      pack.style.setProperty("--a", (side === "left" ? -16 : 16) + "deg");
-      const crackers = node("div", "cracker-col");
-      playCracker(crackers, sideIndex * 220, crackerH);
-      gate.append(pack, crackers);
-      stage.append(gate);
-    });
-  }
-
   function buildNoel(stage) {
     const sky = starSky(stage);
     snowflakes(sky);
@@ -510,11 +475,12 @@
     snowRoof(stage);
   }
 
-  function buildNight(stage, lunar) {
+  function buildNight(stage, name) {
     stage.classList.add("night");
-    const sky = starSky(stage, true);
-    houseRow(stage);
-    if (lunar) gateDecor(stage);
+    starSky(stage, true);
+    const row = node("div", "house-row");
+    row.dataset.sheet = name;
+    stage.append(row);
   }
 
   function hopRabbit(stage, frames, left, dir) {
@@ -574,7 +540,7 @@
     card.prepend(stage);
     if (name === "noel") buildNoel(stage);
     else if (name === "midautumn") buildMidautumn(stage);
-    else buildNight(stage, name === "lunar");
+    else buildNight(stage, name);
     refit(stage);
     if (window.ResizeObserver) {
       const observer = new ResizeObserver(() => {

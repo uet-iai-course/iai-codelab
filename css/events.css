@@ -110,32 +110,6 @@
 .houses {
   flex: 0 0 auto;
 }
-.gate {
-  position: absolute;
-  top: -12px;
-  z-index: 7;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.gate-left { left: -18px; }
-.gate-right { right: -18px; }
-.lixi {
-  transform-origin: 50% 100%;
-  animation: lixi-fan 3.2s ease-in-out infinite;
-}
-@keyframes lixi-fan {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  45%, 70% { transform: rotate(var(--a)) translateY(-8px); }
-}
-.cracker-col {
-  display: flex;
-  justify-content: center;
-  margin-top: -4px;
-}
-.cracker-fig {
-  position: relative;
-}
 
 .moon {
   position: absolute;
@@ -176,15 +150,12 @@
   .tree { bottom: 0; }
   .santa { bottom: 22px; }
   .cuoi { height: 92px !important; }
-  .gate-left { left: -6px; }
-  .gate-right { right: -4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .event-stage *,
   .santa,
   .rabbit,
-  .flake,
-  .lixi {
+  .flake {
     animation: none !important;
   }
 }
