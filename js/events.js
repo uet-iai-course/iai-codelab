@@ -125,7 +125,7 @@
     sky._shooting = [];
   }
 
-  function drawNightSky(sky, time, animate) {
+  function cacheSkyPaint(sky) {
     const ctx = sky._bgCtx;
     const width = sky._w;
     const height = sky._h;
@@ -134,26 +134,39 @@
     skyGrad.addColorStop(0.55, "#070d1f");
     skyGrad.addColorStop(0.88, "#0e1936");
     skyGrad.addColorStop(1, "#152244");
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, width, height);
-
     const nebula = ctx.createRadialGradient(width * 0.65, height * 0.3, 4, width * 0.65, height * 0.3, Math.max(width * 0.55, 40));
     nebula.addColorStop(0, "rgba(66, 133, 244, 0.08)");
     nebula.addColorStop(0.5, "rgba(138, 80, 180, 0.04)");
     nebula.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = nebula;
+    sky._skyGrad = skyGrad;
+    sky._nebula = nebula;
+  }
+
+  function pushTrail(trail, x, y, max) {
+    if (trail.length === max) {
+      const point = trail.shift();
+      point.x = x;
+      point.y = y;
+      trail.push(point);
+      return;
+    }
+    trail.push({ x: x, y: y });
+  }
+
+  function drawNightSky(sky, time, animate) {
+    const ctx = sky._bgCtx;
+    const width = sky._w;
+    const height = sky._h;
+    ctx.fillStyle = sky._skyGrad;
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = sky._nebula;
     ctx.fillRect(0, 0, width, height);
 
     (sky._stars || []).forEach((star) => {
       const twinkle = animate ? Math.sin(time * star.twinkleSpeed + star.phase) : 0;
       const alpha = Math.max(0.12, Math.min(1, star.baseAlpha + twinkle * 0.35));
-      ctx.save();
       ctx.globalAlpha = alpha;
       ctx.fillStyle = star.color;
-      if (star.radius > 1.1) {
-        ctx.shadowBlur = star.radius * 4;
-        ctx.shadowColor = star.color;
-      }
       ctx.beginPath();
       ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -168,8 +181,8 @@
         ctx.lineTo(star.x, star.y + flareLen);
         ctx.stroke();
       }
-      ctx.restore();
     });
+    ctx.globalAlpha = 1;
 
     if (!animate) return;
     if (Math.random() < 0.006 && sky._shooting.length < 2) {
@@ -214,9 +227,9 @@
     const floor = sky._launchY;
     const startX = width * (0.18 + Math.random() * 0.64);
     const targetX = width * (0.12 + Math.random() * 0.76);
-    const targetY = height * (0.12 + Math.random() * 0.32);
+    const targetY = Math.min(floor - 18, height * (0.12 + Math.random() * 0.28));
     const angle = Math.atan2(targetY - floor, targetX - startX);
-    const speed = 3.1 + Math.random() * 0.8;
+    const speed = 2.6 + Math.random() * 0.6;
     sky._rockets.push({
       x: startX,
       y: floor,
@@ -229,11 +242,12 @@
   }
 
   function explode(sky, x, y, baseColor) {
-    const count = 48 + Math.floor(Math.random() * 22);
+    if (sky._particles.length > 70) return;
+    const count = 40 + Math.floor(Math.random() * 14);
     const multi = Math.random() > 0.6;
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = Math.random() * 3.6 + 1.15;
+      const speed = Math.random() * 2.9 + 0.95;
       sky._particles.push({
         x: x,
         y: y,
@@ -242,7 +256,7 @@
         vy: Math.sin(angle) * speed,
         alpha: 1,
         decay: Math.random() * 0.016 + 0.014,
-        size: Math.random() * 2.1 + 1.25,
+        size: Math.random() * 1.8 + 1.1,
         trail: []
       });
     }
@@ -252,47 +266,49 @@
     const ctx = sky._fwCtx;
     const width = sky._w;
     const height = sky._h;
+    const ground = sky._groundY || height;
     ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = "lighter";
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, width, ground);
+    ctx.clip();
 
     for (let i = sky._rockets.length - 1; i >= 0; i--) {
       const rocket = sky._rockets[i];
-      rocket.trail.push({ x: rocket.x, y: rocket.y });
-      if (rocket.trail.length > 6) rocket.trail.shift();
+      pushTrail(rocket.trail, rocket.x, Math.min(rocket.y, ground), 6);
       rocket.x += rocket.vx;
       rocket.y += rocket.vy;
       rocket.vy += 0.045;
       ctx.beginPath();
       if (rocket.trail.length) {
         ctx.moveTo(rocket.trail[0].x, rocket.trail[0].y);
-        ctx.lineTo(rocket.x, rocket.y);
+        ctx.lineTo(rocket.x, Math.min(rocket.y, ground));
       }
       ctx.strokeStyle = rocket.color;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
       if (rocket.y <= rocket.targetY || rocket.vy >= 0) {
-        explode(sky, rocket.x, rocket.y, rocket.color);
+        explode(sky, rocket.x, Math.min(rocket.y, ground - 8), rocket.color);
         sky._rockets.splice(i, 1);
       }
     }
 
     for (let i = sky._particles.length - 1; i >= 0; i--) {
       const particle = sky._particles[i];
-      particle.trail.push({ x: particle.x, y: particle.y });
-      if (particle.trail.length > 5) particle.trail.shift();
+      pushTrail(particle.trail, particle.x, particle.y, 4);
       particle.vx *= 0.96;
       particle.vy *= 0.96;
-      particle.vy += 0.035;
+      particle.vy += 0.03;
       particle.x += particle.vx;
       particle.y += particle.vy;
       particle.alpha -= particle.decay;
-      if (particle.alpha <= 0) {
+      if (particle.alpha <= 0 || particle.y > ground + 6) {
         sky._particles.splice(i, 1);
         continue;
       }
-      ctx.save();
       ctx.globalAlpha = Math.max(particle.alpha, 0);
       if (particle.trail.length > 1) {
         ctx.beginPath();
@@ -304,11 +320,12 @@
         ctx.stroke();
       }
       ctx.beginPath();
-      ctx.arc(particle.x, particle.y, particle.size * 0.75, 0, Math.PI * 2);
+      ctx.arc(particle.x, particle.y, particle.size * 0.7, 0, Math.PI * 2);
       ctx.fillStyle = "#ffffff";
       ctx.fill();
-      ctx.restore();
     }
+    ctx.restore();
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
   }
 
@@ -317,7 +334,11 @@
     sky._bgCtx = bg.ctx;
     sky._w = bg.width;
     sky._h = bg.height;
-    sky._launchY = sky._fireworks ? Math.max(24, bg.height - 68) : bg.height;
+    const row = sky.parentElement && sky.parentElement.querySelector(".house-row");
+    const groundInset = sky._fireworks ? (row ? row.offsetHeight : 74) : 0;
+    sky._groundY = Math.max(24, bg.height - groundInset);
+    sky._launchY = sky._groundY;
+    cacheSkyPaint(sky);
     initStars(sky);
     if (sky._fw) {
       const fw = fitCanvas(sky._fw, sky);
@@ -344,25 +365,47 @@
       sky._particles = [];
       sky._lastLaunch = 0;
     }
+    sky._stage = sky.parentElement;
+    sky._timers = [];
     resizeSky(sky);
     if (sky._still) return;
     if (fireworks) {
-      setTimeout(() => { if (sky.isConnected) launchRocket(sky); }, 180);
-      setTimeout(() => { if (sky.isConnected) launchRocket(sky); }, 620);
+      sky._timers.push(setTimeout(() => { if (sky.isConnected) launchRocket(sky); }, 180));
+      sky._timers.push(setTimeout(() => { if (sky.isConnected) launchRocket(sky); }, 620));
     }
     const tick = (time) => {
-      if (!sky.isConnected) return;
-      drawNightSky(sky, time, true);
-      if (sky._fw) {
-        if (time - sky._lastLaunch > 1100 && sky._rockets.length < 2) {
-          launchRocket(sky);
-          sky._lastLaunch = time;
+      if (!sky.isConnected) {
+        releaseSky(sky);
+        return;
+      }
+      if (!document.hidden) {
+        drawNightSky(sky, time, true);
+        if (sky._fw) {
+          if (time - sky._lastLaunch > 1100 && sky._rockets.length < 2) {
+            launchRocket(sky);
+            sky._lastLaunch = time;
+          }
+          drawFireworks(sky);
         }
-        drawFireworks(sky);
       }
       sky._raf = requestAnimationFrame(tick);
     };
     sky._raf = requestAnimationFrame(tick);
+  }
+
+  function releaseSky(sky) {
+    if (sky._raf) cancelAnimationFrame(sky._raf);
+    sky._raf = 0;
+    (sky._timers || []).forEach((id) => clearTimeout(id));
+    sky._timers = [];
+    sky._rockets = [];
+    sky._particles = [];
+    sky._shooting = [];
+    const stage = sky._stage;
+    if (stage && stage._observer) {
+      stage._observer.disconnect();
+      stage._observer = null;
+    }
   }
 
   function starSky(stage, fireworks) {
@@ -436,6 +479,7 @@
     let step = 0;
     paintBox(fig, "lunar", CRACKERS[0], box, "bottom");
     setTimeout(() => {
+      if (!fig.isConnected) return;
       const timer = setInterval(() => {
         if (!fig.isConnected) {
           clearInterval(timer);
@@ -556,6 +600,7 @@
         refit(stage);
       });
       observer.observe(stage);
+      stage._observer = observer;
     }
   };
 })();
