@@ -22,21 +22,26 @@
   overflow: hidden;
   border-radius: 8px 8px 0 0;
 }
-.night-sky { background: #0b1630; }
+.night-sky { background: #02040a; }
 .sprite {
   display: block;
   background-repeat: no-repeat;
   image-rendering: auto;
 }
-.sky-tile {
+.sky-canvas,
+.fw-canvas {
   position: absolute;
+  left: 0;
   top: 0;
+  display: block;
+  z-index: 0;
 }
+.fw-canvas { z-index: 1; }
 
 .flake {
   position: absolute;
   top: -18px;
-  z-index: 1;
+  z-index: 2;
   animation: flake-fall linear infinite;
 }
 @keyframes flake-fall {
@@ -105,22 +110,6 @@
 .houses {
   flex: 0 0 auto;
 }
-.firework {
-  position: absolute;
-  z-index: 3;
-  opacity: 0;
-  transform: translate(-50%, -50%);
-}
-.firework-burst {
-  animation: firework-glow 1.5s ease-out forwards;
-}
-@keyframes firework-glow {
-  0% { opacity: 0; filter: brightness(0.25); }
-  38% { opacity: 1; filter: brightness(1.45); }
-  70% { opacity: 0.92; filter: brightness(1.08); }
-  100% { opacity: 0; filter: brightness(0.7); }
-}
-
 .gate {
   position: absolute;
   top: -12px;
@@ -157,7 +146,7 @@
   border-radius: 50%;
   background: #ffe7a3;
   box-shadow: 0 0 10px #ffe7a3;
-  z-index: 1;
+  z-index: 2;
 }
 .cuoi {
   position: absolute;
@@ -195,9 +184,7 @@
   .santa,
   .rabbit,
   .flake,
-  .lixi,
-  .firework-burst {
+  .lixi {
     animation: none !important;
   }
-  .firework { opacity: 1; filter: none; }
 }

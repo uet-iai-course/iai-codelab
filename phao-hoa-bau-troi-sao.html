@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pháo Hoa & Bầu Trời Đêm Đầy Sao</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #02040a;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      display: block;
+    }
+    #bgCanvas {
+      z-index: 1;
+    }
+    #fwCanvas {
+      z-index: 2;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+  <canvas id="fwCanvas"></canvas>
+
+  <script>
+    const bgCanvas = document.getElementById("bgCanvas");
+    const bgCtx = bgCanvas.getContext("2d");
+
+    const fwCanvas = document.getElementById("fwCanvas");
+    const fwCtx = fwCanvas.getContext("2d");
+
+    let width = (bgCanvas.width = fwCanvas.width = window.innerWidth);
+    let height = (bgCanvas.height = fwCanvas.height = window.innerHeight);
+
+    const STAR_COLORS = ["#ffffff", "#ffe9c4", "#d4fbff", "#c7d8ff", "#fff4e8"];
+    const FIREWORK_COLORS = [
+      "#4285F4",
+      "#EA4335",
+      "#FBBC05",
+      "#34A853",
+      "#FF6D01",
+      "#AB47BC",
+      "#00ACC1"
+    ];
+
+    let stars = [];
+    const shootingStars = [];
+    const rockets = [];
+    const particles = [];
+
+    function initStars() {
+      stars = [];
+      const starCount = Math.floor((width * height) / 4200);
+      for (let i = 0; i < starCount; i++) {
+        const r = Math.pow(Math.random(), 2.8) * 1.9 + 0.35;
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.92,
+          radius: r,
+          color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)],
+          baseAlpha: Math.random() * 0.55 + 0.3,
+          twinkleSpeed: Math.random() * 0.003 + 0.001,
+          phase: Math.random() * Math.PI * 2,
+          hasFlare: r > 1.65
+        });
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      width = bgCanvas.width = fwCanvas.width = window.innerWidth;
+      height = bgCanvas.height = fwCanvas.height = window.innerHeight;
+      initStars();
+    });
+
+    class ShootingStar {
+      constructor() {
+        this.x = Math.random() * width * 0.85;
+        this.y = Math.random() * height * 0.35;
+        const angle = (Math.PI / 180) * (25 + Math.random() * 20);
+        const speed = 14 + Math.random() * 8;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.length = 90 + Math.random() * 80;
+        this.alpha = 1;
+        this.decay = 0.022 + Math.random() * 0.015;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+
+      draw() {
+        if (this.alpha <= 0) return;
+        bgCtx.save();
+        const tailX = this.x - (this.vx / 18) * this.length;
+        const tailY = this.y - (this.vy / 18) * this.length;
+
+        const grad = bgCtx.createLinearGradient(this.x, this.y, tailX, tailY);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${this.alpha})`);
+        grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+        bgCtx.beginPath();
+        bgCtx.moveTo(this.x, this.y);
+        bgCtx.lineTo(tailX, tailY);
+        bgCtx.strokeStyle = grad;
+        bgCtx.lineWidth = 1.6;
+        bgCtx.stroke();
+        bgCtx.restore();
+      }
+    }
+
+    function drawNightSky(time) {
+      const skyGrad = bgCtx.createLinearGradient(0, 0, 0, height);
+      skyGrad.addColorStop(0, "#02040a");
+      skyGrad.addColorStop(0.55, "#070d1f");
+      skyGrad.addColorStop(0.88, "#0e1936");
+      skyGrad.addColorStop(1, "#152244");
+      bgCtx.fillStyle = skyGrad;
+      bgCtx.fillRect(0, 0, width, height);
+
+      const nebula = bgCtx.createRadialGradient(
+        width * 0.65,
+        height * 0.3,
+        10,
+        width * 0.65,
+        height * 0.3,
+        width * 0.55
+      );
+      nebula.addColorStop(0, "rgba(66, 133, 244, 0.06)");
+      nebula.addColorStop(0.5, "rgba(138, 80, 180, 0.03)");
+      nebula.addColorStop(1, "rgba(0, 0, 0, 0)");
+      bgCtx.fillStyle = nebula;
+      bgCtx.fillRect(0, 0, width, height);
+
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const twinkle = Math.sin(time * s.twinkleSpeed + s.phase);
+        const currentAlpha = Math.max(0.1, Math.min(1, s.baseAlpha + twinkle * 0.35));
+
+        bgCtx.save();
+        bgCtx.globalAlpha = currentAlpha;
+        bgCtx.fillStyle = s.color;
+
+        if (s.radius > 1.2) {
+          bgCtx.shadowBlur = s.radius * 4;
+          bgCtx.shadowColor = s.color;
+        }
+
+        bgCtx.beginPath();
+        bgCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        bgCtx.fill();
+
+        if (s.hasFlare && twinkle > 0.2) {
+          const flareLen = s.radius * (3.2 + twinkle * 2);
+          bgCtx.strokeStyle = s.color;
+          bgCtx.lineWidth = 0.6;
+          bgCtx.beginPath();
+          bgCtx.moveTo(s.x - flareLen, s.y);
+          bgCtx.lineTo(s.x + flareLen, s.y);
+          bgCtx.moveTo(s.x, s.y - flareLen);
+          bgCtx.lineTo(s.x, s.y + flareLen);
+          bgCtx.stroke();
+        }
+        bgCtx.restore();
+      }
+
+      if (Math.random() < 0.004 && shootingStars.length < 2) {
+        shootingStars.push(new ShootingStar());
+      }
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        shootingStars[i].update();
+        shootingStars[i].draw();
+        if (shootingStars[i].alpha <= 0) shootingStars.splice(i, 1);
+      }
+    }
+
+    class Rocket {
+      constructor(startX, targetX, targetY) {
+        this.x = startX;
+        this.y = height;
+        this.targetX = targetX;
+        this.targetY = targetY;
+
+        const angle = Math.atan2(targetY - this.y, targetX - this.x);
+        const speed = 11.5 + Math.random() * 3;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+
+        this.color = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
+        this.trail = [];
+        this.exploded = false;
+      }
+
+      update() {
+        this.trail.push({ x: this.x, y: this.y });
+        if (this.trail.length > 6) this.trail.shift();
+
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.12;
+
+        if (this.y <= this.targetY || this.vy >= 0) {
+          this.exploded = true;
+          createExplosion(this.x, this.y, this.color);
+        }
+      }
+
+      draw() {
+        fwCtx.beginPath();
+        if (this.trail.length > 0) {
+          fwCtx.moveTo(this.trail[0].x, this.trail[0].y);
+          fwCtx.lineTo(this.x, this.y);
+        }
+        fwCtx.strokeStyle = this.color;
+        fwCtx.lineWidth = 2.5;
+        fwCtx.stroke();
+      }
+    }
+
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6.5 + 1.5;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+
+        this.friction = 0.96;
+        this.gravity = 0.08;
+        this.alpha = 1;
+        this.decay = Math.random() * 0.015 + 0.012;
+        this.size = Math.random() * 2.4 + 1.4;
+        this.trail = [];
+      }
+
+      update() {
+        this.trail.push({ x: this.x, y: this.y });
+        if (this.trail.length > 5) this.trail.shift();
+
+        this.vx *= this.friction;
+        this.vy *= this.friction;
+        this.vy += this.gravity;
+
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+
+      draw() {
+        fwCtx.save();
+        fwCtx.globalAlpha = Math.max(this.alpha, 0);
+
+        if (this.trail.length > 1) {
+          fwCtx.beginPath();
+          fwCtx.moveTo(this.trail[0].x, this.trail[0].y);
+          for (let i = 1; i < this.trail.length; i++) {
+            fwCtx.lineTo(this.trail[i].x, this.trail[i].y);
+          }
+          fwCtx.strokeStyle = this.color;
+          fwCtx.lineWidth = this.size;
+          fwCtx.lineCap = "round";
+          fwCtx.stroke();
+        }
+
+        fwCtx.beginPath();
+        fwCtx.arc(this.x, this.y, this.size * 0.75, 0, Math.PI * 2);
+        fwCtx.fillStyle = "#ffffff";
+        fwCtx.fill();
+
+        fwCtx.restore();
+      }
+    }
+
+    function createExplosion(x, y, baseColor) {
+      const count = 70 + Math.floor(Math.random() * 35);
+      const multiColor = Math.random() > 0.6;
+
+      for (let i = 0; i < count; i++) {
+        const color = multiColor
+          ? FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)]
+          : baseColor;
+        particles.push(new Particle(x, y, color));
+      }
+    }
+
+    function launchRandomFirework() {
+      const startX = width * (0.2 + Math.random() * 0.6);
+      const targetX = width * (0.15 + Math.random() * 0.7);
+      const targetY = height * (0.14 + Math.random() * 0.34);
+      rockets.push(new Rocket(startX, targetX, targetY));
+    }
+
+    window.addEventListener("pointerdown", (e) => {
+      const startX = width * (0.3 + Math.random() * 0.4);
+      rockets.push(new Rocket(startX, e.clientX, e.clientY));
+    });
+
+    let lastAutoLaunch = 0;
+    function animate(timestamp) {
+      drawNightSky(timestamp);
+
+      fwCtx.globalCompositeOperation = "destination-out";
+      fwCtx.fillStyle = "rgba(0, 0, 0, 0.2)";
+      fwCtx.fillRect(0, 0, width, height);
+
+      fwCtx.globalCompositeOperation = "lighter";
+
+      if (timestamp - lastAutoLaunch > 800) {
+        launchRandomFirework();
+        lastAutoLaunch = timestamp;
+      }
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        rockets[i].update();
+        rockets[i].draw();
+        if (rockets[i].exploded) rockets.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].alpha <= 0) particles.splice(i, 1);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    initStars();
+    setTimeout(launchRandomFirework, 150);
+    setTimeout(launchRandomFirework, 400);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

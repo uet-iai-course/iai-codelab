@@ -5,21 +5,20 @@
     newyear: { src: "assets/new_year_figure.png", w: 1536, h: 1024 },
     lunar: { src: "assets/lunar_new_year_figure.png", w: 1344, h: 756 },
     man: { src: "assets/mid_autum_man_figure.png", w: 1493, h: 640 },
-    rabbit: { src: "assets/mid_autum_rabbits_figure.png", w: 1344, h: 756 },
-    sky: { src: "assets/sky_figure.png", w: 1344, h: 756 }
+    rabbit: { src: "assets/mid_autum_rabbits_figure.png", w: 1344, h: 756 }
   };
+  const STAR_COLORS = ["#ffffff", "#ffe9c4", "#d4fbff", "#c7d8ff", "#fff4e8"];
+  const FIREWORK_COLORS = ["#4285F4", "#EA4335", "#FBBC05", "#34A853", "#FF6D01", "#AB47BC", "#00ACC1"];
   const SANTA = [[99, 33, 284, 276], [423, 33, 285, 282], [741, 39, 283, 276], [1057, 39, 267, 276], [1374, 33, 349, 282]];
   const TREES = [[53, 362, 203, 283], [296, 362, 203, 283], [528, 363, 202, 282], [761, 363, 207, 282]];
   const SNOW_STRIPS = [[1099, 348, 634, 93], [1097, 442, 641, 110], [1099, 564, 633, 84], [1096, 655, 643, 88], [1092, 753, 649, 116]];
   const SNOW_PILES = [[47, 689, 235, 110], [304, 694, 201, 102], [540, 724, 157, 73]];
   const FLAKES = [[742, 719, 40, 38], [806, 717, 39, 38], [868, 713, 29, 28], [985, 716, 31, 28], [738, 784, 51, 58], [819, 792, 56, 61], [906, 784, 49, 53], [990, 790, 47, 53]];
-  const FIREWORK = [1171, 36, 311, 322];
   const HOUSES = [
     [11, 715, 109, 210], [127, 747, 121, 178], [248, 739, 114, 186], [362, 756, 126, 169],
     [488, 737, 160, 188], [648, 729, 152, 196], [800, 700, 122, 225], [922, 744, 120, 181],
     [1042, 762, 143, 163], [1185, 736, 111, 189], [1296, 754, 127, 171], [1423, 701, 108, 224]
   ];
-  const SKY = [[334, 38, 676, 123], [334, 177, 676, 123], [334, 316, 676, 123], [334, 456, 676, 123], [334, 595, 676, 123]];
   const CRACKERS = [[88, 75, 114, 355], [293, 75, 199, 346], [560, 75, 209, 320], [833, 75, 208, 311], [1135, 75, 113, 199]];
   const LIXI = [[236, 503, 273, 179], [561, 503, 228, 181], [842, 481, 265, 202]];
   const CUOI = [[23, 186, 276, 282], [317, 187, 276, 281], [613, 187, 274, 281], [901, 187, 276, 281], [1194, 186, 276, 282]];
@@ -87,50 +86,289 @@
     return box;
   }
 
-  function paintSkyTile(el, rect, scale) {
-    const sheet = SHEETS.sky;
-    el.style.width = Math.ceil(rect[2] * scale) + "px";
-    el.style.height = Math.ceil(rect[3] * scale) + "px";
-    el.style.backgroundImage = "url(" + sheet.src + ")";
-    el.style.backgroundRepeat = "no-repeat";
-    el.style.backgroundSize = Math.ceil(sheet.w * scale) + "px " + Math.ceil(sheet.h * scale) + "px";
-    el.style.backgroundPosition = Math.round(-rect[0] * scale) + "px " + Math.round(-rect[1] * scale) + "px";
+  function reduceMotion() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  function fillStarSky(sky) {
+  function fitCanvas(canvas, sky) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, sky.clientWidth);
     const height = Math.max(1, sky.clientHeight);
-    const scale = height / SKY[0][3];
-    const tileW = Math.ceil(SKY[0][2] * scale);
-    const step = Math.max(1, tileW - 2);
-    const count = Math.max(1, Math.ceil((sky.clientWidth + 2) / step));
-    sky.querySelectorAll(".sky-tile").forEach((tile) => tile.remove());
-    const tiles = [];
-    for (let i = 0; i < count; i++) {
-      const tile = node("span", "sprite sky-tile");
-      paintSkyTile(tile, SKY[sky._frame || 0], scale);
-      tile.style.left = (i * step) + "px";
-      sky.append(tile);
-      tiles.push(tile);
-    }
-    sky._tiles = tiles;
-    sky._scale = scale;
-    sky._tileW = tileW;
-    sky._tileCount = count;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { width: width, height: height, ctx: ctx };
   }
 
-  function starSky(stage) {
-    const sky = node("div", "event-sky night-sky");
-    sky._frame = 0;
-    stage.append(sky);
-    fillStarSky(sky);
-    const timer = setInterval(() => {
-      if (!sky.isConnected) {
-        clearInterval(timer);
-        return;
+  function initStars(sky) {
+    const width = sky._w;
+    const height = sky._h;
+    const count = Math.max(72, Math.floor((width * height) / 1400));
+    const stars = [];
+    for (let i = 0; i < count; i++) {
+      const radius = Math.pow(Math.random(), 2.2) * 2.15 + 0.55;
+      stars.push({
+        x: Math.random() * width,
+        y: Math.random() * height * 0.92,
+        radius: radius,
+        color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)],
+        baseAlpha: Math.random() * 0.55 + 0.3,
+        twinkleSpeed: Math.random() * 0.003 + 0.001,
+        phase: Math.random() * Math.PI * 2,
+        hasFlare: radius > 1.55
+      });
+    }
+    sky._stars = stars;
+    sky._shooting = [];
+  }
+
+  function drawNightSky(sky, time, animate) {
+    const ctx = sky._bgCtx;
+    const width = sky._w;
+    const height = sky._h;
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+    skyGrad.addColorStop(0, "#02040a");
+    skyGrad.addColorStop(0.55, "#070d1f");
+    skyGrad.addColorStop(0.88, "#0e1936");
+    skyGrad.addColorStop(1, "#152244");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    const nebula = ctx.createRadialGradient(width * 0.65, height * 0.3, 4, width * 0.65, height * 0.3, Math.max(width * 0.55, 40));
+    nebula.addColorStop(0, "rgba(66, 133, 244, 0.08)");
+    nebula.addColorStop(0.5, "rgba(138, 80, 180, 0.04)");
+    nebula.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = nebula;
+    ctx.fillRect(0, 0, width, height);
+
+    (sky._stars || []).forEach((star) => {
+      const twinkle = animate ? Math.sin(time * star.twinkleSpeed + star.phase) : 0;
+      const alpha = Math.max(0.12, Math.min(1, star.baseAlpha + twinkle * 0.35));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = star.color;
+      if (star.radius > 1.1) {
+        ctx.shadowBlur = star.radius * 4;
+        ctx.shadowColor = star.color;
       }
-      sky._frame = ((sky._frame || 0) + 1) % SKY.length;
-      (sky._tiles || []).forEach((tile) => paintSkyTile(tile, SKY[sky._frame], sky._scale));
-    }, 220);
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+      ctx.fill();
+      if (star.hasFlare && twinkle > 0.2) {
+        const flareLen = star.radius * (3.2 + twinkle * 2);
+        ctx.strokeStyle = star.color;
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(star.x - flareLen, star.y);
+        ctx.lineTo(star.x + flareLen, star.y);
+        ctx.moveTo(star.x, star.y - flareLen);
+        ctx.lineTo(star.x, star.y + flareLen);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    if (!animate) return;
+    if (Math.random() < 0.006 && sky._shooting.length < 2) {
+      const angle = (Math.PI / 180) * (25 + Math.random() * 20);
+      const speed = 3.2 + Math.random() * 1.8;
+      sky._shooting.push({
+        x: Math.random() * width * 0.85,
+        y: Math.random() * height * 0.35,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        length: 28 + Math.random() * 22,
+        alpha: 1,
+        decay: 0.028 + Math.random() * 0.016
+      });
+    }
+    for (let i = sky._shooting.length - 1; i >= 0; i--) {
+      const shot = sky._shooting[i];
+      shot.x += shot.vx;
+      shot.y += shot.vy;
+      shot.alpha -= shot.decay;
+      if (shot.alpha <= 0) {
+        sky._shooting.splice(i, 1);
+        continue;
+      }
+      const tailX = shot.x - (shot.vx / 6) * shot.length;
+      const tailY = shot.y - (shot.vy / 6) * shot.length;
+      const grad = ctx.createLinearGradient(shot.x, shot.y, tailX, tailY);
+      grad.addColorStop(0, "rgba(255, 255, 255, " + shot.alpha + ")");
+      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.beginPath();
+      ctx.moveTo(shot.x, shot.y);
+      ctx.lineTo(tailX, tailY);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+  }
+
+  function launchRocket(sky) {
+    const width = sky._w;
+    const height = sky._h;
+    const floor = sky._launchY;
+    const startX = width * (0.18 + Math.random() * 0.64);
+    const targetX = width * (0.12 + Math.random() * 0.76);
+    const targetY = height * (0.12 + Math.random() * 0.32);
+    const angle = Math.atan2(targetY - floor, targetX - startX);
+    const speed = 3.1 + Math.random() * 0.8;
+    sky._rockets.push({
+      x: startX,
+      y: floor,
+      targetY: targetY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      color: FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)],
+      trail: []
+    });
+  }
+
+  function explode(sky, x, y, baseColor) {
+    const count = 48 + Math.floor(Math.random() * 22);
+    const multi = Math.random() > 0.6;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 3.6 + 1.15;
+      sky._particles.push({
+        x: x,
+        y: y,
+        color: multi ? FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)] : baseColor,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: Math.random() * 0.016 + 0.014,
+        size: Math.random() * 2.1 + 1.25,
+        trail: []
+      });
+    }
+  }
+
+  function drawFireworks(sky) {
+    const ctx = sky._fwCtx;
+    const width = sky._w;
+    const height = sky._h;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = "lighter";
+
+    for (let i = sky._rockets.length - 1; i >= 0; i--) {
+      const rocket = sky._rockets[i];
+      rocket.trail.push({ x: rocket.x, y: rocket.y });
+      if (rocket.trail.length > 6) rocket.trail.shift();
+      rocket.x += rocket.vx;
+      rocket.y += rocket.vy;
+      rocket.vy += 0.045;
+      ctx.beginPath();
+      if (rocket.trail.length) {
+        ctx.moveTo(rocket.trail[0].x, rocket.trail[0].y);
+        ctx.lineTo(rocket.x, rocket.y);
+      }
+      ctx.strokeStyle = rocket.color;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      if (rocket.y <= rocket.targetY || rocket.vy >= 0) {
+        explode(sky, rocket.x, rocket.y, rocket.color);
+        sky._rockets.splice(i, 1);
+      }
+    }
+
+    for (let i = sky._particles.length - 1; i >= 0; i--) {
+      const particle = sky._particles[i];
+      particle.trail.push({ x: particle.x, y: particle.y });
+      if (particle.trail.length > 5) particle.trail.shift();
+      particle.vx *= 0.96;
+      particle.vy *= 0.96;
+      particle.vy += 0.035;
+      particle.x += particle.vx;
+      particle.y += particle.vy;
+      particle.alpha -= particle.decay;
+      if (particle.alpha <= 0) {
+        sky._particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(particle.alpha, 0);
+      if (particle.trail.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(particle.trail[0].x, particle.trail[0].y);
+        for (let t = 1; t < particle.trail.length; t++) ctx.lineTo(particle.trail[t].x, particle.trail[t].y);
+        ctx.strokeStyle = particle.color;
+        ctx.lineWidth = particle.size;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.size * 0.75, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  function resizeSky(sky) {
+    const bg = fitCanvas(sky._bg, sky);
+    sky._bgCtx = bg.ctx;
+    sky._w = bg.width;
+    sky._h = bg.height;
+    sky._launchY = sky._fireworks ? Math.max(24, bg.height - 68) : bg.height;
+    initStars(sky);
+    if (sky._fw) {
+      const fw = fitCanvas(sky._fw, sky);
+      sky._fwCtx = fw.ctx;
+      sky._rockets = [];
+      sky._particles = [];
+    }
+    if (sky._still) drawNightSky(sky, 0, false);
+  }
+
+  function startSky(sky, fireworks) {
+    const bg = document.createElement("canvas");
+    bg.className = "sky-canvas";
+    sky.append(bg);
+    sky._bg = bg;
+    sky._fireworks = !!fireworks;
+    sky._still = reduceMotion();
+    if (fireworks) {
+      const fw = document.createElement("canvas");
+      fw.className = "fw-canvas";
+      sky.append(fw);
+      sky._fw = fw;
+      sky._rockets = [];
+      sky._particles = [];
+      sky._lastLaunch = 0;
+    }
+    resizeSky(sky);
+    if (sky._still) return;
+    if (fireworks) {
+      setTimeout(() => { if (sky.isConnected) launchRocket(sky); }, 180);
+      setTimeout(() => { if (sky.isConnected) launchRocket(sky); }, 620);
+    }
+    const tick = (time) => {
+      if (!sky.isConnected) return;
+      drawNightSky(sky, time, true);
+      if (sky._fw) {
+        if (time - sky._lastLaunch > 1100 && sky._rockets.length < 2) {
+          launchRocket(sky);
+          sky._lastLaunch = time;
+        }
+        drawFireworks(sky);
+      }
+      sky._raf = requestAnimationFrame(tick);
+    };
+    sky._raf = requestAnimationFrame(tick);
+  }
+
+  function starSky(stage, fireworks) {
+    const sky = node("div", "event-sky night-sky");
+    stage.append(sky);
+    startSky(sky, fireworks);
     return sky;
   }
 
@@ -191,33 +429,6 @@
     return roof;
   }
 
-  function playFirework(host, delay) {
-    const fig = sprite("newyear", FIREWORK, 56, "firework");
-    host.append(fig);
-    function place() {
-      fig.style.left = (10 + Math.random() * 80).toFixed(2) + "%";
-      fig.style.top = (10 + Math.random() * 46).toFixed(2) + "%";
-    }
-    function burst() {
-      if (!fig.isConnected) return;
-      place();
-      fig.classList.remove("firework-burst");
-      void fig.offsetWidth;
-      fig.classList.add("firework-burst");
-      setTimeout(burst, 2200 + Math.random() * 2600);
-    }
-    setTimeout(burst, delay);
-  }
-
-  function fillFireworks(sky) {
-    sky.querySelectorAll(".firework").forEach((item) => item.remove());
-    const count = Math.max(3, Math.round(sky.clientWidth / 340));
-    for (let i = 0; i < count; i++) {
-      playFirework(sky, Math.round(Math.random() * 2800));
-    }
-    sky._fireworkCount = count;
-  }
-
   function playCracker(host, delay, height) {
     const box = seqBox(CRACKERS, height);
     const fig = node("span", "sprite cracker-fig");
@@ -272,9 +483,8 @@
 
   function buildNight(stage, lunar) {
     stage.classList.add("night");
-    const sky = starSky(stage);
+    const sky = starSky(stage, true);
     houseRow(stage);
-    fillFireworks(sky);
     if (lunar) gateDecor(stage);
   }
 
@@ -311,8 +521,7 @@
       if (sky._fitW !== width || sky._fitH !== height) {
         sky._fitW = width;
         sky._fitH = height;
-        fillStarSky(sky);
-        if (stage.classList.contains("night")) fillFireworks(sky);
+        resizeSky(sky);
       }
     }
     const row = stage.querySelector(".house-row");
